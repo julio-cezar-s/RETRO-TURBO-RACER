@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verifica o TURBO NO INDICADOR CIRCULAR (4.0.0) no Chromium de verdade (Playwright), em celulares na
+Verifica o TURBO NO INDICADOR CIRCULAR (4.1.0) no Chromium de verdade (Playwright), em celulares na
 horizontal, tablets, notebooks e monitores ultrawide, com a partida rodando.
 
 Confere, com toques reais (CDP) nos celulares e cliques/teclado nos computadores:

@@ -12,7 +12,7 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 | `pista/perspectiva.js` | **Única** fonte de projeção 3D (todo desenho passa por `projX`/`projY`) |
 | `pista/trajeto/` | Curvas e morros: `tracado.js` (onde estão) e `perfil.js` (como a câmera os vê) |
 | `cenarios/` | Árvores, construções, cercas, sinalização, atmosfera e a ordem de desenho por profundidade; `lateral-ampliado.js` põe cenário extra nas laterais das telas largas |
-| `carros/` | O carro do jogador (desenho e posição) |
+| `carros/` | O carro do jogador: `catalogo.js` (os 6 carros e a escolha salva), `player.js` (posição e desenho final), `player-carroceria.js` e `player-detalhes.js` (desenho por partes) |
 | `obstaculos/` | Tudo que aparece na pista: catálogo (`tipos.js`), criação, movimento, colisão, efeitos e `desenho/` (um arquivo por tipo) |
 | `dificuldade/` | Quando e o que aparece: `niveis.js` (tabela de níveis), `padroes.js` (cenas de obstáculos), `diretor.js` (ritmo) |
 | `combo/` | Multiplicador de pontuação por desvios seguidos: `parametros.js` (degraus, bônus, penalidades), `deteccao.js`, `pontuacao.js`, `hud.js`, `som.js` |
@@ -23,7 +23,7 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 | `recompensas/` | Recompensas voluntárias com anúncio SIMULADO (3.8.0): `parametros.js`, `estado.js`, `solicitar.js` (fluxo), `concessao.js` (efeitos), `anuncios.js` (provedor de anúncios) e `interface.js` (botões e tela do anúncio) |
 | `scripts/` (raiz) | Ferramentas fora do jogo (o jogo não as usa): `preparar-web.js` (monta `www/`) e `configurar-android.js` (tela cheia) para o Android; `envio-github.js` (plano de envio pelo GitHub Web) |
 | `game/` | Ciclo da partida: `state.js` (loop), `reset.js`, `loop.js` |
-| `tela-inicial/` | Menu, opções e recordes |
+| `tela-inicial/` | Menu, opções, recordes e `carros.js` (tela de escolha do carro) |
 | `audio/` | `gerenciador.js` (efeitos em arquivo) e `sintetizador.js` (sons gerados no navegador) |
 | `entities.js`, `input.js` | Lista de obstáculos/partículas; teclado e área de toque do turbo (3.7.0) |
 | `controles/` | `direcao-toque.js`: direção por toque nas metades da tela (veja "Direção por toque") |
@@ -41,6 +41,29 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 - **Combo de pontuação (degraus, bônus, penalidades):** `combo/parametros.js`.
 - **Quase-colisão (folga, pontos, sequência):** `quase-colisao/parametros.js`.
 - **Forma da estrada:** `pista/trajeto/tracado.js` (topo do arquivo, objeto `TRACADO`).
+
+## Escolha de carro (4.1.0)
+
+No menu, o botão **CARRO: NOME** abre a tela **Escolha seu carro**: prévia do carro, setas (ou ← → do teclado),
+uma bolinha de cor por carro, **ESCOLHER** (confirma e salva) e **VOLTAR** (descarta a prévia). A escolha fica no
+`localStorage` (`retroTurboCar`) e vale nas próximas partidas e aberturas do jogo.
+
+- **6 carros**, só visuais: **Rubro** (o supercarro original, padrão), **Cobalto**, **Solar**, **Víbora**,
+  **Fantasma** e **Noturno**. Variam a cor, o aerofólio (`asa`, `duplo`, `baixo`, `nenhum`), as lanternas
+  (`classica`, `redonda`, `barra`) e as listras de corrida. O Rubro tem as cores do original escritas à mão
+  (há teste que confere).
+- **Nada de jogo mudou:** todos os carros têm o mesmo tamanho, a mesma hitbox (84% da largura visual), a mesma
+  física, o mesmo turbo e a mesma pontuação (há teste que roda a mesma partida com cada carro e exige o mesmo
+  resultado final).
+- **Um único desenho:** `desenharCarroCompleto(c, x, y, w, h, carro, turbo)` (`carros/player.js`) serve ao jogo
+  e à prévia da tela; `player-carroceria.js` e `player-detalhes.js` recebem o contexto e o carro por parâmetro.
+- **Novo carro:** acrescente um item em `CARROS_JOGADOR` (`carros/catalogo.js`; `montarPaleta({ h, s }, matizDasLanternas)`
+  gera as cores a partir de um matiz) e as três traduções `carros.<id>` em `idiomas/textos/`. A tela, as
+  bolinhas e o botão do menu se ajustam sozinhos.
+- **Arquivos novos:** `carros/catalogo.js`, `tela-inicial/carros.js`, `css/estilos/carros.css`,
+  `tests/16-escolha-de-carro.test.js`. As setas da tela são triângulos feitos em CSS (sem texto para traduzir).
+- **Menu em celular deitado:** com o quarto botão, os quatro botões do menu inicial ficam em grade 2x2
+  (`css/estilos/carros.css`), que ocupa menos altura que a coluna.
 
 ## Tela toda e campo de visão (3.6.0)
 
@@ -70,18 +93,18 @@ O jogo ocupa **toda a área disponível** (abaixo da barra de informações), se
 
 ## Envio pelo GitHub Web (Upload files)
 
-O navegador do GitHub aceita no máximo **100 arquivos por envio**. O projeto tem 152 arquivos em 32 pastas
-(a maior tem 15), então **nenhuma pasta precisou ser dividida e nenhum arquivo mudou de lugar**: a estrutura
-lógica e todos os caminhos continuam como estavam. Só a pasta `js/`, tomada inteira (102 arquivos com as
+O navegador do GitHub aceita no máximo **100 arquivos por envio**. O projeto tem 156 arquivos em 32 pastas
+(a maior tem 16), então **nenhuma pasta precisou ser dividida e nenhum arquivo mudou de lugar**: a estrutura
+lógica e todos os caminhos continuam como estavam. Só a pasta `js/`, tomada inteira (104 arquivos com as
 subpastas), passaria do limite se arrastada de uma vez; por isso ela é enviada em dois lotes, **por assunto**.
 
 | Lote | Conteúdo | Arquivos |
 |---|---|---|
-| **Lote 1** — base, recursos, scripts e testes | `index.html`, `package.json`, `capacitor.config.json`, `.gitignore`, `css/` (14), `audio/` (3), `scripts/` (3), `tests/` (26) | 50 |
-| **Lote 2** — motor do jogo | `js/` (config, entities, input, este LEIA-ME), `js/game`, `js/inicio`, `js/pista`, `js/cenarios`, `js/carros`, `js/obstaculos`, `js/dificuldade`, `js/sistemas` | 51 |
-| **Lote 3** — sistemas do jogador e interface | `js/powerups`, `js/combo`, `js/quase-colisao`, `js/recompensas`, `js/audio`, `js/idiomas`, `js/ecras`, `js/tela-inicial`, `js/layout`, `js/controles` | 51 |
+| **Lote 1** — base, recursos, scripts e testes | `index.html`, `package.json`, `capacitor.config.json`, `.gitignore`, `css/` (15), `audio/` (3), `scripts/` (3), `tests/` (27) | 52 |
+| **Lote 2** — motor do jogo | `js/` (config, entities, input, este LEIA-ME), `js/game`, `js/inicio`, `js/pista`, `js/cenarios`, `js/carros`, `js/obstaculos`, `js/dificuldade`, `js/sistemas` | 52 |
+| **Lote 3** — sistemas do jogador e interface | `js/powerups`, `js/combo`, `js/quase-colisao`, `js/recompensas`, `js/audio`, `js/idiomas`, `js/ecras`, `js/tela-inicial`, `js/layout`, `js/controles` | 52 |
 
-Nenhum lote passa de 100 arquivos e nenhuma pasta tem mais de 15 em um mesmo envio.
+Nenhum lote passa de 100 arquivos e nenhuma pasta tem mais de 16 em um mesmo envio.
 
 **Como enviar** (no repositório: **Add file > Upload files**, uma vez por lote, com o repositório na raiz):
 

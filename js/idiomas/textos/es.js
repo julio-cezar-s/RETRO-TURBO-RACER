@@ -30,6 +30,21 @@ registrarIdioma({
       versao: "versión {versao}",
     },
 
+    carros: {
+      titulo: "ELIGE TU COCHE",
+      botao: "COCHE: {nome}",
+      escolher: "ELEGIR",
+      anterior: "Coche anterior",
+      proximo: "Coche siguiente",
+      lista: "Coches disponibles",
+      rubro: "RUBÍ",
+      cobalto: "COBALTO",
+      solar: "SOLAR",
+      viper: "VÍPERA",
+      fantasma: "FANTASMA",
+      noturno: "NOCTURNO",
+    },
+
     idioma: {
       rotulo: "IDIOMA",
     },

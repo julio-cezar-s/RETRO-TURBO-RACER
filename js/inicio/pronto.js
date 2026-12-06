@@ -27,6 +27,7 @@ function prepararJogo() {
     atualizarUnidadesNoHud();
 
     if (typeof iniciarOpcoes === "function") iniciarOpcoes();
+    if (typeof iniciarSelecaoDeCarro === "function") iniciarSelecaoDeCarro();
     if (typeof iniciarLayout === "function") iniciarLayout();
     if (typeof iniciarCena === "function") iniciarCena();
 

@@ -124,12 +124,12 @@ test("a preferência é gravada no localStorage e vale ao fechar e abrir o jogo"
   assert.equal(segunda.f.obterIdioma(), "en");
   assert.equal(segunda.elementos.playBtn.textContent, "PLAY");
   assert.equal(segunda.avaliar("document.documentElement.getAttribute('lang')"), "en");
-  assert.equal(segunda.elementos.versaoDoJogo.textContent, "version 4.0.0");
+  assert.equal(segunda.elementos.versaoDoJogo.textContent, "version 4.1.0");
 
   trocar(segunda, "pt");
   const terceira = carregarJogo({ armazenamento: { ...segunda.armazenamento } });
   assert.equal(terceira.f.obterIdioma(), "pt");
-  assert.equal(terceira.elementos.versaoDoJogo.textContent, "versão 4.0.0");
+  assert.equal(terceira.elementos.versaoDoJogo.textContent, "versão 4.1.0");
 });
 
 test("preferência inválida ou armazenamento bloqueado voltam ao português sem erro", () => {
@@ -274,7 +274,7 @@ test("todo texto em inglês foi realmente traduzido (só repete o português nas
   // Marcas, siglas e palavras iguais nos dois idiomas
   const neutras = new Set([
     "termos.turbo", "hud.combo", "combo.subiu", "powerup.nitro", "quase.aviso",
-    "cenario.outdoors", "cenario.portico",
+    "cenario.outdoors", "cenario.portico", "carros.solar",
   ]);
   const iguais = Object.keys(pt).filter((c) => JSON.stringify(pt[c]) === JSON.stringify(en[c]));
   assert.deepEqual(iguais.filter((c) => !neutras.has(c)), []);

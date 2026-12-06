@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verifica os SONS (4.0.0) no Chromium de verdade (Playwright), com os arquivos de áudio reais e a partida rodando:
+Verifica os SONS (4.1.0) no Chromium de verdade (Playwright), com os arquivos de áudio reais e a partida rodando:
   - poça de óleo e cone (colisão real na pista e as funções de efeito) NÃO tocam a freada;
   - a sirene da polícia COMEÇA baixinha, sobe conforme a viatura se aproxima (sem saltos) e some com fade ao passar;
   - numa batida de verdade tocam a batida (0,4) e um chiado curto de freada (0,18) que é cortado em ~1 s;

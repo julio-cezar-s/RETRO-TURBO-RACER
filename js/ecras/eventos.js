@@ -63,6 +63,19 @@ document.addEventListener("click", (event) => {
       document.getElementById("optionsScreen")?.classList.add("hidden");
       break;
 
+    // Escolha do carro (js/tela-inicial/carros.js)
+    case "carsBtn":
+      if (typeof abrirSelecaoDeCarro === "function") abrirSelecaoDeCarro();
+      break;
+
+    case "chooseCarBtn":
+      if (typeof fecharSelecaoDeCarro === "function") fecharSelecaoDeCarro(true);
+      break;
+
+    case "closeCarBtn":
+      if (typeof fecharSelecaoDeCarro === "function") fecharSelecaoDeCarro(false);
+      break;
+
     // Recordes
     case "recordsBtn":
       if (typeof renderizarRecordes === "function") renderizarRecordes();
