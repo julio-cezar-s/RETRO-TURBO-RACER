@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verifica a direção por toque (4.2.0) no Chromium de verdade, com toques reais (CDP).
+"""Verifica a direção por toque (4.3.0) no Chromium de verdade, com toques reais (CDP).
 
 Opcional: não faz parte do `npm test`. Precisa de playwright + chromium.
   python3 tests/ferramentas/verificar-direcao-por-toque-no-navegador.py [--saida PASTA]

@@ -50,6 +50,27 @@ registrarIdioma({
       antes: "Unlock first: {nome}",
     },
 
+    missoes: {
+      botao: "MISSIONS: {feitas}/{total}",
+      titulo: "DAILY MISSIONS",
+      lista: "Today's missions",
+      pontos: "Score {n} points in one run",
+      nivel: "Reach level {n} in one run",
+      combo: "Reach combo x{n} in one run",
+      desvios: "Dodge {n} obstacles today",
+      powerups: "Collect {n} power-ups today",
+      quase: "Make {n} near misses today",
+      tempo: "Drive for {n} min today",
+      partidas: "Play {n} runs today",
+      concluida: "DONE",
+      estrelas: "Stars: {n}",
+      sequencia: "Day streak: {n}",
+      renova: "New missions every day at midnight",
+      aviso: "MISSION COMPLETE",
+      todas: "ALL OF TODAY'S MISSIONS!",
+      resumo: "Missions completed: {n}",
+    },
+
     idioma: {
       rotulo: "LANGUAGE",
     },

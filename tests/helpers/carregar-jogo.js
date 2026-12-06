@@ -251,7 +251,7 @@ function carregarJogo(opcoes = {}) {
     "COMBO", "QUASE_COLISAO", "TIPOS_DE_OBSTACULO", "TROPECO", "diretor", "input",
     "PLAYER_Z", "HITBOX_WIDTH_FACTOR", "PLAYER_WORLD_WIDTH", "GAME_WIDTH", "GAME_HEIGHT",
     "EFEITOS_NO_HUD", "gerenciadorAudio", "ctx", "canvas", "LANE_COUNT",
-    "LAYOUT", "VISTA", "avisoDeCarro", "tela", "RENDER_SCALE", "DESEMPENHO", "desempenho", "camadasCeu",
+    "LAYOUT", "VISTA", "avisoDeCarro", "missoes", "avisoDeMissao", "MISSOES", "tela", "RENDER_SCALE", "DESEMPENHO", "desempenho", "camadasCeu",
   ];
 
   vm.runInContext(

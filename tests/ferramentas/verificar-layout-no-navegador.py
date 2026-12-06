@@ -106,7 +106,7 @@ def main():
                     if m[k] and m[k]["visivel"]:
                         checar(m[k]["x"]+m[k]["w"] <= w+0.5 and m[k]["x"] >= -0.5, f"botão {k} fora da janela")
                 checar(m["semSetas"], "não deve haver botões de seta (a direção é por toque nas metades da tela)")
-                # 4.2.0: o turbo é a área de toque invisível sobre o indicador do canvas (toque e mouse)
+                # 4.3.0: o turbo é a área de toque invisível sobre o indicador do canvas (toque e mouse)
                 b = m["turbo"]
                 checar(b["visivel"], "área de toque do turbo invisível")
                 checar(b["w"] >= 63.5 and b["h"] >= 63.5, f"área do turbo pequena: {b['w']:.0f}x{b['h']:.0f}")

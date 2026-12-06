@@ -51,6 +51,27 @@ registrarIdioma({
       antes: "Desbloqueie antes: {nome}",
     },
 
+    missoes: {
+      botao: "MISSÕES: {feitas}/{total}",
+      titulo: "MISSÕES DO DIA",
+      lista: "Missões de hoje",
+      pontos: "Faça {n} pontos em uma partida",
+      nivel: "Chegue ao nível {n} em uma partida",
+      combo: "Alcance o combo x{n} em uma partida",
+      desvios: "Desvie de {n} obstáculos hoje",
+      powerups: "Colete {n} power-ups hoje",
+      quase: "Faça {n} quase-colisões hoje",
+      tempo: "Dirija por {n} min hoje",
+      partidas: "Jogue {n} partidas hoje",
+      concluida: "CONCLUÍDA",
+      estrelas: "Estrelas: {n}",
+      sequencia: "Dias seguidos: {n}",
+      renova: "Novas missões todo dia, à meia-noite",
+      aviso: "MISSÃO CUMPRIDA",
+      todas: "TODAS AS MISSÕES DE HOJE!",
+      resumo: "Missões cumpridas: {n}",
+    },
+
     idioma: {
       rotulo: "IDIOMA",
     },

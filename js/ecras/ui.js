@@ -64,6 +64,10 @@ function sairParaMenu() {
   gameOverScreen?.classList.add("hidden");
   document.getElementById("startScreen")?.classList.remove("hidden");
 
+  // Missões: grava o progresso e atualiza o contador do botão do menu (4.3.0)
+  if (typeof salvarMissoes === "function") salvarMissoes();
+  if (typeof atualizarBotaoDeMissoes === "function") atualizarBotaoDeMissoes();
+
   // Voltou ao menu: não dá mais para continuar aquela corrida (3.8.0)
   if (typeof encerrarOfertaDeContinuacao === "function") encerrarOfertaDeContinuacao();
 }

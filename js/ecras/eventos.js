@@ -76,6 +76,16 @@ document.addEventListener("click", (event) => {
       if (typeof fecharSelecaoDeCarro === "function") fecharSelecaoDeCarro(false);
       break;
 
+    // Missões do dia (js/tela-inicial/missoes.js)
+    case "missionsBtn":
+      if (typeof abrirMissoes === "function") abrirMissoes();
+      break;
+
+    case "closeMissionsBtn":
+      document.getElementById("missionsScreen")?.classList.add("hidden");
+      if (typeof atualizarBotaoDeMissoes === "function") atualizarBotaoDeMissoes();
+      break;
+
     // Recordes
     case "recordsBtn":
       if (typeof renderizarRecordes === "function") renderizarRecordes();

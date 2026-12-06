@@ -1,0 +1,142 @@
+/* =====================================================
+   MISSÕES DO DIA (4.3.0)
+===================================================== */
+
+.missoes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 0;
+
+  list-style: none;
+}
+
+.missao {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 10px;
+  align-items: center;
+
+  padding: 10px 12px;
+
+  border: 2px solid #00d9f5;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #183b58, #0b1729);
+
+  text-align: left;
+}
+
+.missao.concluida {
+  border-color: #4dff88;
+  background: linear-gradient(180deg, #14452c, #0a1c14);
+}
+
+.missao-topo {
+  grid-column: 1 / -1;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.missao-texto {
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #fff;
+}
+
+.missao-estrelas {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.estrela {
+  width: 14px;
+  height: 14px;
+
+  background: #ffd23f;
+  clip-path: polygon(50% 0, 62% 35%, 98% 35%, 69% 57%, 79% 91%, 50% 70%, 21% 91%, 31% 57%, 2% 35%, 38% 35%);
+}
+
+.missao.concluida .estrela {
+  filter: drop-shadow(0 0 3px rgba(255, 210, 63, 0.9));
+}
+
+.missao-barra {
+  height: 10px;
+  overflow: hidden;
+
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.missao-barra-cheia {
+  height: 100%;
+  background: linear-gradient(90deg, #00d9f5, #4dff88);
+  transition: width 0.3s ease;
+}
+
+.missao-numeros {
+  min-width: 3.2em;
+
+  font-size: 0.75rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-align: right;
+  color: #cfe9ff;
+}
+
+.missao.concluida .missao-numeros {
+  color: #4dff88;
+}
+
+.menu-content .missoes-info {
+  margin: 0 0 4px;
+
+  color: #ffd23f;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.menu-content .missoes-renova {
+  margin: 0 0 12px;
+
+  color: #9fb3c8;
+  font-size: 0.75rem;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #missionsScreen .menu-content {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  #missionsScreen .menu-content h2 {
+    font-size: 1.3rem;
+    margin-bottom: 6px;
+  }
+
+  .missoes-lista {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .missao {
+    padding: 6px 10px;
+  }
+}
+
+/* Menu inicial em grade 2x2 (carros.css): com 5 botões, JOGAR ocupa a linha toda */
+@media (orientation: landscape) and (max-height: 520px) {
+  #startScreen #playBtn {
+    grid-column: 1 / -1;
+  }
+}

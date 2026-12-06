@@ -11,6 +11,7 @@ function desenharHudNoCanvas() {
   desenharIndicadorTurbo(VISTA.largura - 52, GAME_HEIGHT - 52, 33);
   desenharIndicadorDeNivel();
   desenharAvisoDeCarro();
+  desenharAvisoDeMissao();
 }
 
 // Nível atual no canto e aviso grande quando ele sobe

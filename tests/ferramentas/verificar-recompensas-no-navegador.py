@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verifica as RECOMPENSAS VOLUNTÁRIAS (4.2.0, anúncio SIMULADO) no Chromium de verdade (Playwright).
+Verifica as RECOMPENSAS VOLUNTÁRIAS (4.3.0, anúncio SIMULADO) no Chromium de verdade (Playwright).
 
 Para cada tela (celulares na horizontal, notebook, ultrawide) confere, com cliques/toques reais:
   - o botão de turbo (+30) aparece na tela inicial, cabe na tela e não corta o menu;

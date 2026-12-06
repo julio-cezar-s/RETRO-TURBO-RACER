@@ -168,6 +168,7 @@ function simular(dt, timestamp) {
   atualizarCombo(dt);
   atualizarFeedbackDeQuaseColisao(dt);
   atualizarAvisoDeCarro(dt);
+  atualizarMissoes(dt);
 
   // ----- Partículas e sirene -----
   atualizarParticulas(dt);
@@ -232,6 +233,8 @@ function iniciarBatida(obstacle) {
     checkAndSaveRecord(gameState.score);
   }
 
+  finalizarMissoesDaPartida();
+
   if (typeof registrarBatidaParaContinuacao === "function") registrarBatidaParaContinuacao(gameState.score);
 
   // Remove o carro atingido da vista para não atravessar o jogador
@@ -251,6 +254,7 @@ function atualizarBatida(dt) {
   atualizarFeedbackDeQuaseColisao(dt);
   atualizarFeedbackDePowerUps(dt);
   atualizarAvisoDeCarro(dt);
+  atualizarMissoes(dt);
   atualizarCombo(dt);
 }
 

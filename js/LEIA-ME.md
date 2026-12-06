@@ -95,6 +95,23 @@ ele é liberado na hora.
 - **Arquivos novos:** `carros/desbloqueio.js` e `tests/17-carros-por-pontuacao.test.js`. Os cadeados da tela são
   desenhados em CSS e no canvas (sem texto para traduzir).
 
+## Missões diárias (4.3.0)
+
+Todo dia o jogo sorteia **3 missões** (uma fácil, uma média, uma difícil), sempre as mesmas para o mesmo dia
+(o sorteio usa a data do aparelho como semente). Ao virar o dia (meia-noite) saem missões novas.
+
+- **Tipos:** pontos, nível e combo **numa partida**; desvios, power-ups, quase-colisões, tempo de direção e
+  partidas jogadas **somados ao longo do dia**. As metas ficam em `missoes/parametros.js`.
+- **Recompensa:** 1, 2 ou 3 estrelas por missão (total mostrado na tela) e **dias seguidos** = dias consecutivos
+  com as 3 missões cumpridas. As estrelas e a sequência não mudam o jogo (ainda não compram nada).
+- **No jogo:** faixa verde por ~4 s ao cumprir ("MISSÃO CUMPRIDA", ou "TODAS AS MISSÕES DE HOJE!"), um som curto
+  e a linha "Missões cumpridas: N" no Game Over. O progresso só **lê** os contadores que já existem; pontos,
+  física e hitbox não mudam (há teste que compara partidas com e sem missões).
+- **Tela:** botão **MISSÕES: feitas/total** no menu, com barra de progresso e estrelas (`tela-inicial/missoes.js`).
+- **Salvo no navegador** (`localStorage`, chave `retroTurboMissions`), a cada ~2 s na partida e ao bater.
+- **Arquivos novos:** `missoes/parametros.js`, `missoes/estado.js`, `missoes/progresso.js`,
+  `tela-inicial/missoes.js`, `css/estilos/missoes.css`, `tests/18-missoes-diarias.test.js`.
+
 ## Tela toda e campo de visão (3.6.0)
 
 O jogo ocupa **toda a área disponível** (abaixo da barra de informações), sem faixas laterais.
@@ -123,18 +140,18 @@ O jogo ocupa **toda a área disponível** (abaixo da barra de informações), se
 
 ## Envio pelo GitHub Web (Upload files)
 
-O navegador do GitHub aceita no máximo **100 arquivos por envio**. O projeto tem 158 arquivos em 32 pastas
-(a maior tem 17), então **nenhuma pasta precisou ser dividida e nenhum arquivo mudou de lugar**: a estrutura
-lógica e todos os caminhos continuam como estavam. Só a pasta `js/`, tomada inteira (105 arquivos com as
+O navegador do GitHub aceita no máximo **100 arquivos por envio**. O projeto tem 164 arquivos em 33 pastas
+(a maior tem 18), então **nenhuma pasta precisou ser dividida e nenhum arquivo mudou de lugar**: a estrutura
+lógica e todos os caminhos continuam como estavam. Só a pasta `js/`, tomada inteira (109 arquivos com as
 subpastas), passaria do limite se arrastada de uma vez; por isso ela é enviada em dois lotes, **por assunto**.
 
 | Lote | Conteúdo | Arquivos |
 |---|---|---|
-| **Lote 1** — base, recursos, scripts e testes | `index.html`, `package.json`, `capacitor.config.json`, `.gitignore`, `css/` (15), `audio/` (3), `scripts/` (3), `tests/` (28) | 53 |
+| **Lote 1** — base, recursos, scripts e testes | `index.html`, `package.json`, `capacitor.config.json`, `.gitignore`, `css/` (16), `audio/` (3), `scripts/` (3), `tests/` (29) | 55 |
 | **Lote 2** — motor do jogo | `js/` (config, entities, input, este LEIA-ME), `js/game`, `js/inicio`, `js/pista`, `js/cenarios`, `js/carros`, `js/obstaculos`, `js/dificuldade`, `js/sistemas` | 53 |
-| **Lote 3** — sistemas do jogador e interface | `js/powerups`, `js/combo`, `js/quase-colisao`, `js/recompensas`, `js/audio`, `js/idiomas`, `js/ecras`, `js/tela-inicial`, `js/layout`, `js/controles` | 52 |
+| **Lote 3** — sistemas do jogador e interface | `js/powerups`, `js/combo`, `js/quase-colisao`, `js/missoes`, `js/recompensas`, `js/audio`, `js/idiomas`, `js/ecras`, `js/tela-inicial`, `js/layout`, `js/controles` | 56 |
 
-Nenhum lote passa de 100 arquivos e nenhuma pasta tem mais de 17 em um mesmo envio.
+Nenhum lote passa de 100 arquivos e nenhuma pasta tem mais de 18 em um mesmo envio.
 
 **Como enviar** (no repositório: **Add file > Upload files**, uma vez por lote, com o repositório na raiz):
 

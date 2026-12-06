@@ -36,8 +36,8 @@ const LOTES = [
     itens: ["js/*", "js/game/", "js/inicio/", "js/pista/", "js/cenarios/", "js/carros/", "js/obstaculos/", "js/dificuldade/", "js/sistemas/"],
   },
   {
-    nome: "Sistemas do jogador e interface: power-ups, combos, recompensas, áudio, idiomas, telas, layout e controles",
-    itens: ["js/powerups/", "js/combo/", "js/quase-colisao/", "js/recompensas/", "js/audio/", "js/idiomas/", "js/ecras/", "js/tela-inicial/", "js/layout/", "js/controles/"],
+    nome: "Sistemas do jogador e interface: power-ups, combos, missões, recompensas, áudio, idiomas, telas, layout e controles",
+    itens: ["js/powerups/", "js/combo/", "js/quase-colisao/", "js/missoes/", "js/recompensas/", "js/audio/", "js/idiomas/", "js/ecras/", "js/tela-inicial/", "js/layout/", "js/controles/"],
   },
 ];
 

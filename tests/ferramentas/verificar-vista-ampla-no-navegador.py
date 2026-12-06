@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verifica a TELA TODA (4.2.0) no Chromium de verdade (Playwright), em celulares na horizontal
+Verifica a TELA TODA (4.3.0) no Chromium de verdade (Playwright), em celulares na horizontal
 (incluindo o Galaxy A37), notebooks, 16:9, 16:10 e monitores ultrawide, incluindo 1363x602.
 
 Mede e confere, com a partida rodando:
@@ -81,7 +81,7 @@ def main():
             t = m["turbo"]
             checar(m["turboVisivel"] and t["w"] >= 63.5 and t["h"] >= 63.5, f"área do turbo {t['w']:.0f}x{t['h']:.0f}")
             checar(t["x"] >= c["x"] - .5 and t["x"] + t["w"] <= c["x"] + c["w"] + .5 and t["y"] >= c["y"] - .5 and t["y"] + t["h"] <= c["y"] + c["h"] + .5, "área do turbo fora do canvas")
-            # 4.2.0: o turbo é o indicador do canvas: a área de toque cobre o indicador (centro a 52,52 un. da borda)
+            # 4.3.0: o turbo é o indicador do canvas: a área de toque cobre o indicador (centro a 52,52 un. da borda)
             gx, gy = c["x"] + c["w"] - 52 * u_v, c["y"] + c["h"] - 52 * u_v
             checar(t["x"] <= gx - 38 * u_v + 0.8 and t["x"] + t["w"] >= gx + 38 * u_v - 0.8 and t["y"] <= gy - 38 * u_v + 0.8 and t["y"] + t["h"] >= gy + 38 * u_v - 0.8, "a área não cobre o indicador")
             if toque:

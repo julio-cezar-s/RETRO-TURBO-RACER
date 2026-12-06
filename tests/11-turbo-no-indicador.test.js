@@ -273,7 +273,7 @@ test("a mecânica do turbo não foi tocada: o trecho do loop, o input.js e os va
   assert.equal(j.avaliar("KMH_PER_SPEED"), 24);
   assert.equal(j.avaliar("WORLD_SPEED_FACTOR"), 0.023);
   assert.equal(j.v.TIPOS_DE_POWERUP.nitro.energia, 40);
-  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.2.0");
+  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.3.0");
 });
 
 test("física, pontuação e balanceamento idênticos com o turbo acionado pelo círculo, em vistas diferentes", () => {
@@ -566,13 +566,13 @@ test("o círculo continua no canto direito da vista em qualquer largura (acompan
 // 8. Estrutura e versão
 // ============================================================
 
-test("versão 4.2.0 em todos os lugares: versao.js, package.json, ?v= do index.html, rodapé e LEIA-ME", () => {
+test("versão 4.3.0 em todos os lugares: versao.js, package.json, ?v= do index.html, rodapé e LEIA-ME", () => {
   const html = lerArquivo("index.html");
   const versoes = new Set([...html.matchAll(/\?v=([\w.]+)"/g)].map((m) => m[1]));
 
-  assert.deepEqual([...versoes], ["4.2.0"]);
-  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.2.0");
-  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.2.0");
+  assert.deepEqual([...versoes], ["4.3.0"]);
+  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.3.0");
+  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.3.0");
   assert.match(lerArquivo("js/LEIA-ME.md"), /3\.7\.0/);
   assert.match(lerArquivo("js/LEIA-ME.md"), /indicador/);
   assert.equal(new Set(scriptsDoIndex()).size, scriptsDoIndex().length);
