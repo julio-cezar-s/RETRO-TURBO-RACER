@@ -167,6 +167,7 @@ function simular(dt, timestamp) {
   atualizarSequencia(dt);
   atualizarCombo(dt);
   atualizarFeedbackDeQuaseColisao(dt);
+  atualizarAvisoDeCarro(dt);
 
   // ----- Partículas e sirene -----
   atualizarParticulas(dt);
@@ -249,6 +250,7 @@ function atualizarBatida(dt) {
   atualizarParticulas(dt);
   atualizarFeedbackDeQuaseColisao(dt);
   atualizarFeedbackDePowerUps(dt);
+  atualizarAvisoDeCarro(dt);
   atualizarCombo(dt);
 }
 

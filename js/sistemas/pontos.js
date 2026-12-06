@@ -16,5 +16,8 @@ function adicionarPontos(valor) {
 
   gameState.score += ganho;
 
+  // Carros são prêmios por pontuação (carros/desbloqueio.js)
+  if (typeof verificarDesbloqueioDeCarro === "function") verificarDesbloqueioDeCarro(gameState.score);
+
   return ganho;
 }

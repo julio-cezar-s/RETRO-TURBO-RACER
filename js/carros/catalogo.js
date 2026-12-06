@@ -5,10 +5,15 @@
 // mesmo tamanho, a mesma hitbox (84% da largura visual) e o mesmo comportamento:
 // física, velocidade, turbo e pontuação não dependem do carro escolhido.
 //
+// Os carros são PRÊMIOS por pontuação: o Rubro já vem liberado e os demais abrem na ordem
+// da lista, um de cada vez, quando uma partida chega à meta ("pontos") do próximo carro
+// bloqueado (regras em carros/desbloqueio.js; as metas ficam aqui, em cada carro).
+//
 // O nome de cada carro fica em js/idiomas/textos (chave "rotulo"). Para criar um carro
 // novo: acrescente um item em CARROS_JOGADOR e as três traduções "carros.<id>".
 
 const CHAVE_DO_CARRO = "retroTurboCar";
+const CHAVE_DOS_CARROS_LIBERADOS = "retroTurboCarsUnlocked";
 const CARRO_PADRAO = "rubro";
 
 // -----------------------------------------------------
@@ -82,35 +87,42 @@ function montarPaleta(cor, luzes) {
 //   aerofolio: "asa" | "duplo" | "baixo" | "nenhum"
 //   lanternas: "classica" | "redonda" | "barra"
 //   listra:    null | { tipo: "central" | "dupla", cor }
+//   pontos:    meta para ganhar o carro, numa só partida (0 = já vem liberado)
 
 const CARROS_JOGADOR = [
   {
     id: "rubro", rotulo: "carros.rubro",
+    pontos: 0,
     paleta: PALETA_RUBRO,
     aerofolio: "asa", lanternas: "classica", listra: null,
   },
   {
     id: "cobalto", rotulo: "carros.cobalto",
+    pontos: 1500,
     paleta: montarPaleta({ h: 214, s: 92 }, 352),
     aerofolio: "duplo", lanternas: "classica", listra: { tipo: "central", cor: "#f4f8ff" },
   },
   {
     id: "solar", rotulo: "carros.solar",
+    pontos: 3500,
     paleta: montarPaleta({ h: 46, s: 100 }, 354),
     aerofolio: "baixo", lanternas: "barra", listra: { tipo: "dupla", cor: "#14161d" },
   },
   {
     id: "viper", rotulo: "carros.viper",
+    pontos: 6000,
     paleta: montarPaleta({ h: 138, s: 85 }, 24),
     aerofolio: "asa", lanternas: "redonda", listra: { tipo: "dupla", cor: "#e9fff0" },
   },
   {
     id: "fantasma", rotulo: "carros.fantasma",
+    pontos: 9000,
     paleta: montarPaleta({ h: 272, s: 78 }, 300),
     aerofolio: "nenhum", lanternas: "barra", listra: null,
   },
   {
     id: "noturno", rotulo: "carros.noturno",
+    pontos: 13000,
     paleta: montarPaleta({ h: 220, s: 14, escuro: true }, 28),
     aerofolio: "baixo", lanternas: "redonda", listra: { tipo: "central", cor: "#ff8a1f" },
   },
@@ -125,13 +137,56 @@ function buscarCarro(id) {
 }
 
 // -----------------------------------------------------
+// CARROS LIBERADOS (prêmios por pontuação)
+// -----------------------------------------------------
+
+function lerCarrosLiberados() {
+  const liberados = new Set([CARRO_PADRAO]);
+
+  try {
+    const lista = JSON.parse(localStorage.getItem(CHAVE_DOS_CARROS_LIBERADOS));
+
+    if (Array.isArray(lista)) lista.filter(buscarCarro).forEach((id) => liberados.add(id));
+  } catch (erro) {
+    // sem lista salva (ou armazenamento bloqueado): só o carro padrão
+  }
+
+  return liberados;
+}
+
+const idsLiberados = lerCarrosLiberados();
+
+function carroLiberado(id) {
+  return idsLiberados.has(id);
+}
+
+// O próximo carro a conquistar: o primeiro da lista que ainda está bloqueado (null = todos liberados)
+function proximoCarroParaLiberar() {
+  return CARROS_JOGADOR.find((carro) => !idsLiberados.has(carro.id)) || null;
+}
+
+function liberarCarro(id) {
+  if (!buscarCarro(id)) return false;
+
+  idsLiberados.add(id);
+
+  try {
+    localStorage.setItem(CHAVE_DOS_CARROS_LIBERADOS, JSON.stringify([...idsLiberados]));
+  } catch (erro) {
+    // sem armazenamento: o carro vale só nesta sessão
+  }
+
+  return true;
+}
+
+// -----------------------------------------------------
 // ESCOLHA SALVA
 // -----------------------------------------------------
 
 function lerCarroSalvo() {
   try {
     const salvo = localStorage.getItem(CHAVE_DO_CARRO);
-    return buscarCarro(salvo) ? salvo : CARRO_PADRAO;
+    return buscarCarro(salvo) && carroLiberado(salvo) ? salvo : CARRO_PADRAO;
   } catch (erro) {
     // Armazenamento bloqueado (navegação privada): vale o padrão nesta sessão
     return CARRO_PADRAO;
@@ -144,9 +199,10 @@ function carroAtual() {
   return buscarCarro(idDoCarroEscolhido) || buscarCarro(CARRO_PADRAO);
 }
 
-// Escolhe o carro e grava. Retorna false se o id não existir (a escolha não muda).
+// Escolhe o carro e grava. Retorna false se o id não existir ou o carro ainda estiver
+// bloqueado (a escolha não muda).
 function definirCarro(id) {
-  if (!buscarCarro(id)) return false;
+  if (!buscarCarro(id) || !carroLiberado(id)) return false;
 
   idDoCarroEscolhido = id;
 

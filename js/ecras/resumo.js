@@ -10,6 +10,7 @@ function resumoDaPartida() {
   if (typeof resumoDeCombo === "function") linhas.push(resumoDeCombo());
   if (typeof resumoDePowerUps === "function") linhas.push(resumoDePowerUps());
   if (typeof resumoDeQuaseColisoes === "function") linhas.push(resumoDeQuaseColisoes());
+  if (typeof resumoDeCarroNovo === "function") linhas.push(resumoDeCarroNovo());
 
   return linhas.filter(Boolean).join("\n");
 }

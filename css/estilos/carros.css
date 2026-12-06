@@ -159,3 +159,62 @@
     height: 28px;
   }
 }
+
+/* =====================================================
+   CARROS BLOQUEADOS (4.2.0): prêmios por pontuação
+===================================================== */
+
+.menu-content .carro-dica {
+  min-height: 1.3em;
+  margin: -4px 0 10px;
+
+  color: #ffd23f;
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+}
+
+.carro-cor {
+  position: relative;
+}
+
+.carro-cor.bloqueado {
+  filter: grayscale(1) brightness(0.45);
+}
+
+/* Cadeado desenhado em CSS (corpo + argola), sem texto */
+.carro-cor.bloqueado::before,
+.carro-cor.bloqueado::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.carro-cor.bloqueado::after {
+  top: 15px;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  background: #ffd23f;
+}
+
+.carro-cor.bloqueado::before {
+  top: 6px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid #ffd23f;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+}
+
+#chooseCarBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .menu-content .carro-dica {
+    margin-bottom: 6px;
+    font-size: 0.75rem;
+  }
+}

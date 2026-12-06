@@ -2,6 +2,8 @@
 // Tela "Escolha seu carro": prévia desenhada com o MESMO código do jogo
 // (desenharCarroCompleto), setas, bolinhas de cor e botão de confirmar.
 // Abrir e fechar a tela fica em ecras/eventos.js; a escolha salva é de carros/catalogo.js.
+// Carros bloqueados (prêmios por pontuação, carros/desbloqueio.js) aparecem escurecidos, com cadeado
+// e a meta de pontos; não dá para escolhê-los.
 
 const PREVIA_LARGURA = 240;      // tamanho lógico da prévia (a resolução interna do canvas é maior)
 const PREVIA_ALTURA = 140;
@@ -12,6 +14,8 @@ function iniciarSelecaoDeCarro() {
   const tela = document.getElementById("carScreen");
   const tela2d = document.getElementById("carPreview");
   const rotuloDoNome = document.getElementById("carName");
+  const rotuloDaDica = document.getElementById("carHint");
+  const botaoEscolher = document.getElementById("chooseCarBtn");
   const caixaDeCores = document.getElementById("carSwatches");
   const botaoDoMenu = document.getElementById("carsBtn");
 
@@ -66,15 +70,68 @@ function iniciarSelecaoDeCarro() {
     // O carro, com a mesma proporção do jogo
     const w = PREVIA_CARRO_LARGURA;
     const h = w * 0.955;
-    desenharCarroCompleto(c, (PREVIA_LARGURA - w) / 2, PREVIA_ALTURA - h - 6, w, h, carro, false);
+    const x = (PREVIA_LARGURA - w) / 2;
+    const y = PREVIA_ALTURA - h - 6;
+
+    if (carroLiberado(carro.id)) {
+      desenharCarroCompleto(c, x, y, w, h, carro, false);
+    } else {
+      desenharCarroBloqueado(c, x, y, w, h, carro, escala);
+    }
 
     c.restore();
+  }
+
+  // Carro bloqueado: desenhado numa folha à parte, escurecido só nos pontos do carro, com um cadeado
+  function desenharCarroBloqueado(c, x, y, w, h, carro, escala) {
+    const margem = 12;
+    const folha = document.createElement("canvas");
+    const fc = folha.getContext?.("2d");
+
+    folha.width = Math.ceil((w + margem * 2) * escala);
+    folha.height = Math.ceil((h + margem * 2) * escala);
+
+    if (fc) {
+      fc.setTransform(escala, 0, 0, escala, 0, 0);
+      desenharCarroCompleto(fc, margem, margem, w, h, carro, false);
+      fc.globalCompositeOperation = "source-atop";
+      fc.fillStyle = "rgba(6, 10, 22, 0.82)";
+      fc.fillRect(0, 0, w + margem * 2, h + margem * 2);
+
+      c.drawImage(folha, x - margem, y - margem, w + margem * 2, h + margem * 2);
+    }
+
+    // Cadeado no centro do carro
+    const cx = x + w / 2;
+    const cy = y + h * 0.52;
+
+    c.fillStyle = "#ffd23f";
+    c.strokeStyle = "#ffd23f";
+    c.lineWidth = 4;
+    c.beginPath();
+    c.arc(cx, cy - 8, 9, Math.PI, 0);
+    c.stroke();
+    c.fillRect(cx - 14, cy - 8, 28, 22);
+    c.fillStyle = "#1a1405";
+    c.beginPath();
+    c.arc(cx, cy + 1, 3.2, 0, Math.PI * 2);
+    c.fill();
+    c.fillRect(cx - 1.6, cy + 2, 3.2, 7);
   }
 
   // ----- Textos e bolinhas -----
 
   function nomeDoCarro(carro) {
     return traduzir(carro.rotulo);
+  }
+
+  // Como ganhar o carro: o próximo da fila mostra a meta; os de trás pedem o anterior primeiro
+  function dicaDoCarroBloqueado(carro) {
+    const proximo = proximoCarroParaLiberar();
+
+    if (proximo && proximo.id === carro.id) return traduzir("carros.meta", { pontos: carro.pontos });
+
+    return traduzir("carros.antes", { nome: proximo ? nomeDoCarro(proximo) : "" });
   }
 
   function atualizarBotaoDoMenu() {
@@ -84,15 +141,27 @@ function iniciarSelecaoDeCarro() {
   function atualizarTela() {
     const carro = carros[indice];
 
+    const liberado = carroLiberado(carro.id);
+
     if (rotuloDoNome) rotuloDoNome.textContent = nomeDoCarro(carro);
+    if (rotuloDaDica) rotuloDaDica.textContent = liberado ? "" : dicaDoCarroBloqueado(carro);
+
+    // Carro bloqueado não pode ser escolhido
+    if (botaoEscolher) {
+      botaoEscolher.disabled = !liberado;
+      botaoEscolher.setAttribute("aria-disabled", liberado ? "false" : "true");
+    }
 
     document.querySelectorAll("[data-carro]").forEach((bolinha) => {
       const dela = carros.find((x) => x.id === bolinha.getAttribute("data-carro"));
       const ativo = dela.id === carro.id;
 
+      const trancado = !carroLiberado(dela.id);
+
       bolinha.classList.toggle("ativo", ativo);
+      bolinha.classList.toggle("bloqueado", trancado);
       bolinha.setAttribute("aria-pressed", ativo ? "true" : "false");
-      bolinha.setAttribute("aria-label", nomeDoCarro(dela));
+      bolinha.setAttribute("aria-label", trancado ? `${nomeDoCarro(dela)} (${traduzir("carros.bloqueado")})` : nomeDoCarro(dela));
     });
 
     desenharPrevia();
@@ -135,7 +204,9 @@ function iniciarSelecaoDeCarro() {
   // Fecha a tela; com confirmar = true, o carro da prévia passa a valer (e fica salvo)
   window.fecharSelecaoDeCarro = function fecharSelecaoDeCarro(confirmar) {
     if (confirmar) {
-      definirCarro(carros[indice].id);
+      // Carro bloqueado: a tela continua aberta (definirCarro recusa)
+      if (!definirCarro(carros[indice].id)) return;
+
       atualizarBotaoDoMenu();
     }
 

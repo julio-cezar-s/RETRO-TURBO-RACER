@@ -65,6 +65,36 @@ uma bolinha de cor por carro, **ESCOLHER** (confirma e salva) e **VOLTAR** (desc
 - **Menu em celular deitado:** com o quarto botão, os quatro botões do menu inicial ficam em grade 2x2
   (`css/estilos/carros.css`), que ocupa menos altura que a coluna.
 
+## Carros como prêmio (4.2.0)
+
+Os carros da tela de escolha agora são **prêmios por pontuação**. O **Rubro** já vem liberado; os outros abrem
+**em ordem, um de cada vez**: quando a pontuação de **uma partida** chega à meta do próximo carro bloqueado,
+ele é liberado na hora.
+
+| Ordem | Carro | Meta (pontos numa partida) |
+|---|---|---|
+| 1 | Rubro | já liberado |
+| 2 | Cobalto | 1500 |
+| 3 | Solar | 3500 |
+| 4 | Víbora | 6000 |
+| 5 | Fantasma | 9000 |
+| 6 | Noturno | 13000 |
+
+- **Um por partida:** se uma partida passa de várias metas, só o próximo carro abre; o seguinte fica para a
+  partida seguinte. Nunca abre um carro com o anterior ainda bloqueado.
+- **Na hora:** ao chegar na meta, uma faixa dourada com o carro e o nome aparece por ~4 s no jogo (com uma
+  fanfarra curta), e o Game Over cita "Carro desbloqueado: NOME". O carro fica salvo no navegador
+  (`localStorage`, chave `retroTurboCarsUnlocked`) e vale nas próximas aberturas.
+- **Na tela de escolha:** carros bloqueados aparecem escurecidos, com cadeado, e mostram a meta ("Faça 1500
+  pontos em uma partida para ganhar") ou pedem o carro anterior ("Desbloqueie antes: COBALTO"). **ESCOLHER**
+  fica desligado para eles. Uma escolha salva de um carro ainda bloqueado volta ao Rubro.
+- **Nada de jogo mudou:** os pontos, a física e a hitbox são os mesmos (há teste que roda a mesma partida com
+  e sem carros liberados). A meta de 1500 é cerca de 50 s de partida sem combo.
+- **Ajustar:** as metas ficam em `pontos` de cada carro em `carros/catalogo.js`. A regra, o aviso na tela, o som
+  e a linha do resumo ficam em `carros/desbloqueio.js`, chamado por `sistemas/pontos.js` a cada ganho de pontos.
+- **Arquivos novos:** `carros/desbloqueio.js` e `tests/17-carros-por-pontuacao.test.js`. Os cadeados da tela são
+  desenhados em CSS e no canvas (sem texto para traduzir).
+
 ## Tela toda e campo de visão (3.6.0)
 
 O jogo ocupa **toda a área disponível** (abaixo da barra de informações), sem faixas laterais.
@@ -93,18 +123,18 @@ O jogo ocupa **toda a área disponível** (abaixo da barra de informações), se
 
 ## Envio pelo GitHub Web (Upload files)
 
-O navegador do GitHub aceita no máximo **100 arquivos por envio**. O projeto tem 156 arquivos em 32 pastas
-(a maior tem 16), então **nenhuma pasta precisou ser dividida e nenhum arquivo mudou de lugar**: a estrutura
-lógica e todos os caminhos continuam como estavam. Só a pasta `js/`, tomada inteira (104 arquivos com as
+O navegador do GitHub aceita no máximo **100 arquivos por envio**. O projeto tem 158 arquivos em 32 pastas
+(a maior tem 17), então **nenhuma pasta precisou ser dividida e nenhum arquivo mudou de lugar**: a estrutura
+lógica e todos os caminhos continuam como estavam. Só a pasta `js/`, tomada inteira (105 arquivos com as
 subpastas), passaria do limite se arrastada de uma vez; por isso ela é enviada em dois lotes, **por assunto**.
 
 | Lote | Conteúdo | Arquivos |
 |---|---|---|
-| **Lote 1** — base, recursos, scripts e testes | `index.html`, `package.json`, `capacitor.config.json`, `.gitignore`, `css/` (15), `audio/` (3), `scripts/` (3), `tests/` (27) | 52 |
-| **Lote 2** — motor do jogo | `js/` (config, entities, input, este LEIA-ME), `js/game`, `js/inicio`, `js/pista`, `js/cenarios`, `js/carros`, `js/obstaculos`, `js/dificuldade`, `js/sistemas` | 52 |
+| **Lote 1** — base, recursos, scripts e testes | `index.html`, `package.json`, `capacitor.config.json`, `.gitignore`, `css/` (15), `audio/` (3), `scripts/` (3), `tests/` (28) | 53 |
+| **Lote 2** — motor do jogo | `js/` (config, entities, input, este LEIA-ME), `js/game`, `js/inicio`, `js/pista`, `js/cenarios`, `js/carros`, `js/obstaculos`, `js/dificuldade`, `js/sistemas` | 53 |
 | **Lote 3** — sistemas do jogador e interface | `js/powerups`, `js/combo`, `js/quase-colisao`, `js/recompensas`, `js/audio`, `js/idiomas`, `js/ecras`, `js/tela-inicial`, `js/layout`, `js/controles` | 52 |
 
-Nenhum lote passa de 100 arquivos e nenhuma pasta tem mais de 16 em um mesmo envio.
+Nenhum lote passa de 100 arquivos e nenhuma pasta tem mais de 17 em um mesmo envio.
 
 **Como enviar** (no repositório: **Add file > Upload files**, uma vez por lote, com o repositório na raiz):
 

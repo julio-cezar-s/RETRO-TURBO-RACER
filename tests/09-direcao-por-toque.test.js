@@ -590,7 +590,7 @@ test("sensibilidade da direção, hitbox, velocidade e valores do jogo seguem os
   assert.equal(j.v.HITBOX_WIDTH_FACTOR, 0.84);
   assert.equal(j.avaliar("KMH_PER_SPEED"), 24);
   assert.equal(j.v.TIPOS_DE_POWERUP.nitro.energia, 40);
-  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.1.0");
+  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.2.0");
   const loop = lerArquivo("js/game/loop.js");
   assert.match(loop, /if \(input\.left\) player\.worldX -= passo;/);
   assert.match(loop, /if \(input\.right\) player\.worldX \+= passo;/);

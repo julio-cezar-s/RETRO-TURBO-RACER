@@ -44,6 +44,11 @@ registrarIdioma({
       viper: "VÍBORA",
       fantasma: "FANTASMA",
       noturno: "NOTURNO",
+      novo: "CARRO DESBLOQUEADO",
+      resumo: "Carro desbloqueado: {nome}",
+      bloqueado: "BLOQUEADO",
+      meta: "Faça {pontos} pontos em uma partida para ganhar",
+      antes: "Desbloqueie antes: {nome}",
     },
 
     idioma: {

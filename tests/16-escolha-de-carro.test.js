@@ -20,10 +20,13 @@ function clicar(j, id) {
 
 const IDS = ["rubro", "cobalto", "solar", "viper", "fantasma", "noturno"];
 
+// Os carros são prêmios por pontuação (17-carros-por-pontuacao); aqui todos já estão liberados
+const TODOS = { retroTurboCarsUnlocked: JSON.stringify(IDS) };
+
 // ---------- Catálogo ----------
 
 test("catálogo: 6 carros com ids únicos, o Rubro (original) é o padrão e vem primeiro", () => {
-  const j = carregarJogo();
+  const j = carregarJogo({ armazenamento: { ...TODOS } });
   const carros = j.f.listarCarros();
 
   assert.deepEqual(plano(carros.map((c) => c.id)), IDS);
@@ -33,7 +36,7 @@ test("catálogo: 6 carros com ids únicos, o Rubro (original) é o padrão e vem
 });
 
 test("cada carro tem paleta completa, aerofólio, lanternas e nome nos três idiomas", () => {
-  const j = carregarJogo();
+  const j = carregarJogo({ armazenamento: { ...TODOS } });
 
   for (const carro of j.f.listarCarros()) {
     const p = carro.paleta;
@@ -55,7 +58,7 @@ test("cada carro tem paleta completa, aerofólio, lanternas e nome nos três idi
 });
 
 test("os carros são visualmente diferentes entre si (cor do corpo e nome)", () => {
-  const j = carregarJogo();
+  const j = carregarJogo({ armazenamento: { ...TODOS } });
   const carros = j.f.listarCarros();
 
   assert.equal(new Set(carros.map((c) => c.paleta.corpo[2])).size, carros.length);
@@ -63,7 +66,7 @@ test("os carros são visualmente diferentes entre si (cor do corpo e nome)", () 
 });
 
 test("o Rubro mantém exatamente as cores do supercarro original", () => {
-  const p = carregarJogo().f.carroAtual().paleta;
+  const p = carregarJogo({ armazenamento: { ...TODOS } }).f.carroAtual().paleta;
 
   assert.deepEqual(plano(p.corpo), ["#650015", "#a60027", "#ed123e", "#ff526b", "#ff7182"]);
   assert.deepEqual(plano(p.lateral), ["#4c0011", "#a60028", "#ef1745"]);
@@ -74,30 +77,31 @@ test("o Rubro mantém exatamente as cores do supercarro original", () => {
 // ---------- Escolha salva ----------
 
 test("sem escolha salva: Rubro, e nada é gravado sozinho", () => {
-  const j = carregarJogo();
+  const j = carregarJogo({ armazenamento: { ...TODOS } });
 
   assert.equal(j.f.carroAtual().id, "rubro");
   assert.equal(j.armazenamento.retroTurboCar, undefined);
 });
 
 test("a escolha salva volta na próxima abertura do jogo", () => {
-  const j = carregarJogo({ armazenamento: { retroTurboCar: "cobalto" } });
+  const j = carregarJogo({ armazenamento: { ...TODOS, retroTurboCar: "cobalto" } });
 
   assert.equal(j.f.carroAtual().id, "cobalto");
   assert.match(j.elementos.carsBtn.textContent, /COBALTO/);
 });
 
 test("escolha salva inválida ou armazenamento bloqueado voltam ao Rubro sem erro", () => {
-  assert.equal(carregarJogo({ armazenamento: { retroTurboCar: "carro-que-nao-existe" } }).f.carroAtual().id, "rubro");
+  assert.equal(carregarJogo({ armazenamento: { ...TODOS, retroTurboCar: "carro-que-nao-existe" } }).f.carroAtual().id, "rubro");
 
   const bloqueado = carregarJogo({ armazenamentoQuebrado: true });
   assert.equal(bloqueado.f.carroAtual().id, "rubro");
-  assert.doesNotThrow(() => bloqueado.f.definirCarro("viper"), "gravar bloqueado não derruba");
+  assert.doesNotThrow(() => bloqueado.f.liberarCarro("viper"), "gravar a liberação bloqueada não derruba");
+  assert.doesNotThrow(() => bloqueado.f.definirCarro("viper"), "gravar a escolha bloqueada não derruba");
   assert.equal(bloqueado.f.carroAtual().id, "viper", "vale nesta sessão");
 });
 
 test("definirCarro grava a escolha e recusa um id desconhecido sem mudar nada", () => {
-  const j = carregarJogo();
+  const j = carregarJogo({ armazenamento: { ...TODOS } });
 
   assert.equal(j.f.definirCarro("solar"), true);
   assert.equal(j.armazenamento.retroTurboCar, "solar");
@@ -123,12 +127,12 @@ test("index.html: botão CARROS no menu e a tela com prévia, setas, bolinhas e 
   assert.match(html, /css\/estilos\/carros\.css/);
 
   // O catálogo carrega antes do desenho do jogador, que o usa
-  const scripts = carregarJogo().scripts;
+  const scripts = carregarJogo({ armazenamento: { ...TODOS } }).scripts;
   assert.ok(scripts.indexOf("js/carros/catalogo.js") < scripts.indexOf("js/carros/player.js"));
 });
 
 test("o botão do menu mostra o carro atual e acompanha o idioma", () => {
-  const j = carregarJogo();
+  const j = carregarJogo({ armazenamento: { ...TODOS } });
 
   assert.equal(j.elementos.carsBtn.textContent, "CARRO: RUBRO");
   j.f.definirIdioma("en");
@@ -138,7 +142,7 @@ test("o botão do menu mostra o carro atual e acompanha o idioma", () => {
 });
 
 test("uma bolinha de cor por carro, com o nome para leitor de tela e o atual marcado", () => {
-  const j = carregarJogo();
+  const j = carregarJogo({ armazenamento: { ...TODOS } });
   const bolinhas = j.avaliar("document.querySelectorAll('[data-carro]')");
 
   assert.equal(bolinhas.length, IDS.length);
@@ -154,7 +158,7 @@ test("uma bolinha de cor por carro, com o nome para leitor de tela e o atual mar
 });
 
 test("fluxo: abrir, trocar com as setas, escolher — o carro vale, fica salvo e a tela fecha", () => {
-  const j = carregarJogo();
+  const j = carregarJogo({ armazenamento: { ...TODOS } });
   const tela = j.elementos.carScreen;
 
   assert.ok(tela.classList.contains("hidden"));
@@ -179,7 +183,7 @@ test("fluxo: abrir, trocar com as setas, escolher — o carro vale, fica salvo e
 });
 
 test("VOLTAR descarta a prévia: o carro que valia continua valendo", () => {
-  const j = carregarJogo({ armazenamento: { retroTurboCar: "viper" } });
+  const j = carregarJogo({ armazenamento: { ...TODOS, retroTurboCar: "viper" } });
 
   clicar(j, "carsBtn");
   assert.equal(j.elementos.carName.textContent, "VÍBORA", "abre no carro que está valendo");
@@ -196,7 +200,7 @@ test("VOLTAR descarta a prévia: o carro que valia continua valendo", () => {
 });
 
 test("as setas dão a volta na lista (do último vai ao primeiro e vice-versa)", () => {
-  const j = carregarJogo();
+  const j = carregarJogo({ armazenamento: { ...TODOS } });
 
   clicar(j, "carsBtn");
   clicar(j, "carPrevBtn");
@@ -206,7 +210,7 @@ test("as setas dão a volta na lista (do último vai ao primeiro e vice-versa)",
 });
 
 test("clicar numa bolinha mostra aquele carro; as setas do teclado também funcionam, só com a tela aberta", () => {
-  const j = carregarJogo();
+  const j = carregarJogo({ armazenamento: { ...TODOS } });
   const bolinhas = j.avaliar("document.querySelectorAll('[data-carro]')");
 
   clicar(j, "carsBtn");
@@ -227,7 +231,7 @@ test("clicar numa bolinha mostra aquele carro; as setas do teclado também funci
 });
 
 test("trocar o idioma com a tela aberta refaz o nome do carro", () => {
-  const j = carregarJogo();
+  const j = carregarJogo({ armazenamento: { ...TODOS } });
 
   clicar(j, "carsBtn");
   clicar(j, "carNextBtn");
@@ -237,7 +241,7 @@ test("trocar o idioma com a tela aberta refaz o nome do carro", () => {
 });
 
 test("a prévia é redesenhada ao trocar de carro (usa o mesmo desenho do jogo)", () => {
-  const j = carregarJogo();
+  const j = carregarJogo({ armazenamento: { ...TODOS } });
   const c = j.avaliar("document.getElementById('carPreview')");
   c.__ctx = j.avaliar("document.createElement('canvas')").__ctx;
 
@@ -251,7 +255,7 @@ test("a prévia é redesenhada ao trocar de carro (usa o mesmo desenho do jogo)"
 
 test("todos os carros desenham sem erro no jogo, com e sem turbo, e em qualquer ângulo de direção", () => {
   for (const id of IDS) {
-    const j = carregarJogo({ armazenamento: { retroTurboCar: id } });
+    const j = carregarJogo({ armazenamento: { ...TODOS, retroTurboCar: id } });
     j.novaPartida();
 
     for (const turbo of [false, true]) {
@@ -266,7 +270,7 @@ test("todos os carros desenham sem erro no jogo, com e sem turbo, e em qualquer 
 
 test("cada carro usa a própria cor no desenho (a cor do corpo chega ao canvas)", () => {
   const coresNoDesenho = (id) => {
-    const j = carregarJogo({ armazenamento: { retroTurboCar: id } });
+    const j = carregarJogo({ armazenamento: { ...TODOS, retroTurboCar: id } });
     j.novaPartida();
 
     // Espia as cores que o jogo põe nos degradês do carro
@@ -297,7 +301,7 @@ test("a prévia e o jogo usam a mesma função de desenho (um único lugar para 
 
 // Roteiro fixo; retrato do estado final (igual ao usado nos testes de vista)
 function rodarPartida(id) {
-  const j = carregarJogo({ armazenamento: { retroTurboCar: id } });
+  const j = carregarJogo({ armazenamento: { ...TODOS, retroTurboCar: id } });
   j.semente(2026);
   j.f.iniciarPartida();
   j.semente(2026);
@@ -327,14 +331,14 @@ test("física, hitbox, pontuação e turbo idênticos com qualquer carro (só o 
 });
 
 test("hitbox intacta: 84% da largura visual e largura do jogador iguais ao original", () => {
-  const j = carregarJogo({ armazenamento: { retroTurboCar: "noturno" } });
+  const j = carregarJogo({ armazenamento: { ...TODOS, retroTurboCar: "noturno" } });
 
   assert.equal(j.v.HITBOX_WIDTH_FACTOR, 0.84);
   assert.equal(j.v.PLAYER_WORLD_WIDTH, 0.54);
 });
 
 test("reiniciar a partida mantém o carro escolhido", () => {
-  const j = carregarJogo({ armazenamento: { retroTurboCar: "fantasma" } });
+  const j = carregarJogo({ armazenamento: { ...TODOS, retroTurboCar: "fantasma" } });
 
   j.f.iniciarPartida();
   j.f.iniciarPartida();

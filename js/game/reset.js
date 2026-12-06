@@ -41,6 +41,9 @@ function resetGame() {
   // Combo de pontuação volta a x1
   reiniciarCombo();
 
+  // Cada partida pode render um carro novo (carros/desbloqueio.js)
+  reiniciarDesbloqueioDaPartida();
+
   // Sequência e contadores de quase-colisão zerados
   reiniciarQuaseColisoes();
 
