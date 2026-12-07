@@ -29,7 +29,7 @@ const FORA_DO_ENVIO = [/^\.git(\/|$)/, /^node_modules(\/|$)/, /^www(\/|$)/, /^an
 const LOTES = [
   {
     nome: "Base, recursos, scripts e testes",
-    itens: ["index.html", "package.json", "capacitor.config.json", ".gitignore", "css/", "audio/", "scripts/", "tests/"],
+    itens: ["index.html", "README.md", "package.json", "capacitor.config.json", ".gitignore", "css/", "audio/", "scripts/", "tests/"],
   },
   {
     nome: "Motor do jogo: partida, pista, cenário, carros, obstáculos e dificuldade",
