@@ -107,17 +107,21 @@ function criarContexto2D() {
 function criarAudio() {
   const contagem = { osciladores: 0, ruidos: 0, contextos: 0, resumes: 0 };
 
+  const parametro = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} });
+
   class AudioContextFalso {
     constructor() { contagem.contextos++; this.currentTime = 0; this.sampleRate = 8000; this.state = "suspended"; this.destination = {}; }
     resume() { contagem.resumes++; this.state = "running"; }
     createOscillator() {
       contagem.osciladores++;
-      return { type: "", frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (x) => x, start() {}, stop() {} };
+      return { type: "", frequency: parametro(), detune: parametro(), connect: (x) => x, start() {}, stop() {}, setPeriodicWave() {} };
     }
-    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (x) => x }; }
+    createPeriodicWave() { return {}; }
+    createWaveShaper() { return { curve: null, connect: (x) => x }; }
+    createGain() { return { gain: parametro(), connect: (x) => x }; }
     createBuffer(c, n) { return { getChannelData: () => new Float32Array(n) }; }
-    createBufferSource() { contagem.ruidos++; return { connect: (x) => x, start() {} }; }
-    createBiquadFilter() { return { Q: {}, frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (x) => x }; }
+    createBufferSource() { contagem.ruidos++; return { connect: (x) => x, start() {}, stop() {} }; }
+    createBiquadFilter() { return { Q: parametro(), frequency: parametro(), connect: (x) => x }; }
   }
 
   class AudioFalso {

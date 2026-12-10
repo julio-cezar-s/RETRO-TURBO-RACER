@@ -49,6 +49,7 @@ const gerenciadorAudio = {
         this.mudo = ativar;
 
         if (ativar) {
+            if (typeof pararMotor === 'function') pararMotor({ reiniciar: true });
             this.cancelarFades();
             Object.values(this.sons).forEach(som => {
                 som.pause();
@@ -133,6 +134,7 @@ const gerenciadorAudio = {
     },
 
     pararTudo() {
+        if (typeof pararMotor === 'function') pararMotor({ reiniciar: true });
         this.cancelarFades();
 
         Object.values(this.sons).forEach(som => {
@@ -144,6 +146,7 @@ const gerenciadorAudio = {
     },
 
     pausarTudo() {
+        if (typeof pausarMotor === 'function') pausarMotor();
         this.sonsPausados.clear();
 
         Object.values(this.sons).forEach(som => {

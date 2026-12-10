@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.3.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.4.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -90,11 +90,16 @@ Todo dia há **3 missões** (fácil, média e difícil), iguais para todos os jo
 meia-noite. Exemplos: "faça 2500 pontos numa partida", "desvie de 60 obstáculos hoje", "dirija por 5 min hoje".
 Cada missão dá **1, 2 ou 3 estrelas**, e cumprir as três mantém sua **sequência de dias seguidos**.
 
+### 🔊 Som de motor (4.4.0)
+O carro tem **som de motor realista**, gerado no navegador (sem arquivo de áudio): a nota sobe com a
+velocidade, há **troca de marchas**, o **turbo** faz a turbina assobiar e o motor "morre" na batida.
+Some ao pausar e respeita a opção de som.
+
 ### Extras
 - 🌍 **3 idiomas** (português, inglês e espanhol), trocáveis até durante a partida.
 - 📏 **Unidades independentes do idioma:** km/h ou mph, km ou mi.
 - 🏅 **Recordes** com pontuação e data.
-- 🔊 Efeitos sonoros sintetizados (sem arquivos de áudio pesados) e opção de silenciar.
+- 🔊 Som de motor e efeitos sonoros sintetizados (sem arquivos de áudio pesados) e opção de silenciar.
 - 📱 Layout responsivo para celular, tablet, notebook e telas ultrawide, com tela cheia.
 - 🎁 Recompensas voluntárias (anúncio simulado por turbo extra ou para continuar a corrida).
 - 🤖 Pronto para virar app **Android** com Capacitor.

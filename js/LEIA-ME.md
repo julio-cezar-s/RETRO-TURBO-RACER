@@ -24,7 +24,7 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 | `scripts/` (raiz) | Ferramentas fora do jogo (o jogo não as usa): `preparar-web.js` (monta `www/`) e `configurar-android.js` (tela cheia) para o Android; `envio-github.js` (plano de envio pelo GitHub Web) |
 | `game/` | Ciclo da partida: `state.js` (loop), `reset.js`, `loop.js` |
 | `tela-inicial/` | Menu, opções, recordes e `carros.js` (tela de escolha do carro) |
-| `audio/` | `gerenciador.js` (efeitos em arquivo) e `sintetizador.js` (sons gerados no navegador) |
+| `audio/` | `gerenciador.js` (efeitos em arquivo), `sintetizador.js` (sons gerados no navegador) e `motor.js` (som do motor, 4.4.0) |
 | `entities.js`, `input.js` | Lista de obstáculos/partículas; teclado e área de toque do turbo (3.7.0) |
 | `controles/` | `direcao-toque.js`: direção por toque nas metades da tela (veja "Direção por toque") |
 | `../css/estilos/layout.css` | Visual da barra, da área de toque do turbo (sobre o indicador do canvas) e do aviso "gire o aparelho" (as medidas vêm de `layout/`) |
@@ -94,6 +94,26 @@ ele é liberado na hora.
   e a linha do resumo ficam em `carros/desbloqueio.js`, chamado por `sistemas/pontos.js` a cada ganho de pontos.
 - **Arquivos novos:** `carros/desbloqueio.js` e `tests/17-carros-por-pontuacao.test.js`. Os cadeados da tela são
   desenhados em CSS e no canvas (sem texto para traduzir).
+
+## Som de motor (4.4.0)
+
+O carro agora tem **som de motor** que acompanha a velocidade. É **sintetizado** com Web Audio (sem arquivo de
+áudio) em `audio/motor.js`, imitando um motor de verdade em vez de um tom "de videogame":
+
+- **Rotação real:** a nota base é a frequência de disparo de um 4 cilindros (rpm ÷ 60 × 2) e sobe com a velocidade.
+- **Timbre de motor:** forma de onda com vários harmônicos, uma segunda voz levemente desafinada, uma voz uma
+  oitava abaixo (ronco), saturação suave (rosnado) e ruído de admissão/vento. O filtro abre ao acelerar.
+- **Marchas:** a rotação sobe até o limite da marcha, cai na troca (com o corte de aceleração de uma troca real)
+  e volta a subir. A corrida normal (120 a 288 km/h) fica numa só marcha, então o som sobe sem "pulos".
+- **Turbo:** o motor "enche", a turbina assobia e, ao soltar, há o alívio de pressão ("pshhh").
+- **Inércia:** a rotação não muda de nota instantaneamente e tem uma oscilação leve.
+- **Ciclo de vida:** liga sozinho no primeiro quadro da partida; some ao pausar (e volta de onde parou), na
+  batida (o motor "morre"), ao sair para o menu, ao reiniciar e quando o som é desligado nas opções.
+  Se o áudio falhar, o jogo segue sem motor, sem erro.
+- **Não altera o jogo:** usa um sorteador próprio (não consome o `Math.random` da partida), e os volumes de
+  batida, freada e sirene continuam iguais.
+- **Calibrar:** tudo em `AJUSTE_DO_MOTOR` (volume, rotação, limites das marchas, inércia, turbo).
+- Testes: `tests/19-motor-do-carro.test.js`.
 
 ## Missões diárias (4.3.0)
 

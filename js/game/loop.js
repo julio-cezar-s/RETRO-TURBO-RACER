@@ -173,6 +173,9 @@ function simular(dt, timestamp) {
   // ----- Partículas e sirene -----
   atualizarParticulas(dt);
   atualizarSirene(dt);
+
+  // ----- Motor: o som acompanha a velocidade, as marchas e o turbo (audio/motor.js) -----
+  if (typeof atualizarSomDoMotor === "function") atualizarSomDoMotor(dt);
 }
 
 function moverJogador(dt) {
@@ -222,6 +225,7 @@ function iniciarBatida(obstacle) {
   emitirExplosao(caixa.cx, caixa.y + caixa.h * 0.25);
 
   if (typeof stopPoliceSiren === "function") stopPoliceSiren();
+  if (typeof pararMotor === "function") pararMotor({ reiniciar: true, queda: true });
 
   // Batida: o impacto em volume moderado + um chiado curto de freada (só aqui: óleo e cone não freiam)
   if (typeof gerenciadorAudio !== "undefined") {
