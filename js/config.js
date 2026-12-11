@@ -102,6 +102,10 @@ const player = {
   // Derrapagem no óleo (sistemas/derrapagem.js): quadros restantes e lado
   derrapagem: 0,
   derrapagemDir: 1,
+  derrapagemTotal: 0,   // duração total da derrapagem/giro atual (quadros)
+  guinada: 0,           // ângulo do carro de lado (radianos), só visual
+  rodando: false,       // true no giro da segunda mancha seguida
+  oleoRecente: 0,       // quadros restantes em que outra mancha faz o carro rodar
 };
 
 // Larguras visuais dos veículos em unidades de mundo (1 unidade = 1 faixa).

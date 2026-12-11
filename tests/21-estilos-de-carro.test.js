@@ -60,3 +60,72 @@ test("estilos — os escapes do turbo ficam dentro da caixa do carro, para cada 
     s.luzes.forEach((fx) => assert.ok(fx > 0 && fx < 1, nome));
   });
 });
+
+// ============================================================
+// Óleo (4.7.0): fica de lado, e duas manchas seguidas fazem o carro rodar
+// ============================================================
+
+test("óleo — a primeira mancha deixa o carro de lado (guinada) e não o faz rodar", () => {
+  const j = carregarJogo();
+
+  j.f.iniciarDerrapagem();
+  assert.equal(j.v.player.rodando, false);
+
+  let maior = 0;
+  for (let q = 0; q < 70; q++) {
+    j.f.atualizarDerrapagem(1);
+    maior = Math.max(maior, Math.abs(j.v.player.guinada));
+  }
+
+  assert.ok(maior > 0.3, `ficou de lado (${maior})`);
+  assert.ok(maior < Math.PI / 2, "mas não roda");
+  assert.equal(j.v.player.guinada, 0, "endireita no fim");
+});
+
+test("óleo — duas manchas seguidas: o carro roda uma volta inteira, perde velocidade e volta ao normal", () => {
+  const j = carregarJogo();
+  j.v.gameState.baseSpeed = 10;
+
+  j.f.iniciarDerrapagem();
+  for (let q = 0; q < 20; q++) j.f.atualizarDerrapagem(1);
+  j.f.iniciarDerrapagem();
+
+  assert.equal(j.v.player.rodando, true);
+  assert.ok(j.v.gameState.baseSpeed < 10, "perdeu velocidade");
+
+  let maior = 0;
+  let menorControle = 1;
+  for (let q = 0; q < 200; q++) {
+    const c = j.f.atualizarDerrapagem(1);
+    menorControle = Math.min(menorControle, c);
+    maior = Math.max(maior, Math.abs(j.v.player.guinada));
+  }
+
+  assert.ok(maior > Math.PI * 1.9, `deu a volta (${maior})`);
+  assert.ok(menorControle < 0.2, "quase sem controle");
+  assert.equal(j.v.player.rodando, false);
+  assert.equal(j.v.player.guinada, 0);
+});
+
+test("óleo — se a segunda mancha vem muito depois, é só outra derrapagem (não roda)", () => {
+  const j = carregarJogo();
+
+  j.f.iniciarDerrapagem();
+  for (let q = 0; q < 400; q++) j.f.atualizarDerrapagem(1);
+  j.f.iniciarDerrapagem();
+
+  assert.equal(j.v.player.rodando, false);
+});
+
+test("óleo — reiniciar a partida limpa a guinada e o giro", () => {
+  const j = carregarJogo();
+
+  j.f.iniciarDerrapagem();
+  j.f.iniciarDerrapagem();
+  j.f.atualizarDerrapagem(1);
+  j.f.resetGame();
+
+  assert.equal(j.v.player.rodando, false);
+  assert.equal(j.v.player.guinada, 0);
+  assert.equal(j.v.player.oleoRecente, 0);
+});

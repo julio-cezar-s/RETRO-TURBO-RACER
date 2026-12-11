@@ -68,6 +68,10 @@ function resetGame() {
   player.worldX = 0;
   player.steer = 0;
   player.derrapagem = 0;
+  player.derrapagemTotal = 0;
+  player.guinada = 0;
+  player.rodando = false;
+  player.oleoRecente = 0;
 
   // Nova estrada sorteada para esta partida
   reiniciarTracado();

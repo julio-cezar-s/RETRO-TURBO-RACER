@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.6.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.7.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -89,6 +89,10 @@ Os carros diferem só no **visual** (cores, aerofólio, listras, lanternas). Hit
 Todo dia há **3 missões** (fácil, média e difícil), iguais para todos os jogadores naquela data e renovadas à
 meia-noite. Exemplos: "faça 2500 pontos numa partida", "desvie de 60 obstáculos hoje", "dirija por 5 min hoje".
 Cada missão dá **1, 2 ou 3 estrelas**, e cumprir as três mantém sua **sequência de dias seguidos**.
+
+### 🛢️ Óleo na pista (4.7.0)
+
+Ao pisar numa mancha de óleo o carro **derrapa e fica de lado**. Se pisar em outra mancha logo em seguida (cerca de 5 segundos), o carro **roda uma volta inteira**, quase sem controle e perdendo velocidade. Pneus melhores da Oficina encurtam a derrapagem e o giro.
 
 ### 🏎️ Estilos de carro (4.6.0)
 

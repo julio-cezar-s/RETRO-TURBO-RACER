@@ -63,6 +63,13 @@ function drawPlayer() {
   ctx.rotate(player.steer * 0.05);
   ctx.translate(-cx, -(y + h * 0.9));
 
+  // Óleo (4.7.0): o carro fica de lado na derrapagem e dá uma volta quando roda
+  if (player.guinada) {
+    ctx.translate(cx, y + h * 0.58);
+    ctx.rotate(player.guinada);
+    ctx.translate(-cx, -(y + h * 0.58));
+  }
+
   desenharCarroCompleto(ctx, x, y, w, h, carro, turbo);
 
   ctx.restore();

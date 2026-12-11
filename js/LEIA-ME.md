@@ -54,6 +54,7 @@ uma bolinha de cor por carro, **ESCOLHER** (confirma e salva) e **VOLTAR** (desc
   (supercarro de arestas vivas), Víbora `muscular` (muscle car quadrado), Fantasma `hiper` (curvo, carbono e espinha central)
   e Noturno `furtivo` (facetado, lanterna em fenda). São formas originais, sem marcas. Cada estilo informa onde
   brilham as lanternas e saem as chamas do turbo. Todos cabem na mesma caixa: hitbox e física não mudam.
+- **Óleo (4.7.0):** `sistemas/derrapagem.js`. A 1ª mancha deixa o carro de lado (`player.guinada`, só visual); a 2ª dentro de `DERRAPAGEM.janelaSeguida` quadros faz o carro rodar uma volta (`player.rodando`), com controle quase nulo e velocidade base reduzida. A hitbox não gira.
 - **6 carros**, só visuais: **Rubro** (o supercarro original, padrão), **Cobalto**, **Solar**, **Víbora**,
   **Fantasma** e **Noturno**. Variam o estilo, a cor, o aerofólio (`asa`, `duplo`, `baixo`, `nenhum`), as lanternas
   (`classica`, `redonda`, `barra`) e as listras de corrida. O Rubro tem as cores do original escritas à mão
