@@ -566,8 +566,8 @@ test("CSS — o aviso de rotação respeita 'reduzir movimento'", () => {
   assert.match(css("layout.css"), /prefers-reduced-motion: reduce/);
 });
 
-test("o ZIP não depende de arquivos CSS/JS soltos: todo ?v= é igual à versão do jogo (4.8.0)", () => {
+test("o ZIP não depende de arquivos CSS/JS soltos: todo ?v= é igual à versão do jogo (4.9.0)", () => {
   const versoes = new Set([...html().matchAll(/\?v=([\w.]+)"/g)].map((m) => m[1]));
-  assert.deepEqual([...versoes], ["4.8.0"]);
-  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.8.0");
+  assert.deepEqual([...versoes], ["4.9.0"]);
+  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.9.0");
 });

@@ -55,7 +55,7 @@ uma bolinha de cor por carro, **ESCOLHER** (confirma e salva) e **VOLTAR** (desc
   e Noturno `furtivo` (facetado, lanterna em fenda). São formas originais, sem marcas. Cada estilo informa onde
   brilham as lanternas e saem as chamas do turbo. Todos cabem na mesma caixa: hitbox e física não mudam.
 - **Óleo (4.7.0):** `sistemas/derrapagem.js`. A 1ª mancha deixa o carro de lado (`player.guinada`, só visual); a 2ª dentro de `DERRAPAGEM.janelaSeguida` quadros faz o carro rodar uma volta (`player.rodando`), com controle quase nulo e velocidade base reduzida. A hitbox não gira.
-- **Pista de 5 faixas (4.8.0):** `pista/largura.js`. Passada `FAIXAS.distancia` (unidades de mundo) a pista alarga em `FAIXAS.transicao` quadros: `ROAD.half`, `ROAD.extra` (o cenário soma isso ao afastamento) e `ROAD.linhas` mudam, e `CAMERA_SCALE` diminui (`FAIXAS.zoom`). `LANE_COUNT` só vira 5 no fim da transição; nova partida volta para 3.
+- **Pista de 5 e 7 faixas (4.8.0 / 4.9.0):** `pista/largura.js`. A cada etapa de `FAIXAS.etapas` (faixas + distância em unidades de mundo) a pista alarga em `FAIXAS.transicao` quadros: `ROAD.half`, `ROAD.extra` (o cenário soma isso ao afastamento) e `ROAD.linhas` mudam, e `CAMERA_SCALE` diminui (`FAIXAS.zoom`, por total de faixas). `LANE_COUNT` só sobe no fim de cada transição; nova partida volta para 3.
 - **6 carros**, só visuais: **Rubro** (o supercarro original, padrão), **Cobalto**, **Solar**, **Víbora**,
   **Fantasma** e **Noturno**. Variam o estilo, a cor, o aerofólio (`asa`, `duplo`, `baixo`, `nenhum`), as lanternas
   (`classica`, `redonda`, `barra`) e as listras de corrida. O Rubro tem as cores do original escritas à mão

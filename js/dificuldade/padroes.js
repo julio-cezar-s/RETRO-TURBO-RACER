@@ -144,7 +144,7 @@ const PADROES = {
     },
   },
 
-  // Três carros em degraus, um por faixa, com 0,8 s entre eles
+  // Carros em degraus (até 5), um por faixa, com 0,8 s entre eles
   escada: {
     custo: 3,
     gerar() {
@@ -152,10 +152,14 @@ const PADROES = {
       const velocidade = sortearEntre(0.85, 1.05);
       const carros = [];
 
-      for (let i = 0; i < LANE_COUNT; i++) {
+      // No máximo 5 carros (com 7 faixas a escada começa numa faixa sorteada)
+      const quantos = Math.min(LANE_COUNT, 5);
+      const inicio = Math.floor(Math.random() * (LANE_COUNT - quantos + 1));
+
+      for (let i = 0; i < quantos; i++) {
         carros.push({
           tipo: tipoDeCarroComum(),
-          faixa: subindo ? i : LANE_COUNT - 1 - i,
+          faixa: inicio + (subindo ? i : quantos - 1 - i),
           atraso: i * 48,
           velocidade,
         });

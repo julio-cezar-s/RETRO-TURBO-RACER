@@ -68,6 +68,7 @@ const gameState = {
   // Nível de dificuldade atual (dificuldade/niveis.js) e tempo do aviso na tela
   nivel: 1,
   nivelAviso: 0,
+  avisoFaixas: 5,       // total de faixas citado no aviso
   avisoPista: 0,        // quadros restantes do aviso "pista mais larga" (pista/largura.js)
 };
 

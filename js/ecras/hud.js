@@ -51,7 +51,7 @@ function desenharIndicadorDeNivel() {
     ctx.shadowColor = "rgba(255,210,63,0.9)";
     ctx.shadowBlur = 12;
     ctx.fillStyle = "#fff6d0";
-    ctx.fillText(traduzir("hud.pistaLarga"), VISTA.largura / 2, 104);
+    ctx.fillText(traduzir("hud.pistaLarga", { n: gameState.avisoFaixas }), VISTA.largura / 2, 104);
   }
 
   ctx.restore();
