@@ -13,7 +13,8 @@ function iniciarDerrapagem() {
   if (typeof quebrarSequencia === "function") quebrarSequencia();
   if (typeof penalizarCombo === "function") penalizarCombo("derrapagem");
 
-  player.derrapagem = DERRAPAGEM.duracao;
+  // Pneus melhores (oficina, 4.5.0) seguram mais: a derrapagem dura menos
+  player.derrapagem = DERRAPAGEM.duracao * (typeof efeitoDeUpgrade === "function" ? efeitoDeUpgrade("aderencia") : 1);
 
   // Escorrega para o lado em que há mais espaço (ou sorteia no centro)
   player.derrapagemDir = player.worldX > 0.4 ? -1

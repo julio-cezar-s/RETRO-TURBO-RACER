@@ -23,7 +23,8 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 | `recompensas/` | Recompensas voluntárias com anúncio SIMULADO (3.8.0): `parametros.js`, `estado.js`, `solicitar.js` (fluxo), `concessao.js` (efeitos), `anuncios.js` (provedor de anúncios) e `interface.js` (botões e tela do anúncio) |
 | `scripts/` (raiz) | Ferramentas fora do jogo (o jogo não as usa): `preparar-web.js` (monta `www/`) e `configurar-android.js` (tela cheia) para o Android; `envio-github.js` (plano de envio pelo GitHub Web) |
 | `game/` | Ciclo da partida: `state.js` (loop), `reset.js`, `loop.js` |
-| `tela-inicial/` | Menu, opções, recordes e `carros.js` (tela de escolha do carro) |
+| `tela-inicial/` | Menu, opções, recordes, `carros.js` (tela de escolha do carro) e `oficina.js` (Oficina, 4.5.0) |
+| `upgrades/` | Oficina (4.5.0): `parametros.js`, `estado.js` (moedas e upgrades por carro) e `aparencia.js` (pintura, rodas e neon) |
 | `audio/` | `gerenciador.js` (efeitos em arquivo), `sintetizador.js` (sons gerados no navegador) e `motor.js` (som do motor, 4.4.0) |
 | `entities.js`, `input.js` | Lista de obstáculos/partículas; teclado e área de toque do turbo (3.7.0) |
 | `controles/` | `direcao-toque.js`: direção por toque nas metades da tela (veja "Direção por toque") |
@@ -94,6 +95,29 @@ ele é liberado na hora.
   e a linha do resumo ficam em `carros/desbloqueio.js`, chamado por `sistemas/pontos.js` a cada ganho de pontos.
 - **Arquivos novos:** `carros/desbloqueio.js` e `tests/17-carros-por-pontuacao.test.js`. Os cadeados da tela são
   desenhados em CSS e no canvas (sem texto para traduzir).
+
+## Oficina: moedas e upgrades (4.5.0)
+
+O jogador ganha **moedas** jogando e as gasta na **Oficina** (botão no menu) para melhorar o carro que está usando.
+Tudo é **por carro**: melhorar o Rubro não melhora o Cobalto.
+
+- **Moedas:** 1 a cada 20 pontos + 15 por missão do dia cumprida na partida, pagas na batida (e ao sair para o
+  menu). Continuar e bater de novo paga só a diferença. O Game Over mostra "Moedas ganhas".
+- **Desempenho (5 níveis cada, 100/220/380/600/900 moedas):**
+  - **Motor:** o turbo gasta até 35% menos e recarrega até 60% mais rápido; o som do motor fica mais cheio.
+  - **Pneus:** resposta lateral até 20% maior e derrapagem no óleo até 40% mais curta.
+  - **Velocidade:** aceleração até 50% maior, limite de 288 para 345 km/h, turbo um pouco mais forte e +20% de moedas.
+- **Aparência (compra avulsa):** pintura (150), rodas com faixa colorida (200) e neon embaixo do carro (300),
+  com setas para ver a prévia antes de comprar. O visual de sempre é de graça.
+- **O que NÃO muda:** hitbox (84%), pontuação por quadro, e o jogo sem upgrades é idêntico ao de antes
+  (todos os fatores valem 1).
+- **Calibrar:** tudo em `UPGRADES` (`upgrades/parametros.js`): custos, efeito por nível, catálogo de aparência e moedas.
+- **Arquivos:** `upgrades/parametros.js` (números), `upgrades/estado.js` (moedas, níveis, compras e salvamento
+  na chave `retroTurboGarage`, com dado quebrado corrigido), `upgrades/aparencia.js` (paleta, faixa das rodas e neon),
+  `tela-inicial/oficina.js` (a tela) e `css/estilos/oficina.css`. Os sistemas consultam `efeitoDeUpgrade(nome)`
+  (loop do turbo, aceleração, direção, derrapagem e som do motor).
+- **Textos:** chaves `oficina.*` nos três idiomas.
+- Testes: `tests/20-oficina.test.js`.
 
 ## Som de motor (4.4.0)
 

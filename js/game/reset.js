@@ -44,6 +44,9 @@ function resetGame() {
   // Cada partida pode render um carro novo (carros/desbloqueio.js)
   reiniciarDesbloqueioDaPartida();
 
+  // Oficina: moedas da partida zeradas (upgrades/estado.js)
+  reiniciarMoedasDaPartida();
+
   // Missões do dia: confere o dia e conta a partida (missoes/progresso.js)
   reiniciarMissoesDaPartida();
 

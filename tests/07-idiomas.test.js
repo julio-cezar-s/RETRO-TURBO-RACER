@@ -124,12 +124,12 @@ test("a preferência é gravada no localStorage e vale ao fechar e abrir o jogo"
   assert.equal(segunda.f.obterIdioma(), "en");
   assert.equal(segunda.elementos.playBtn.textContent, "PLAY");
   assert.equal(segunda.avaliar("document.documentElement.getAttribute('lang')"), "en");
-  assert.equal(segunda.elementos.versaoDoJogo.textContent, "version 4.4.0");
+  assert.equal(segunda.elementos.versaoDoJogo.textContent, "version 4.5.0");
 
   trocar(segunda, "pt");
   const terceira = carregarJogo({ armazenamento: { ...segunda.armazenamento } });
   assert.equal(terceira.f.obterIdioma(), "pt");
-  assert.equal(terceira.elementos.versaoDoJogo.textContent, "versão 4.4.0");
+  assert.equal(terceira.elementos.versaoDoJogo.textContent, "versão 4.5.0");
 });
 
 test("preferência inválida ou armazenamento bloqueado voltam ao português sem erro", () => {
@@ -274,7 +274,7 @@ test("todo texto em inglês foi realmente traduzido (só repete o português nas
   // Marcas, siglas e palavras iguais nos dois idiomas
   const neutras = new Set([
     "termos.turbo", "hud.combo", "combo.subiu", "powerup.nitro", "quase.aviso",
-    "cenario.outdoors", "cenario.portico", "carros.solar",
+    "cenario.outdoors", "cenario.portico", "carros.solar", "oficina.cat.neon", "oficina.pintura.original",
   ]);
   const iguais = Object.keys(pt).filter((c) => JSON.stringify(pt[c]) === JSON.stringify(en[c]));
   assert.deepEqual(iguais.filter((c) => !neutras.has(c)), []);
@@ -450,7 +450,7 @@ test("todas as chaves usadas no código existem nos pacotes, e nenhuma chave dos
 
     for (const m of codigo.matchAll(/(?:traduzir|traduzirLista|textoDoErro)\(\s*["'`]([\w.]+)["'`]/g)) usadas.add(m[1]);
     for (const m of codigo.matchAll(/\?\s*["']([a-z]+\.\w+)["']\s*:\s*["']([a-z]+\.\w+)["']/g)) { usadas.add(m[1]); usadas.add(m[2]); }
-    for (const m of codigo.matchAll(/(?:rotulo|avisoChave):\s*["']([\w.]+)["']/g)) usadas.add(m[1]);
+    for (const m of codigo.matchAll(/(?:rotulo|ajuda|avisoChave):\s*["']([\w.]+)["']/g)) usadas.add(m[1]);
     for (const m of codigo.matchAll(/avisoChave = (?:[^;"']*\?\s*)?["']([\w.]+)["'](?:\s*:\s*["']([\w.]+)["'])?/g)) { usadas.add(m[1]); if (m[2]) usadas.add(m[2]); }
     for (const m of codigo.matchAll(/traduzir\(\s*\n?\s*\w+\.\w+\s*\?\s*["']([\w.]+)["']\s*:\s*["']([\w.]+)["']/g)) { usadas.add(m[1]); usadas.add(m[2]); }
     for (const m of codigo.matchAll(/["'](?:opcoes|acessibilidade|termos|carregamento)\.\w+["']/g)) usadas.add(m[0].slice(1, -1));

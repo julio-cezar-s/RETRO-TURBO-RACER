@@ -32,8 +32,8 @@ const LOTES = [
     itens: ["index.html", "README.md", "package.json", "capacitor.config.json", ".gitignore", "css/", "audio/", "scripts/", "tests/"],
   },
   {
-    nome: "Motor do jogo: partida, pista, cenário, carros, obstáculos e dificuldade",
-    itens: ["js/*", "js/game/", "js/inicio/", "js/pista/", "js/cenarios/", "js/carros/", "js/obstaculos/", "js/dificuldade/", "js/sistemas/"],
+    nome: "Motor do jogo: partida, pista, cenário, carros, oficina, obstáculos e dificuldade",
+    itens: ["js/*", "js/game/", "js/inicio/", "js/pista/", "js/cenarios/", "js/carros/", "js/upgrades/", "js/obstaculos/", "js/dificuldade/", "js/sistemas/"],
   },
   {
     nome: "Sistemas do jogador e interface: power-ups, combos, missões, recompensas, áudio, idiomas, telas, layout e controles",

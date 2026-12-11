@@ -48,6 +48,9 @@ function alternarPausa() {
 
 // Volta ao menu principal encerrando a partida atual
 function sairParaMenu() {
+  // Oficina: sair no meio da corrida também rende as moedas já ganhas (só paga o que faltava)
+  if (typeof concederMoedasDaPartida === "function") concederMoedasDaPartida();
+
   gameState.isPaused = false;
   gameState.isGameOver = true;
   gameState.crashFrames = 0;
@@ -67,6 +70,7 @@ function sairParaMenu() {
   // Missões: grava o progresso e atualiza o contador do botão do menu (4.3.0)
   if (typeof salvarMissoes === "function") salvarMissoes();
   if (typeof atualizarBotaoDeMissoes === "function") atualizarBotaoDeMissoes();
+  if (typeof atualizarBotaoDaOficina === "function") atualizarBotaoDaOficina();
 
   // Voltou ao menu: não dá mais para continuar aquela corrida (3.8.0)
   if (typeof encerrarOfertaDeContinuacao === "function") encerrarOfertaDeContinuacao();

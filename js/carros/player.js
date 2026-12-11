@@ -33,7 +33,7 @@ function atualizarPosicaoDoJogador() {
 function drawPlayer() {
   const { x, y, w, h, cx } = obterCaixaDoJogador();
 
-  const carro = carroAtual();
+  const carro = carroComAparencia(carroAtual());
   const brilho = carro.paleta.lanterna.brilho;
 
   const vibracao = Math.sin(performance.now() / 26) * 0.35 * gameState.speedEffect;
@@ -52,6 +52,9 @@ function drawPlayer() {
   ctx.fill();
 
   ctx.restore();
+
+  // Neon da oficina (4.5.0): luz colorida embaixo do carro
+  desenharNeonDoCarro(ctx, x, y, w, h, carro.neon, turbo);
 
   ctx.save();
 

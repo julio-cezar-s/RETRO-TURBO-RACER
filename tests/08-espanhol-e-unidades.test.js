@@ -99,7 +99,9 @@ test("espanhol: tudo foi realmente traduzido (só repete o português nas palavr
   const { pt, es } = pacotes();
   const neutras = new Set(["termos.turbo", "hud.combo", "powerup.nitro", "cenario.outdoors", "cenario.portico", "idioma.rotulo",
     "pausa.continuar", "acessibilidade.idioma", "combo.perdido", "hud.comboMaximo",
-    "carros.solar", "carros.cobalto", "carros.fantasma", "carros.bloqueado"]);
+    "carros.solar", "carros.cobalto", "carros.fantasma", "carros.bloqueado",
+    "oficina.motor", "oficina.comprar", "oficina.usar", "oficina.comprado", "oficina.cat.pintura",
+    "oficina.pintura.original", "oficina.pintura.lima", "oficina.pintura.rosa"]);
   const iguais = Object.keys(pt).filter((c) => JSON.stringify(pt[c]) === JSON.stringify(es[c]));
   assert.deepEqual(iguais.filter((c) => !neutras.has(c)), []);
 });
@@ -144,7 +146,7 @@ test("trocar para espanhol atualiza TODO o HTML, o atributo lang e os botões; v
   assert.equal(e.turboBtn.getAttribute("aria-label"), "Activar el turbo");
   assert.equal(e.pauseBtn.getAttribute("aria-label"), "Pausar el juego");
   assert.equal(e.carregamentoAviso.textContent, "CARGANDO...");
-  assert.equal(e.versaoDoJogo.textContent, "versión 4.4.0");
+  assert.equal(e.versaoDoJogo.textContent, "versión 4.5.0");
   assert.equal(j.avaliar("document.documentElement.getAttribute('lang')"), "es");
 
   const ativos = j.avaliar("document.querySelectorAll('[data-idioma]')").filter((b) => b.classList.contains("ativo"));
@@ -153,7 +155,7 @@ test("trocar para espanhol atualiza TODO o HTML, o atributo lang e os botões; v
 
   idioma(j, "pt");
   assert.equal(e.playBtn.textContent, "JOGAR");
-  assert.equal(e.versaoDoJogo.textContent, "versão 4.4.0");
+  assert.equal(e.versaoDoJogo.textContent, "versão 4.5.0");
   assert.equal(j.avaliar("document.documentElement.getAttribute('lang')"), "pt-BR");
 });
 
@@ -902,7 +904,7 @@ test("CSS dos seletores de unidade existe e reaproveita as classes dos botões d
 // Preservação do jogo
 // ============================================================
 
-test("valores do jogo intactos na 4.4.0: física, hitbox, power-ups, pontuação, versão e fator de conversão", () => {
+test("valores do jogo intactos na 4.5.0: física, hitbox, power-ups, pontuação, versão e fator de conversão", () => {
   const j = carregarJogo();
   const { POWERUPS, TIPOS_DE_POWERUP: T } = j.v;
   assert.equal(JSON.stringify(POWERUPS), JSON.stringify({ primeiroEm: 420, intervalo: [660, 960], maximoNaPista: 1, larguraDeColeta: 0.6, profundidadeDeColeta: 0.25, janelaSegura: 3.2, invulnerabilidade: 75, suavizacaoDoTempo: 0.12 }));
@@ -913,8 +915,8 @@ test("valores do jogo intactos na 4.4.0: física, hitbox, power-ups, pontuação
   assert.equal(j.v.HITBOX_WIDTH_FACTOR, 0.84);
   assert.equal(j.avaliar("KMH_PER_SPEED"), 24);
   assert.equal(j.v.QUASE_COLISAO.niveis.map((n) => `${n.nome}:${n.pontos}`).join(), "RENTE:120,PERTO:50,QUASE:20");
-  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.4.0");
-  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.4.0");
+  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.5.0");
+  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.5.0");
 });
 
 test("os três idiomas renderizam partidas completas com unidades trocadas, sem erro (40 quadros desenhados em cada)", () => {

@@ -59,6 +59,9 @@ function drawPlayerBase(c, x, y, w, h, carro) {
     c.lineWidth = 1;
     c.stroke();
 
+    // Faixa colorida da oficina (4.5.0)
+    if (carro.rodas && typeof desenharFaixaDaRoda === "function") desenharFaixaDaRoda(c, wx, y, w, h, carro.rodas);
+
     // Sulcos externos
     c.strokeStyle = "#080a0e";
     c.beginPath();

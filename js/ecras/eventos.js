@@ -86,6 +86,15 @@ document.addEventListener("click", (event) => {
       if (typeof atualizarBotaoDeMissoes === "function") atualizarBotaoDeMissoes();
       break;
 
+    // Oficina (js/tela-inicial/oficina.js)
+    case "garageBtn":
+      if (typeof abrirOficina === "function") abrirOficina();
+      break;
+
+    case "closeGarageBtn":
+      if (typeof fecharOficina === "function") fecharOficina();
+      break;
+
     // Recordes
     case "recordsBtn":
       if (typeof renderizarRecordes === "function") renderizarRecordes();

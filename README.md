@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.4.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.5.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -89,6 +89,11 @@ Os carros diferem só no **visual** (cores, aerofólio, listras, lanternas). Hit
 Todo dia há **3 missões** (fácil, média e difícil), iguais para todos os jogadores naquela data e renovadas à
 meia-noite. Exemplos: "faça 2500 pontos numa partida", "desvie de 60 obstáculos hoje", "dirija por 5 min hoje".
 Cada missão dá **1, 2 ou 3 estrelas**, e cumprir as três mantém sua **sequência de dias seguidos**.
+
+### 🛠️ Oficina (4.5.0)
+Ganhe **moedas** jogando e gaste na **Oficina** para melhorar o seu carro: **motor** (turbo rende mais), **pneus**
+(responde melhor e derrapa menos) e **velocidade** (acelera mais e vai mais longe), com 5 níveis cada. Também dá para
+mudar a **aparência**: pintura, rodas coloridas e **neon** embaixo do carro. Cada carro tem as suas melhorias.
 
 ### 🔊 Som de motor (4.4.0)
 O carro tem **som de motor realista**, gerado no navegador (sem arquivo de áudio): a nota sobe com a

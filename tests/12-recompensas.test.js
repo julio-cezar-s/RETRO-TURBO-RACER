@@ -579,8 +579,8 @@ test("os arquivos de física, colisão, pontuação e power-ups não ganharam na
 
 test("os ganchos no loop são só quatro linhas guardadas por typeof, sem mexer na conta do turbo", () => {
   const loop = lerArquivo("js/game/loop.js");
-  assert.match(loop, /gameState\.turboEnergy -= 0\.45 \* dt;/);
-  assert.match(loop, /gameState\.turboEnergy \+= 0\.18 \* dt;/);
+  assert.match(loop, /gameState\.turboEnergy -= 0\.45 \* efeitoDeUpgrade\("consumoDoTurbo"\) \* dt;/);
+  assert.match(loop, /gameState\.turboEnergy \+= 0\.18 \* efeitoDeUpgrade\("recargaDoTurbo"\) \* dt;/);
   assert.equal((loop.match(/typeof (?:aplicarReservaDeTurbo|registrarBatidaParaContinuacao|oferecerContinuacao) === "function"/g) || []).length, 3);
 
   const j = carregarJogo();
@@ -819,12 +819,12 @@ test("a tela do anúncio fica acima de todas as outras e nada por baixo recebe t
   assert.match(lerArquivo("css/estilos/menus.css"), /z-index:\s*50/);
 });
 
-test("versão 4.4.0 em todos os lugares e LEIA-ME documenta o sistema de recompensas", () => {
+test("versão 4.5.0 em todos os lugares e LEIA-ME documenta o sistema de recompensas", () => {
   const html = lerArquivo("index.html");
   const versoes = new Set([...html.matchAll(/\?v=([\w.]+)"/g)].map((m) => m[1]));
-  assert.deepEqual([...versoes], ["4.4.0"]);
-  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.4.0");
-  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.4.0");
+  assert.deepEqual([...versoes], ["4.5.0"]);
+  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.5.0");
+  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.5.0");
 
   const leia = lerArquivo("js/LEIA-ME.md");
   assert.match(leia, /3\.8\.0/);

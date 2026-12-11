@@ -100,8 +100,8 @@ function executarQuadro(timestamp) {
 function simular(dt, timestamp) {
   // ----- Turbo -----
   if (gameState.isTurboActive && gameState.turboEnergy > 0) {
-    gameState.gameSpeed = gameState.baseSpeed * 1.8;
-    gameState.turboEnergy -= 0.45 * dt;
+    gameState.gameSpeed = gameState.baseSpeed * (1.8 + (efeitoDeUpgrade("forcaDoTurbo") - 1));
+    gameState.turboEnergy -= 0.45 * efeitoDeUpgrade("consumoDoTurbo") * dt;
 
     obterEscapesDoJogador().forEach((escape) => {
       emitirChamaTurbo(escape.x, escape.y, Math.random() < 0.5 ? "#00e5ff" : "#4aa8ff");
@@ -115,7 +115,7 @@ function simular(dt, timestamp) {
     gameState.isTurboActive = false;
     gameState.gameSpeed = gameState.baseSpeed;
 
-    gameState.turboEnergy += 0.18 * dt;
+    gameState.turboEnergy += 0.18 * efeitoDeUpgrade("recargaDoTurbo") * dt;
   }
 
   gameState.turboEnergy = Math.max(0, Math.min(100, gameState.turboEnergy));
@@ -148,7 +148,10 @@ function simular(dt, timestamp) {
   // ----- Pontuação e velocidade progressiva -----
   // A pontuação que corre com o tempo é multiplicada pelo combo (combo/)
   adicionarPontos(0.5 * dt * multiplicadorDeCombo());
-  gameState.baseSpeed = Math.min(gameState.baseSpeed + 0.001 * dt, 12);
+  gameState.baseSpeed = Math.min(
+    gameState.baseSpeed + 0.001 * efeitoDeUpgrade("aceleracao") * dt,
+    12 * efeitoDeUpgrade("velocidadeMaxima")
+  );
 
   // ----- Dificuldade: o diretor decide o que surge na pista -----
   // (na câmera lenta o tempo do diretor também desacelera, mantendo o espaçamento)
@@ -185,7 +188,7 @@ function moverJogador(dt) {
   // player.speedX é em pixels por quadro na profundidade do jogador
   // Na derrapagem o controle cai (sistemas/derrapagem.js)
   const controle = atualizarDerrapagem(dt);
-  const passo = (player.speedX / pixelsPorUnidade) * dt * controle;
+  const passo = (player.speedX * efeitoDeUpgrade("controleLateral") / pixelsPorUnidade) * dt * controle;
 
   if (input.left) player.worldX -= passo;
   if (input.right) player.worldX += passo;
@@ -238,6 +241,9 @@ function iniciarBatida(obstacle) {
   }
 
   finalizarMissoesDaPartida();
+
+  // Oficina: a partida rende moedas (resumo no Game Over)
+  concederMoedasDaPartida();
 
   if (typeof registrarBatidaParaContinuacao === "function") registrarBatidaParaContinuacao(gameState.score);
 

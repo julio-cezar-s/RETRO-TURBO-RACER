@@ -367,7 +367,9 @@ function atualizarSomDoMotor(dt = 1) {
     no.grave.frequency.setTargetAtTime(f0 * 0.5, t, 0.03);
 
     // O filtro abre com a rotação e com a carga: o som fica mais brilhante ao acelerar
-    const corteDoFiltro = 380 + 2700 * Math.pow(fracao, 0.9) * (0.45 + 0.55 * carga);
+    // Upgrade de motor (oficina, 4.5.0): o som fica mais cheio e brilhante
+    const melhoria = typeof efeitoDeUpgrade === "function" ? efeitoDeUpgrade("somDoMotor") : 1;
+    const corteDoFiltro = (380 + 2700 * Math.pow(fracao, 0.9) * (0.45 + 0.55 * carga)) * melhoria;
 
     no.filtro.frequency.setTargetAtTime(corteDoFiltro, t, 0.05);
     no.ganhoDoMotor.gain.setTargetAtTime((0.55 + 0.45 * carga) * corte, t, 0.04);
@@ -385,7 +387,7 @@ function atualizarSomDoMotor(dt = 1) {
     // Volume geral, com "chave de segurança": se o jogo parar de chamar esta função (aba em
     // segundo plano, erro, pausa por outro caminho), o motor se apaga sozinho em meio segundo
     no.saida.gain.cancelScheduledValues(t);
-    no.saida.gain.setTargetAtTime(a.volume * (turbo ? 1.12 : 1), t, 0.05);
+    no.saida.gain.setTargetAtTime(a.volume * melhoria * (turbo ? 1.12 : 1), t, 0.05);
     no.saida.gain.setTargetAtTime(0, t + 0.5, 0.12);
   } catch (erro) {
     // Áudio indisponível: o jogo segue normalmente, sem som de motor

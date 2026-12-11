@@ -12,6 +12,7 @@ function resumoDaPartida() {
   if (typeof resumoDeQuaseColisoes === "function") linhas.push(resumoDeQuaseColisoes());
   if (typeof resumoDeCarroNovo === "function") linhas.push(resumoDeCarroNovo());
   if (typeof resumoDeMissoes === "function") linhas.push(resumoDeMissoes());
+  if (typeof resumoDeMoedas === "function") linhas.push(resumoDeMoedas());
 
   return linhas.filter(Boolean).join("\n");
 }
