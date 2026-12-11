@@ -142,6 +142,9 @@ function simular(dt, timestamp) {
   // ----- Estrada: o horizonte acompanha as curvas -----
   atualizarGiroDoHorizonte(dt);
 
+  // ----- Pista: depois de uma certa distância ganha 5 faixas (pista/largura.js) -----
+  atualizarLarguraDaPista(dt);
+
   // ----- Jogador: movimento lateral no mundo -----
   moverJogador(dt);
 
@@ -198,7 +201,7 @@ function moverJogador(dt) {
 
   // Mantém o desenho inteiro dentro da pista
   const margem = 8 / pixelsPorUnidade;
-  const limite = ROAD_HALF_WIDTH - PLAYER_WORLD_WIDTH / 2 - margem;
+  const limite = ROAD.half - PLAYER_WORLD_WIDTH / 2 - margem;
 
   player.worldX = Math.max(-limite, Math.min(limite, player.worldX));
 

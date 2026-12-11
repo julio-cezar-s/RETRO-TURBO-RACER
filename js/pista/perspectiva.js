@@ -7,7 +7,8 @@
 
    Modelo de mundo:
      - worldX: posição lateral em unidades de faixa (1 unidade = 1 faixa).
-       A pista tem 3 faixas: vai de -1,5 a +1,5.
+       A pista começa com 3 faixas (de -1,5 a +1,5) e alarga para 5 (de -2,5 a +2,5) depois
+       de uma certa distância (pista/largura.js).
      - altura: unidades de faixa acima do asfalto.
      - z: distância da câmera. z = 1 corresponde à borda inferior da tela.
 
@@ -28,9 +29,11 @@
 // =====================================================
 
 const ROAD_HORIZON = 118;
-const CAMERA_SCALE = 175;     // pixels por unidade de mundo em s = 1
-const LANE_COUNT = 3;
-const ROAD_HALF_WIDTH = LANE_COUNT / 2;
+const CAMERA_SCALE_BASE = 175;     // pixels por unidade de mundo em s = 1 (pista de 3 faixas)
+let CAMERA_SCALE = CAMERA_SCALE_BASE;   // a câmera "se afasta" quando a pista alarga (pista/largura.js)
+const LANE_COUNT_BASE = 3;
+let LANE_COUNT = LANE_COUNT_BASE;       // vira 5 depois de uma certa distância (pista/largura.js)
+const ROAD_HALF_WIDTH = LANE_COUNT_BASE / 2;
 
 const Z_NEAR = 1;
 const Z_FAR = 38;
@@ -53,6 +56,8 @@ const ROAD = {
   kerbOuter: 1.64,
   shoulderOuter: 2.25,
   laneLine: 0.5,
+  linhas: [-0.5, 0.5],     // divisórias entre as faixas (pista/largura.js as atualiza)
+  extra: 0,                // quanto a pista alargou além das 3 faixas (cenário se afasta por isso)
 };
 
 // Linha de contato dos pneus do jogador com o asfalto (y lógico) e a

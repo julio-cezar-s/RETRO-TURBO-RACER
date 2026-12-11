@@ -22,7 +22,7 @@ function coletarConstrucoes(lista) {
       if (hash01(sem) < 0.58) continue;
 
       const t = hash01(sem + 1);
-      const x = lado * (6.4 + hash01(sem + 2) * 3);
+      const x = lado * (6.4 + ROAD.extra + hash01(sem + 2) * 3);
 
       if (t < 0.42) {
         lista.push({ tipo: "galpao", z, x, paleta: Math.floor(hash01(sem + 3) * 3), sem });
@@ -43,7 +43,7 @@ function coletarConstrucoes(lista) {
     lista.push({
       tipo: "outdoor",
       z,
-      x: lado * 3.1,
+      x: lado * (3.1 + ROAD.extra),
       texto: outdoors[Math.floor(hash01(sem + 1) * outdoors.length)],
       sem,
     });

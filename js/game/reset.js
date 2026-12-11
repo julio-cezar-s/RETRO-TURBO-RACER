@@ -24,6 +24,8 @@ function resetGame() {
   gameState.pausaDesenhada = false;
 
   gameState.worldDistance = 0;
+  gameState.avisoPista = 0;
+  if (typeof reiniciarLarguraDaPista === "function") reiniciarLarguraDaPista();
   gameState.speedEffect = 0;
   gameState.crashFrames = 0;
   gameState.flash = 0;

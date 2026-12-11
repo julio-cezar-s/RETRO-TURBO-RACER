@@ -65,7 +65,7 @@ function desenharCercasVivas() {
       const x = TERRENO_CELULAS[c];
 
       ctx.fillStyle = "rgba(22,58,28,0.55)";
-      preencherFaixa(lado * (x - 0.09), lado * (x + 0.09), Z_MIN_DRAW, Z_FAR);
+      preencherFaixa(lado * (x + ROAD.extra - 0.09), lado * (x + ROAD.extra + 0.09), Z_MIN_DRAW, Z_FAR);
     }
   }
 }
@@ -90,7 +90,7 @@ function desenharTufosDeGrama() {
     for (let i = 0; i < quantidade; i++) {
       const sem = k * 9.7 + i * 3.1;
       const lado = hash01(sem) > 0.5 ? 1 : -1;
-      const x = lado * (2.6 + hash01(sem + 1) * 7 * fov);
+      const x = lado * (2.6 + ROAD.extra + hash01(sem + 1) * 7 * fov);
       const z = zA + hash01(sem + 2) * (zB - zA);
       const s = projScale(z);
 

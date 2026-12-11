@@ -41,6 +41,19 @@ function desenharIndicadorDeNivel() {
     ctx.fillText(traduzir("hud.nivel", { n: gameState.nivel }), VISTA.largura / 2, 70 + desliz);
   }
 
+  // Aviso quando a pista alarga para 5 faixas (pista/largura.js)
+  if (gameState.avisoPista > 0) {
+    const t = gameState.avisoPista / AVISO_DA_PISTA;
+    const alfa = Math.min(1, t * 5, (1 - t) * 8);
+
+    ctx.globalAlpha = Math.max(0, alfa);
+    ctx.font = `900 17px ${HUD_FONTE}`;
+    ctx.shadowColor = "rgba(255,210,63,0.9)";
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "#fff6d0";
+    ctx.fillText(traduzir("hud.pistaLarga"), VISTA.largura / 2, 104);
+  }
+
   ctx.restore();
 }
 

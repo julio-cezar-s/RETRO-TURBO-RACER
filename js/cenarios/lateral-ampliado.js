@@ -41,7 +41,7 @@ function coletarCenarioLateralAmpliado(lista) {
       lista.push({
         tipo: "arvore",
         z,
-        x: lado * (L.inicio + hash01(sem + 2) * (alcance - L.inicio)),
+        x: lado * (ROAD.extra + L.inicio + hash01(sem + 2) * (alcance - L.inicio)),
         variante: Math.floor(hash01(sem + 3) * 3),
         tamanho: 0.95 + hash01(sem + 4) * 0.6,
         sem,
@@ -57,7 +57,7 @@ function coletarCenarioLateralAmpliado(lista) {
       if (hash01(sem) > L.chanceConstrucao) continue;
 
       const t = hash01(sem + 1);
-      const x = lado * (L.construcaoDe + hash01(sem + 2) * (Math.min(L.construcaoAte, alcance) - L.construcaoDe));
+      const x = lado * (ROAD.extra + L.construcaoDe + hash01(sem + 2) * (Math.min(L.construcaoAte, alcance) - L.construcaoDe));
 
       if (t < 0.4) {
         lista.push({ tipo: "galpao", z, x, paleta: Math.floor(hash01(sem + 3) * 3), sem });

@@ -141,6 +141,7 @@ registrarIdioma({
       velocidade: "SPEED",
       distancia: "DISTANCE",
       nivel: "LEVEL {n}",
+      pistaLarga: "WIDER ROAD: 5 LANES!",
       combo: "COMBO",
       comboMaximo: "MAX",
       sequencia: "STREAK x{n}",

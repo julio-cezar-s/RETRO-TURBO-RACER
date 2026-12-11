@@ -18,14 +18,14 @@ function coletarElementos(lista) {
 
       if (hash01(trecho * 1.7) < 0.35) continue;
 
-      lista.push({ tipo: "cerca", z, x: lado * CERCA_X, lado, k });
+      lista.push({ tipo: "cerca", z, x: lado * (CERCA_X + ROAD.extra), lado, k });
     }
   }, 30);
 
   // Delineadores refletivos no acostamento
   percorrerPosicoes(2.4, (k, z) => {
     for (let lado = -1; lado <= 1; lado += 2) {
-      lista.push({ tipo: "delineador", z, x: lado * 1.95, lado });
+      lista.push({ tipo: "delineador", z, x: lado * (1.95 + ROAD.extra), lado });
     }
   }, 26);
 
@@ -36,7 +36,7 @@ function coletarElementos(lista) {
     const limites = limitesDeVelocidade();   // km/h ou mph, conforme a unidade escolhida
     const valor = limites[Math.floor(hash01(sem + 1) * limites.length)];
 
-    lista.push({ tipo: "placa", z, x: lado * 2.05, lado, valor });
+    lista.push({ tipo: "placa", z, x: lado * (2.05 + ROAD.extra), lado, valor });
   }, 30);
 
   // Pórtico sobre a pista (grande referência de velocidade)

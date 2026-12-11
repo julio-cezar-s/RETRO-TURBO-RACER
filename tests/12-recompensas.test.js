@@ -819,12 +819,12 @@ test("a tela do anúncio fica acima de todas as outras e nada por baixo recebe t
   assert.match(lerArquivo("css/estilos/menus.css"), /z-index:\s*50/);
 });
 
-test("versão 4.7.0 em todos os lugares e LEIA-ME documenta o sistema de recompensas", () => {
+test("versão 4.8.0 em todos os lugares e LEIA-ME documenta o sistema de recompensas", () => {
   const html = lerArquivo("index.html");
   const versoes = new Set([...html.matchAll(/\?v=([\w.]+)"/g)].map((m) => m[1]));
-  assert.deepEqual([...versoes], ["4.7.0"]);
-  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.7.0");
-  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.7.0");
+  assert.deepEqual([...versoes], ["4.8.0"]);
+  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.8.0");
+  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.8.0");
 
   const leia = lerArquivo("js/LEIA-ME.md");
   assert.match(leia, /3\.8\.0/);

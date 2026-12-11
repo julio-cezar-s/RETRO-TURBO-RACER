@@ -129,3 +129,90 @@ test("óleo — reiniciar a partida limpa a guinada e o giro", () => {
   assert.equal(j.v.player.guinada, 0);
   assert.equal(j.v.player.oleoRecente, 0);
 });
+
+// ============================================================
+// Pista (4.8.0): começa com 3 faixas e vira 5 depois de uma certa distância
+// ============================================================
+
+function andar(j, quadros) {
+  for (let q = 0; q < quadros; q++) j.f.atualizarLarguraDaPista(1);
+}
+
+test("pista — começa com 3 faixas e nada muda antes da distância", () => {
+  const j = carregarJogo();
+
+  j.v.gameState.worldDistance = j.avaliar("FAIXAS.distancia") - 1;
+  andar(j, 500);
+
+  assert.equal(j.avaliar("LANE_COUNT"), 3);
+  assert.equal(j.avaliar("ROAD.half"), 1.5);
+  assert.equal(j.avaliar("CAMERA_SCALE"), j.avaliar("CAMERA_SCALE_BASE"));
+});
+
+test("pista — passada a distância, alarga aos poucos até 5 faixas (e só então LANE_COUNT vira 5)", () => {
+  const j = carregarJogo();
+
+  j.v.gameState.worldDistance = j.avaliar("FAIXAS.distancia") + 1;
+  andar(j, 40);
+
+  const meio = j.avaliar("ROAD.half");
+  assert.ok(meio > 1.5 && meio < 2.5, `alargando (${meio})`);
+  assert.equal(j.avaliar("LANE_COUNT"), 3, "ainda 3 faixas de verdade durante a transição");
+  assert.ok(j.avaliar("CAMERA_SCALE") < j.avaliar("CAMERA_SCALE_BASE"), "câmera se afastando");
+
+  andar(j, 400);
+
+  assert.equal(j.avaliar("LANE_COUNT"), 5);
+  assert.equal(j.avaliar("ROAD.half"), 2.5);
+  assert.equal(j.avaliar("ROAD.extra"), 1);
+  assert.deepEqual(Array.from(j.avaliar("ROAD.linhas")), [-1.5, -0.5, 0.5, 1.5]);
+  assert.ok(Math.abs(j.avaliar("CAMERA_SCALE") - 175 * j.avaliar("FAIXAS.zoom")) < 1e-9);
+});
+
+test("pista — com 5 faixas, as posições das faixas e o limite do jogador usam a pista nova", () => {
+  const j = carregarJogo();
+
+  j.v.gameState.worldDistance = j.avaliar("FAIXAS.distancia") + 1;
+  andar(j, 400);
+
+  assert.equal(j.f.xDaFaixa(0), -2);
+  assert.equal(j.f.xDaFaixa(4), 2);
+
+  j.v.player.worldX = 2.4;
+  assert.equal(j.f.faixaDoJogador(), 4);
+
+  const faixas = new Set();
+  for (let q = 0; q < 300; q++) faixas.add(j.avaliar("faixaAleatoria()"));
+  assert.deepEqual([...faixas].sort(), [0, 1, 2, 3, 4]);
+});
+
+test("pista — nova partida volta para 3 faixas", () => {
+  const j = carregarJogo();
+
+  j.v.gameState.worldDistance = j.avaliar("FAIXAS.distancia") + 1;
+  andar(j, 400);
+  j.f.resetGame();
+
+  assert.equal(j.avaliar("LANE_COUNT"), 3);
+  assert.equal(j.avaliar("ROAD.half"), 1.5);
+  assert.equal(j.avaliar("ROAD.extra"), 0);
+  assert.equal(j.avaliar("CAMERA_SCALE"), j.avaliar("CAMERA_SCALE_BASE"));
+  assert.equal(j.v.gameState.avisoPista, 0);
+});
+
+test("pista — a hitbox continua 84% e uma partida longa com robô chega às 5 faixas sem erro", () => {
+  const j = carregarJogo();
+  assert.equal(j.v.HITBOX_WIDTH_FACTOR, 0.84);
+
+  j.f.resetGame();
+  j.v.powerUps.invulneravel = 1e9;
+  j.v.gameState.baseSpeed = 9;
+
+  for (let q = 0; q < 6000 && j.avaliar("LANE_COUNT") < 5; q++) j.f.simular(1, 1000 + q * 16);
+
+  assert.equal(j.avaliar("LANE_COUNT"), 5);
+  assert.ok(j.v.gameState.avisoPista >= 0);
+
+  // Com 5 faixas ainda dá para desenhar a cena inteira
+  j.f.renderizar();
+});

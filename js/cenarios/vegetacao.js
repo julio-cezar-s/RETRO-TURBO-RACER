@@ -27,7 +27,7 @@ function coletarVegetacao(lista) {
       lista.push({
         tipo: "arvore",
         z,
-        x: lado * afastamento,
+        x: lado * (afastamento + ROAD.extra),
         variante: Math.floor(hash01(sem + 3) * 3),
         tamanho: 0.85 + hash01(sem + 4) * 0.55,
         sem,
@@ -45,7 +45,7 @@ function coletarVegetacao(lista) {
       lista.push({
         tipo: "arbusto",
         z,
-        x: lado * (2.45 + hash01(sem + 1) * 1.4),
+        x: lado * (2.45 + ROAD.extra + hash01(sem + 1) * 1.4),
         tamanho: 0.7 + hash01(sem + 2) * 0.7,
         sem,
       });
@@ -62,7 +62,7 @@ function coletarVegetacao(lista) {
       lista.push({
         tipo: "flores",
         z,
-        x: lado * (2.5 + hash01(sem + 1) * 2.2),
+        x: lado * (2.5 + ROAD.extra + hash01(sem + 1) * 2.2),
         cor: ["#ffd23f", "#fff4e0", "#ff7aa8", "#ff5a4a", "#b88cff"][
           Math.floor(hash01(sem + 2) * 5)
         ],

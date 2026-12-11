@@ -116,7 +116,7 @@ function desenharFaixas() {
     const zA = Math.max(z0, Z_MIN_DRAW);
     const zB = Math.min(z1, Z_FAR);
 
-    [-ROAD.laneLine, ROAD.laneLine].forEach((x) => {
+    ROAD.linhas.forEach((x) => {
       preencherFaixa(x - 0.028, x + 0.028, zA, zB);
     });
   });

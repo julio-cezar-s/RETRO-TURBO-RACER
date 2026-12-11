@@ -69,7 +69,7 @@ const PADROES = {
   caminhao: {
     custo: 2.5,
     gerar() {
-      const x = Math.random() < 0.5 ? -0.5 : 0.5;   // entre duas faixas
+      const x = Math.floor(Math.random() * (LANE_COUNT - 1)) - (LANE_COUNT - 2) / 2;   // entre duas faixas vizinhas
 
       return [{ tipo: "truck", x }];
     },
@@ -89,7 +89,7 @@ const PADROES = {
     gerar() {
       const cones = [];
       let faixa = faixaAleatoria();
-      let sentido = faixa === 0 ? 1 : faixa === 2 ? -1 : (Math.random() < 0.5 ? 1 : -1);
+      let sentido = faixa === 0 ? 1 : faixa === LANE_COUNT - 1 ? -1 : (Math.random() < 0.5 ? 1 : -1);
 
       for (let i = 0; i < 5; i++) {
         cones.push({ tipo: "cone", faixa, atraso: i * 34 });

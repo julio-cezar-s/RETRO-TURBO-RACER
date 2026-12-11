@@ -15,7 +15,7 @@ function drawRoadMarkers() {
     const w = Math.max(1, projLen(0.045, s));
     const h = Math.max(0.8, projLen(0.025, s));
 
-    [-ROAD.laneLine, ROAD.laneLine].forEach((x) => {
+    ROAD.linhas.forEach((x) => {
       ctx.fillStyle = "rgba(255,214,70,0.95)";
       ctx.fillRect(projX(x, s) - w / 2, y - h, w, h);
 

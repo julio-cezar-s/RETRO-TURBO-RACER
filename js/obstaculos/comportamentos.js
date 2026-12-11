@@ -28,7 +28,7 @@ function atualizarComportamento(o, dt) {
 function atualizarZigue(o, dt) {
   o.tempo += dt;
 
-  const limite = ROAD_HALF_WIDTH - o.worldWidth / 2 - 0.1;
+  const limite = ROAD.half - o.worldWidth / 2 - 0.1;
   const x = o.baseX + Math.sin(o.fase + o.tempo * ZIGUE.velocidade) * ZIGUE.amplitude;
 
   o.worldX = Math.max(-limite, Math.min(limite, x));
@@ -91,7 +91,7 @@ function iniciarTroca(o) {
 
 // Faixa vizinha livre (ou a do jogador, no caso da "cortada")
 function escolherFaixaAlvo(o) {
-  const atual = o.lane;
+  const atual = Math.max(0, Math.min(LANE_COUNT - 1, Math.round(o.worldX + (LANE_COUNT - 1) / 2)));   // a pista pode ter alargado desde que o carro surgiu
   const vizinhas = [atual - 1, atual + 1].filter((f) => f >= 0 && f < LANE_COUNT);
 
   let candidatas = vizinhas;

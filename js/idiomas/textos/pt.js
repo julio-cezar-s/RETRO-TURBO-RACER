@@ -143,6 +143,7 @@ registrarIdioma({
       velocidade: "VELOCIDADE",
       distancia: "DISTÂNCIA",
       nivel: "NÍVEL {n}",
+      pistaLarga: "PISTA MAIS LARGA: 5 FAIXAS!",
       combo: "COMBO",
       comboMaximo: "MÁXIMO",
       sequencia: "SEQUÊNCIA x{n}",
