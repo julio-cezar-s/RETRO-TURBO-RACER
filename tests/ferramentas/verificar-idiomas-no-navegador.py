@@ -112,7 +112,7 @@ def main():
                 checar(pg.evaluate("() => localStorage.getItem('retroTurboLanguage')") == idioma, f"{tag} {idioma}: preferência gravada")
                 ativos = pg.evaluate("() => [...document.querySelectorAll('[data-idioma].ativo')].map(b => b.dataset.idioma)")
                 checar(ativos == [idioma] * 3, f"{tag} {idioma}: botões ativos {ativos}")
-                checar(pg.evaluate("(id) => document.getElementById(id).textContent.includes('4.5.0')", "versaoDoJogo"), f"{tag} versão no menu")
+                checar(pg.evaluate("(id) => document.getElementById(id).textContent.includes('4.6.0')", "versaoDoJogo"), f"{tag} versão no menu")
                 pg.screenshot(path=str(saida / f"{slug}-menu-{idioma}.png"))
                 est = pg.evaluate(JS_ESTOURO)
                 checar(not est, f"{tag} {idioma}: texto estourando no menu/HUD: {est}")

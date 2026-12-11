@@ -76,22 +76,28 @@ function desenharCarroCompleto(c, x, y, w, h, carro, turbo) {
   // 1. Sombra, rodas e base inferior
   drawPlayerBase(c, x, y, w, h, carro);
 
-  // 2. Carroceria e elementos superiores
-  drawPlayerBody(c, x, y, w, h, carro);
+  // 2. Carroceria, para-choque, difusor e acabamentos: cada estilo tem a sua (carros/estilos.js);
+  //    sem estilo próprio (Rubro) vale o desenho original
+  const estilo = estiloDoCarro(carro);
 
-  // 3. Para-choque, difusor e acabamentos
-  drawPlayerRearDetails(c, x, y, w, h, carro);
+  if (estilo) {
+    estilo.desenhar(c, x, y, w, h, carro, turbo);
+  } else {
+    drawPlayerBody(c, x, y, w, h, carro);
+    drawPlayerRearDetails(c, x, y, w, h, carro);
+  }
 
   // 4. Luzes: as lanternas brilham (mais forte no turbo)
   c.save();
   c.globalCompositeOperation = "lighter";
 
-  const pontosDeLuz = carro.lanternas === "redonda" ? [0.15, 0.275, 0.725, 0.85] : [0.24, 0.76];
-  const reduzir = pontosDeLuz.length > 2 ? 0.72 : 1;
+  const pontosDeLuz = estilo ? estilo.luzes : carro.lanternas === "redonda" ? [0.15, 0.275, 0.725, 0.85] : [0.24, 0.76];
+  const reduzir = estilo ? estilo.brilho : pontosDeLuz.length > 2 ? 0.72 : 1;
+  const luzY = estilo ? estilo.luzY : 0.672;
 
   pontosDeLuz.forEach((fx) => {
     const lx = x + w * fx;
-    const ly = y + h * 0.672;
+    const ly = y + h * luzY;
     const raio = w * (turbo ? 0.34 : 0.26) * reduzir;
 
     const g = c.createRadialGradient(lx, ly, 0, lx, ly, raio);
@@ -108,9 +114,8 @@ function desenharCarroCompleto(c, x, y, w, h, carro, turbo) {
 // Posição (em pixels lógicos) das saídas de escape, para as chamas do turbo
 function obterEscapesDoJogador() {
   const { x, y, w, h } = obterCaixaDoJogador();
+  const estilo = estiloDoCarro(carroAtual());
+  const pontos = estilo ? estilo.escapes : [[0.19, 0.93], [0.81, 0.93]];
 
-  return [
-    { x: x + w * 0.19, y: y + h * 0.93 },
-    { x: x + w * 0.81, y: y + h * 0.93 },
-  ];
+  return pontos.map(([fx, fy]) => ({ x: x + w * fx, y: y + h * fy }));
 }

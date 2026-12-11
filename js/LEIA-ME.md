@@ -12,7 +12,7 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 | `pista/perspectiva.js` | **Única** fonte de projeção 3D (todo desenho passa por `projX`/`projY`) |
 | `pista/trajeto/` | Curvas e morros: `tracado.js` (onde estão) e `perfil.js` (como a câmera os vê) |
 | `cenarios/` | Árvores, construções, cercas, sinalização, atmosfera e a ordem de desenho por profundidade; `lateral-ampliado.js` põe cenário extra nas laterais das telas largas |
-| `carros/` | O carro do jogador: `catalogo.js` (os 6 carros e a escolha salva), `player.js` (posição e desenho final), `player-carroceria.js` e `player-detalhes.js` (desenho por partes) |
+| `carros/` | O carro do jogador: `catalogo.js` (os 6 carros e a escolha salva), `estilos.js` (as carrocerias, 4.6.0), `player.js` (posição e desenho final), `player-carroceria.js` e `player-detalhes.js` (desenho por partes) |
 | `obstaculos/` | Tudo que aparece na pista: catálogo (`tipos.js`), criação, movimento, colisão, efeitos e `desenho/` (um arquivo por tipo) |
 | `dificuldade/` | Quando e o que aparece: `niveis.js` (tabela de níveis), `padroes.js` (cenas de obstáculos), `diretor.js` (ritmo) |
 | `combo/` | Multiplicador de pontuação por desvios seguidos: `parametros.js` (degraus, bônus, penalidades), `deteccao.js`, `pontuacao.js`, `hud.js`, `som.js` |
@@ -49,8 +49,13 @@ No menu, o botão **CARRO: NOME** abre a tela **Escolha seu carro**: prévia do 
 uma bolinha de cor por carro, **ESCOLHER** (confirma e salva) e **VOLTAR** (descarta a prévia). A escolha fica no
 `localStorage` (`retroTurboCar`) e vale nas próximas partidas e aberturas do jogo.
 
+- **Estilos de carroceria (4.6.0):** cada carro tem a sua silhueta (`estilo` no catálogo; desenhos em `carros/estilos.js`):
+  Rubro `esportivo` (o original), Cobalto `classico` (coupé de quadris redondos e para-choque cromado), Solar `cunha`
+  (supercarro de arestas vivas), Víbora `muscular` (muscle car quadrado), Fantasma `hiper` (curvo, carbono e espinha central)
+  e Noturno `furtivo` (facetado, lanterna em fenda). São formas originais, sem marcas. Cada estilo informa onde
+  brilham as lanternas e saem as chamas do turbo. Todos cabem na mesma caixa: hitbox e física não mudam.
 - **6 carros**, só visuais: **Rubro** (o supercarro original, padrão), **Cobalto**, **Solar**, **Víbora**,
-  **Fantasma** e **Noturno**. Variam a cor, o aerofólio (`asa`, `duplo`, `baixo`, `nenhum`), as lanternas
+  **Fantasma** e **Noturno**. Variam o estilo, a cor, o aerofólio (`asa`, `duplo`, `baixo`, `nenhum`), as lanternas
   (`classica`, `redonda`, `barra`) e as listras de corrida. O Rubro tem as cores do original escritas à mão
   (há teste que confere).
 - **Nada de jogo mudou:** todos os carros têm o mesmo tamanho, a mesma hitbox (84% da largura visual), a mesma

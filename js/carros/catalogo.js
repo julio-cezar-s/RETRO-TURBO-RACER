@@ -1,7 +1,7 @@
 // js/carros/catalogo.js
 // Catálogo dos carros do jogador e escolha salva.
 //
-// Os carros diferem só no VISUAL (cores, aerofólio, listras, lanternas). Todos têm o
+// Os carros diferem só no VISUAL (estilo de carroceria, cores, aerofólio, listras, lanternas). Todos têm o
 // mesmo tamanho, a mesma hitbox (84% da largura visual) e o mesmo comportamento:
 // física, velocidade, turbo e pontuação não dependem do carro escolhido.
 //
@@ -85,6 +85,7 @@ function montarPaleta(cor, luzes) {
 // CATÁLOGO
 // -----------------------------------------------------
 //   aerofolio: "asa" | "duplo" | "baixo" | "nenhum"
+//   estilo:    "esportivo" (desenho original) | "classico" | "cunha" | "muscular" | "hiper" | "furtivo" (carros/estilos.js)
 //   lanternas: "classica" | "redonda" | "barra"
 //   listra:    null | { tipo: "central" | "dupla", cor }
 //   pontos:    meta para ganhar o carro, numa só partida (0 = já vem liberado)
@@ -92,36 +93,42 @@ function montarPaleta(cor, luzes) {
 const CARROS_JOGADOR = [
   {
     id: "rubro", rotulo: "carros.rubro",
+    estilo: "esportivo",
     pontos: 0,
     paleta: PALETA_RUBRO,
     aerofolio: "asa", lanternas: "classica", listra: null,
   },
   {
     id: "cobalto", rotulo: "carros.cobalto",
+    estilo: "classico",
     pontos: 1500,
     paleta: montarPaleta({ h: 214, s: 92 }, 352),
     aerofolio: "duplo", lanternas: "classica", listra: { tipo: "central", cor: "#f4f8ff" },
   },
   {
     id: "solar", rotulo: "carros.solar",
+    estilo: "cunha",
     pontos: 3500,
     paleta: montarPaleta({ h: 46, s: 100 }, 354),
     aerofolio: "baixo", lanternas: "barra", listra: { tipo: "dupla", cor: "#14161d" },
   },
   {
     id: "viper", rotulo: "carros.viper",
+    estilo: "muscular",
     pontos: 6000,
     paleta: montarPaleta({ h: 138, s: 85 }, 24),
     aerofolio: "asa", lanternas: "redonda", listra: { tipo: "dupla", cor: "#e9fff0" },
   },
   {
     id: "fantasma", rotulo: "carros.fantasma",
+    estilo: "hiper",
     pontos: 9000,
     paleta: montarPaleta({ h: 272, s: 78 }, 300),
     aerofolio: "nenhum", lanternas: "barra", listra: null,
   },
   {
     id: "noturno", rotulo: "carros.noturno",
+    estilo: "furtivo",
     pontos: 13000,
     paleta: montarPaleta({ h: 220, s: 14, escuro: true }, 28),
     aerofolio: "baixo", lanternas: "redonda", listra: { tipo: "central", cor: "#ff8a1f" },

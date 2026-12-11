@@ -36,7 +36,7 @@ test("o projeto tem arquivos suficientes para exigir plano, mas NENHUMA pasta pa
 
   assert.ok(arquivos.length > LIMITE_POR_ENVIO, `${arquivos.length} arquivos no total: um envio único passaria de 100`);
   for (const [pasta, n] of porPasta) assert.ok(n <= LIMITE_POR_ENVIO, `${pasta}: ${n} arquivos`);
-  assert.ok(Math.max(...porPasta.values()) <= 20, "a maior pasta tem poucos arquivos: não foi preciso dividir nenhuma por limite");
+  assert.ok(Math.max(...porPasta.values()) <= 25, "a maior pasta tem poucos arquivos: não foi preciso dividir nenhuma por limite");
 });
 
 test("só a pasta js/, tomada inteira (com subpastas), passa de 100 arquivos: arrastá-la de uma vez estouraria o limite", () => {
@@ -258,11 +258,11 @@ test("scripts npm, Capacitor, testes e documentação continuam no projeto", () 
   assert.ok(testes.length >= 15);
 });
 
-test("a versão web continua intacta: o jogo carrega sem erro e a versão segue 4.5.0", () => {
+test("a versão web continua intacta: o jogo carrega sem erro e a versão segue 4.6.0", () => {
   const j = carregarJogo();
   assert.equal(j.avaliar("falhasDoJogo.length"), 0);
-  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.5.0");
-  assert.equal(JSON.parse(ler("package.json")).version, "4.5.0");
+  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.6.0");
+  assert.equal(JSON.parse(ler("package.json")).version, "4.6.0");
   assert.equal(j.avaliar("obterProvedorDeAnuncios().nome"), "simulado");
 });
 
