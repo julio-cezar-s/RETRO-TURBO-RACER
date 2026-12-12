@@ -345,7 +345,7 @@ test("em pé — o mundo sobe na tela (carro mais alto) e a pista preenche a lar
   const pe = carregarJogo({ janela: { largura: 390, altura: 844, dpr: 2, toque: true } });
   const deitado = carregarJogo({ janela: { largura: 844, altura: 390, dpr: 3, toque: true } });
 
-  assert.equal(pe.avaliar("VISTA.subida"), 56);
+  assert.equal(pe.avaliar("VISTA.subida"), 100);
   assert.equal(deitado.avaliar("VISTA.subida"), 0);
 
   // A pista (3 faixas) cobre a largura da vista na profundidade do jogador

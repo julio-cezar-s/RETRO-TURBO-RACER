@@ -81,7 +81,7 @@ test("vista — definirLarguraDaVista só avisa quando muda, respeita os limites
   j.f.definirLarguraDaVista(99999);
   assert.equal(j.v.VISTA.largura, 1440, "limitada à proporção máxima");
   j.f.definirLarguraDaVista(10);
-  assert.equal(j.v.VISTA.largura, 360 * 0.43, "limitada à proporção mínima (vista em pé, 4.10.1)");
+  assert.equal(j.v.VISTA.largura, 360 * 0.43, "limitada à proporção mínima (vista em pé, 4.10.2)");
   assert.equal(j.v.VISTA.retrato, true);
   j.f.definirLarguraDaVista(640);
   assert.equal(j.v.VISTA.retrato, false);
@@ -736,7 +736,7 @@ test("o jogador não depende da vista: mesma faixa, mesmos limites laterais e me
   assert.deepEqual(dados(1366), dados(5120));
 });
 
-test("valores do jogo intactos na 4.10.1: hitbox, velocidade, power-ups, geometria da pista e câmera", () => {
+test("valores do jogo intactos na 4.10.2: hitbox, velocidade, power-ups, geometria da pista e câmera", () => {
   const j = carregarJogo();
   assert.equal(j.v.HITBOX_WIDTH_FACTOR, 0.84);
   assert.equal(j.avaliar("KMH_PER_SPEED"), 24);
@@ -749,7 +749,7 @@ test("valores do jogo intactos na 4.10.1: hitbox, velocidade, power-ups, geometr
   assert.equal(j.avaliar("Z_FAR"), 38);
   assert.equal(j.v.PLAYER_WORLD_WIDTH, 0.54);
   assert.equal(j.avaliar("ENEMY_WORLD_WIDTH"), 0.5);
-  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.10.1");
+  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.10.2");
 });
 
 test("física e colisão não leem a largura da vista: nenhum arquivo de lógica usa VISTA nem GAME_WIDTH", () => {
@@ -805,13 +805,13 @@ test("index.html — vista.js vem logo após config.js e antes da perspectiva; c
   assert.equal(new Set(s).size, s.length, "nenhum script carregado duas vezes");
 });
 
-test("versão 4.10.1 em todos os lugares: versao.js, package.json, ?v= do index.html e LEIA-ME", () => {
+test("versão 4.10.2 em todos os lugares: versao.js, package.json, ?v= do index.html e LEIA-ME", () => {
   const html = lerArquivo("index.html");
   const versoes = new Set([...html.matchAll(/\?v=([\w.]+)"/g)].map((m) => m[1]));
 
-  assert.deepEqual([...versoes], ["4.10.1"]);
-  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.10.1");
-  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.10.1");
+  assert.deepEqual([...versoes], ["4.10.2"]);
+  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.10.2");
+  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.10.2");
   assert.match(lerArquivo("js/LEIA-ME.md"), /3\.6\.0/);
   assert.match(lerArquivo("js/LEIA-ME.md"), /vista\.js/);
 });

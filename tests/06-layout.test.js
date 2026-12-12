@@ -208,7 +208,7 @@ test("página — a altura lógica é sempre 360, a largura lógica fica entre 5
   }
 });
 
-test("página — celular na vertical NÃO pede mais para girar: o jogo roda em pé (4.10.1)", () => {
+test("página — celular na vertical NÃO pede mais para girar: o jogo roda em pé (4.10.2)", () => {
   const j = carregarJogo({ janela: { largura: 411, altura: 891, dpr: 2.625, toque: true } });
   assert.equal(j.elementos["girar-aparelho"].classList.contains("hidden"), true);
   assert.equal(j.avaliar("document.body.classList.contains('retrato')"), true);
@@ -568,8 +568,8 @@ test("CSS — o aviso de rotação respeita 'reduzir movimento'", () => {
   assert.match(css("layout.css"), /prefers-reduced-motion: reduce/);
 });
 
-test("o ZIP não depende de arquivos CSS/JS soltos: todo ?v= é igual à versão do jogo (4.10.1)", () => {
+test("o ZIP não depende de arquivos CSS/JS soltos: todo ?v= é igual à versão do jogo (4.10.2)", () => {
   const versoes = new Set([...html().matchAll(/\?v=([\w.]+)"/g)].map((m) => m[1]));
-  assert.deepEqual([...versoes], ["4.10.1"]);
-  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.10.1");
+  assert.deepEqual([...versoes], ["4.10.2"]);
+  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.10.2");
 });

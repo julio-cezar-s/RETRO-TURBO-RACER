@@ -37,7 +37,7 @@ const ROAD_HALF_WIDTH = LANE_COUNT_BASE / 2;
 
 const Z_NEAR = 1;
 const Z_FAR = 38;
-const Z_MIN_DRAW = 0.8;       // abaixo disso já está fora da tela
+const Z_MIN_DRAW = 0.6;       // abaixo disso já está fora da tela (em pé o mundo sobe até 100 unidades e mostra mais do chão)
 
 // Altura da câmera em unidades de faixa (derivada da geometria).
 const CAMERA_HEIGHT = (GAME_HEIGHT - ROAD_HORIZON) / CAMERA_SCALE;

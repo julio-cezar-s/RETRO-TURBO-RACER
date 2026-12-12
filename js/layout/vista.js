@@ -35,7 +35,7 @@ const VISTA = {
   // Em pé o mundo sobe esta quantidade de unidades lógicas na tela: o carro fica mais alto, longe do polegar e
   // dos medidores (a estrada continua por baixo; ver renderizar em game/loop.js)
   subida: 0,
-  subidaEmPe: 56,
+  subidaEmPe: 100,
 };
 
 // Largura lógica que preenche exatamente uma área de proporção "proporcao" (largura ÷ altura)
