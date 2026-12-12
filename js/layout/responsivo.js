@@ -149,13 +149,15 @@ function atualizarAvisoDeRotacao() {
   const aviso = document.getElementById("girar-aparelho");
   const antes = tela.retrato;
 
+  // 4.10.0: o jogo funciona em pé e deitado; o aviso "gire o aparelho" não aparece mais.
+  // tela.retrato só diz que o aparelho está em pé (a vista estreita e o HUD compacto seguem VISTA.retrato).
   tela.retrato = tela.toque && window.innerHeight > window.innerWidth;
 
   document.body.classList.toggle("retrato", tela.retrato);
-  if (aviso) aviso.classList.toggle("hidden", !tela.retrato);
+  if (aviso) aviso.classList.add("hidden");
 
-  // Não deixa a partida correndo atrás do aviso: pausa (o jogador retoma ao girar)
-  if (tela.retrato && !antes && typeof partidaAtiva === "function" && partidaAtiva() &&
+  // Girou o aparelho no meio da partida: pausa, para o jogador se situar na vista nova
+  if (antes !== tela.retrato && typeof partidaAtiva === "function" && partidaAtiva() &&
       !gameState.isPaused && typeof pausarJogo === "function") {
     pausarJogo();
   }

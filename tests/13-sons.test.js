@@ -369,12 +369,12 @@ test("física, colisões, pontuação e power-ups: nenhuma regra mudou (valores 
   assert.equal(j.avaliar("QUADROS_DE_BATIDA"), 55);
 });
 
-test("versão 4.9.0 em todos os lugares e LEIA-ME documenta os sons", () => {
+test("versão 4.10.0 em todos os lugares e LEIA-ME documenta os sons", () => {
   const html = lerArquivo("index.html");
   const versoes = new Set([...html.matchAll(/\?v=([\w.]+)"/g)].map((m) => m[1]));
-  assert.deepEqual([...versoes], ["4.9.0"]);
-  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.9.0");
-  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.9.0");
+  assert.deepEqual([...versoes], ["4.10.0"]);
+  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.10.0");
+  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.10.0");
 
   const leia = lerArquivo("js/LEIA-ME.md");
   assert.match(leia, /3\.9\.0/);

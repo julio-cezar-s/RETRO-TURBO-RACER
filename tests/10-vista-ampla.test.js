@@ -81,7 +81,10 @@ test("vista — definirLarguraDaVista só avisa quando muda, respeita os limites
   j.f.definirLarguraDaVista(99999);
   assert.equal(j.v.VISTA.largura, 1440, "limitada à proporção máxima");
   j.f.definirLarguraDaVista(10);
-  assert.equal(j.v.VISTA.largura, 576, "limitada à proporção mínima");
+  assert.equal(j.v.VISTA.largura, 360 * 0.43, "limitada à proporção mínima (vista em pé, 4.10.0)");
+  assert.equal(j.v.VISTA.retrato, true);
+  j.f.definirLarguraDaVista(640);
+  assert.equal(j.v.VISTA.retrato, false);
 });
 
 // ============================================================
@@ -199,7 +202,7 @@ test("tamanhos de tela degenerados continuam sem NaN nem tamanhos negativos", ()
       for (const v of [l.mundo.w, l.mundo.h, l.mundo.x, l.mundo.y, l.ui, l.barra.h, l.larguraLogica, l.pxPorUnidade]) {
         assert.ok(Number.isFinite(v) && v >= 0, `${w}×${h}: ${v}`);
       }
-      assert.ok(l.larguraLogica >= 576 && l.larguraLogica <= 1440, `${w}×${h}: vista ${l.larguraLogica}`);
+      assert.ok(l.larguraLogica >= 360 * 0.43 - 1e-9 && l.larguraLogica <= 1440, `${w}×${h}: vista ${l.larguraLogica}`);
     }
   }
 });
@@ -369,7 +372,7 @@ test("a vista de 640 mantém o céu de antes (900 de largura) e o mesmo padrão 
 
 test("HUD no canvas: velocímetro à esquerda, indicador de turbo na borda direita e nível no centro — em qualquer vista", () => {
   for (const largura of [640, 1363, 2560]) {
-    const j = carregarJogo({ janela: { largura, altura: 700, dpr: 1, toque: false } });
+    const j = carregarJogo({ janela: { largura, altura: 400, dpr: 1, toque: false } });
     j.novaPartida();
     const arcos = espiar(j, ["arc"]);
 
@@ -388,7 +391,7 @@ test("HUD no canvas: velocímetro à esquerda, indicador de turbo na borda direi
   }
 
   // O texto de nível acompanha o centro
-  const j = carregarJogo({ janela: { largura: 2560, altura: 700, dpr: 1, toque: false } });
+  const j = carregarJogo({ janela: { largura: 2560, altura: 400, dpr: 1, toque: false } });
   j.novaPartida();
   const textos = espiar(j, ["fillText"]);
   j.f.desenharIndicadorDeNivel();
@@ -638,7 +641,7 @@ test("redimensionar e girar com a partida rodando: a vista, o canvas interno e o
     const vista = j.v.VISTA.largura;
     larguras.push(Math.round(vista));
     const c = j.elementos.gameCanvas;
-    assert.ok(vista >= 576 && vista <= 1440, `${w}×${h}: vista ${vista}`);
+    assert.ok(vista >= 360 * 0.43 - 1e-9 && vista <= 1440, `${w}×${h}: vista ${vista}`);
     assert.ok(Math.abs(c.width - vista * j.v.RENDER_SCALE) <= 1, `${w}×${h}: canvas interno ${c.width} × vista ${vista}`);
     assert.equal(c.height, 360 * j.v.RENDER_SCALE);
     assert.equal(j.avaliar("falhasDoJogo.length"), 0, `${w}×${h}`);
@@ -733,7 +736,7 @@ test("o jogador não depende da vista: mesma faixa, mesmos limites laterais e me
   assert.deepEqual(dados(1366), dados(5120));
 });
 
-test("valores do jogo intactos na 4.9.0: hitbox, velocidade, power-ups, geometria da pista e câmera", () => {
+test("valores do jogo intactos na 4.10.0: hitbox, velocidade, power-ups, geometria da pista e câmera", () => {
   const j = carregarJogo();
   assert.equal(j.v.HITBOX_WIDTH_FACTOR, 0.84);
   assert.equal(j.avaliar("KMH_PER_SPEED"), 24);
@@ -746,7 +749,7 @@ test("valores do jogo intactos na 4.9.0: hitbox, velocidade, power-ups, geometri
   assert.equal(j.avaliar("Z_FAR"), 38);
   assert.equal(j.v.PLAYER_WORLD_WIDTH, 0.54);
   assert.equal(j.avaliar("ENEMY_WORLD_WIDTH"), 0.5);
-  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.9.0");
+  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.10.0");
 });
 
 test("física e colisão não leem a largura da vista: nenhum arquivo de lógica usa VISTA nem GAME_WIDTH", () => {
@@ -802,13 +805,13 @@ test("index.html — vista.js vem logo após config.js e antes da perspectiva; c
   assert.equal(new Set(s).size, s.length, "nenhum script carregado duas vezes");
 });
 
-test("versão 4.9.0 em todos os lugares: versao.js, package.json, ?v= do index.html e LEIA-ME", () => {
+test("versão 4.10.0 em todos os lugares: versao.js, package.json, ?v= do index.html e LEIA-ME", () => {
   const html = lerArquivo("index.html");
   const versoes = new Set([...html.matchAll(/\?v=([\w.]+)"/g)].map((m) => m[1]));
 
-  assert.deepEqual([...versoes], ["4.9.0"]);
-  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.9.0");
-  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.9.0");
+  assert.deepEqual([...versoes], ["4.10.0"]);
+  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.10.0");
+  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.10.0");
   assert.match(lerArquivo("js/LEIA-ME.md"), /3\.6\.0/);
   assert.match(lerArquivo("js/LEIA-ME.md"), /vista\.js/);
 });

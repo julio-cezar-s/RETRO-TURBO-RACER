@@ -55,6 +55,11 @@ uma bolinha de cor por carro, **ESCOLHER** (confirma e salva) e **VOLTAR** (desc
   e Noturno `furtivo` (facetado, lanterna em fenda). São formas originais, sem marcas. Cada estilo informa onde
   brilham as lanternas e saem as chamas do turbo. Todos cabem na mesma caixa: hitbox e física não mudam.
 - **Óleo (4.7.0):** `sistemas/derrapagem.js`. A 1ª mancha deixa o carro de lado (`player.guinada`, só visual); a 2ª dentro de `DERRAPAGEM.janelaSeguida` quadros faz o carro rodar uma volta (`player.rodando`), com controle quase nulo e velocidade base reduzida. A hitbox não gira.
+- **Em pé e deitado (4.10.0):** `layout/vista.js` aceita vistas estreitas (de `VISTA.proporcaoRetrato` = 0,43 a 1 da altura);
+  `VISTA.retrato` vale quando a largura lógica é menor que `VISTA.larguraEmPe` (500). Nela `fatorDeRetrato()` afasta a câmera
+  (`CAMERA_SCALE`, em `pista/largura.js`), o HUD do canvas encolhe (`ESCALA_DO_HUD_EM_PE`, `ecras/hud.js`) e a pista pára em
+  `FAIXAS.maximoEmPe` faixas. O aviso "gire o aparelho" não aparece mais e a tela cheia não trava a orientação. A velocidade
+  lateral do jogador usa `CAMERA_SCALE_BASE`, então não muda com o zoom nem com o formato da tela.
 - **Pista de 5 e 7 faixas (4.8.0 / 4.9.0):** `pista/largura.js`. A cada etapa de `FAIXAS.etapas` (faixas + distância em unidades de mundo) a pista alarga em `FAIXAS.transicao` quadros: `ROAD.half`, `ROAD.extra` (o cenário soma isso ao afastamento) e `ROAD.linhas` mudam, e `CAMERA_SCALE` diminui (`FAIXAS.zoom`, por total de faixas). `LANE_COUNT` só sobe no fim de cada transição; nova partida volta para 3.
 - **6 carros**, só visuais: **Rubro** (o supercarro original, padrão), **Cobalto**, **Solar**, **Víbora**,
   **Fantasma** e **Noturno**. Variam o estilo, a cor, o aerofólio (`asa`, `duplo`, `baixo`, `nenhum`), as lanternas

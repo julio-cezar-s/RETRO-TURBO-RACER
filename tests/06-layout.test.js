@@ -208,11 +208,13 @@ test("página — a altura lógica é sempre 360, a largura lógica fica entre 5
   }
 });
 
-test("página — celular na vertical mostra o aviso de girar (e não esconde os menus)", () => {
+test("página — celular na vertical NÃO pede mais para girar: o jogo roda em pé (4.10.0)", () => {
   const j = carregarJogo({ janela: { largura: 411, altura: 891, dpr: 2.625, toque: true } });
-  assert.equal(j.elementos["girar-aparelho"].classList.contains("hidden"), false);
+  assert.equal(j.elementos["girar-aparelho"].classList.contains("hidden"), true);
   assert.equal(j.avaliar("document.body.classList.contains('retrato')"), true);
   assert.equal(j.v.tela.retrato, true);
+  assert.equal(j.avaliar("VISTA.retrato"), true);
+  assert.ok(j.avaliar("VISTA.largura") < 500);
 });
 
 test("página — notebook com janela vertical NÃO pede para girar", () => {
@@ -227,7 +229,7 @@ function girar(j, largura, altura) {
   j.f.atualizarLayout();
 }
 
-test("girar para a vertical no meio da partida pausa e mostra o aviso; voltar libera o aviso sem retomar", () => {
+test("girar para a vertical no meio da partida pausa (sem aviso de girar); voltar não retoma sozinho", () => {
   const j = carregarJogo({ janela: { largura: 891, altura: 411, dpr: 2, toque: true } });
   j.f.iniciarPartida();
   j.quadros.pendentes.length = 0;
@@ -236,7 +238,7 @@ test("girar para a vertical no meio da partida pausa e mostra o aviso; voltar li
   girar(j, 411, 891);
   assert.equal(j.v.gameState.isPaused, true, "pausou");
   assert.equal(j.elementos["pauseScreen"].classList.contains("hidden"), false, "menu de pausa");
-  assert.equal(j.elementos["girar-aparelho"].classList.contains("hidden"), false, "aviso");
+  assert.equal(j.elementos["girar-aparelho"].classList.contains("hidden"), true, "sem aviso de girar");
 
   girar(j, 891, 411);
   assert.equal(j.elementos["girar-aparelho"].classList.contains("hidden"), true, "aviso some");
@@ -247,7 +249,7 @@ test("girar com o jogo no menu ou em Game Over não pausa nada", () => {
   const j = carregarJogo({ janela: { largura: 891, altura: 411, dpr: 2, toque: true } });
   girar(j, 411, 891);
   assert.equal(j.v.gameState.isPaused, false);
-  assert.equal(j.elementos["girar-aparelho"].classList.contains("hidden"), false);
+  assert.equal(j.elementos["girar-aparelho"].classList.contains("hidden"), true);
 });
 
 test("redimensionar com o jogo rodando mantém a partida e recalcula o canvas", () => {
@@ -408,7 +410,7 @@ test("tela cheia — sem suporte (ex.: iPhone) os botões ficam escondidos e nad
   assert.doesNotThrow(() => j.f.alternarTelaCheia());
 });
 
-test("tela cheia — alternar entra, sai e tenta travar a orientação na horizontal", async () => {
+test("tela cheia — alternar entra e sai, sem travar a orientação (o jogo roda em pé e deitado)", async () => {
   const j = carregarJogo();
   const pedidos = elementoCheio(j);
 
@@ -418,7 +420,7 @@ test("tela cheia — alternar entra, sai e tenta travar a orientação na horizo
   j.f.alternarTelaCheia();
   await new Promise((r) => setImmediate(r));
   assert.equal(pedidos.entrar, 1);
-  assert.equal(pedidos.travou, 1);
+  assert.equal(pedidos.travou, 0, "não trava a orientação");
   assert.equal(j.f.telaCheiaAtiva(), true);
 
   j.f.alternarTelaCheia();
@@ -566,8 +568,8 @@ test("CSS — o aviso de rotação respeita 'reduzir movimento'", () => {
   assert.match(css("layout.css"), /prefers-reduced-motion: reduce/);
 });
 
-test("o ZIP não depende de arquivos CSS/JS soltos: todo ?v= é igual à versão do jogo (4.9.0)", () => {
+test("o ZIP não depende de arquivos CSS/JS soltos: todo ?v= é igual à versão do jogo (4.10.0)", () => {
   const versoes = new Set([...html().matchAll(/\?v=([\w.]+)"/g)].map((m) => m[1]));
-  assert.deepEqual([...versoes], ["4.9.0"]);
-  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.9.0");
+  assert.deepEqual([...versoes], ["4.10.0"]);
+  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.10.0");
 });

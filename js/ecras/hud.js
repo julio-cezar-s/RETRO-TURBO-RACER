@@ -6,9 +6,29 @@ const HUD_FONTE = '"Bahnschrift", "Arial Narrow", "Segoe UI", system-ui, sans-se
 const ARCO_INICIO = Math.PI * 0.75;
 const ARCO_FIM = Math.PI * 2.25;
 
+// Em pé (vista estreita) cada unidade lógica vira ~2 pixels da tela: os medidores do canvas são
+// desenhados menores (fator ESCALA_DO_HUD_EM_PE) em torno do próprio centro, para não cobrir a pista
+const ESCALA_DO_HUD_EM_PE = 0.58;
+
+function comEscalaEmTorno(cx, cy, fator, desenhar) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(fator, fator);
+  ctx.translate(-cx, -cy);
+  desenhar();
+  ctx.restore();
+}
+
 function desenharHudNoCanvas() {
-  desenharVelocimetro(60, GAME_HEIGHT - 56, 46);
-  desenharIndicadorTurbo(VISTA.largura - 52, GAME_HEIGHT - 52, 33);
+  if (VISTA.retrato) {
+    const f = ESCALA_DO_HUD_EM_PE;
+
+    comEscalaEmTorno(42, GAME_HEIGHT - 40, f, () => desenharVelocimetro(42, GAME_HEIGHT - 40, 46));
+    comEscalaEmTorno(VISTA.largura - 52, GAME_HEIGHT - 52, f, () => desenharIndicadorTurbo(VISTA.largura - 52, GAME_HEIGHT - 52, 33));
+  } else {
+    desenharVelocimetro(60, GAME_HEIGHT - 56, 46);
+    desenharIndicadorTurbo(VISTA.largura - 52, GAME_HEIGHT - 52, 33);
+  }
   desenharIndicadorDeNivel();
   desenharAvisoDeCarro();
   desenharAvisoDeMissao();
@@ -21,11 +41,15 @@ function desenharIndicadorDeNivel() {
   ctx.textBaseline = "middle";
 
   // Etiqueta fixa, discreta
+  // Em pé a etiqueta desce para baixo do painel de combo (que ocupa o canto de cima)
+  const etiquetaX = VISTA.retrato ? 42 : VISTA.largura / 2;
+  const etiquetaY = VISTA.retrato ? 38 : 6;
+
   ctx.fillStyle = "rgba(6,12,24,0.55)";
-  ctx.fillRect(VISTA.largura / 2 - 34, 6, 68, 16);
+  ctx.fillRect(etiquetaX - 34, etiquetaY, 68, 16);
   ctx.fillStyle = "rgba(160,225,245,0.95)";
   ctx.font = `700 9px ${HUD_FONTE}`;
-  ctx.fillText(traduzir("hud.nivel", { n: gameState.nivel }), VISTA.largura / 2, 14.5);
+  ctx.fillText(traduzir("hud.nivel", { n: gameState.nivel }), etiquetaX, etiquetaY + 8.5);
 
   // Aviso ao subir de nível (surge, fica e some)
   if (gameState.nivelAviso > 0 && gameState.nivel > 1) {
@@ -47,11 +71,20 @@ function desenharIndicadorDeNivel() {
     const alfa = Math.min(1, t * 5, (1 - t) * 8);
 
     ctx.globalAlpha = Math.max(0, alfa);
+    const texto = traduzir("hud.pistaLarga", { n: gameState.avisoFaixas });
+
     ctx.font = `900 17px ${HUD_FONTE}`;
     ctx.shadowColor = "rgba(255,210,63,0.9)";
     ctx.shadowBlur = 12;
     ctx.fillStyle = "#fff6d0";
-    ctx.fillText(traduzir("hud.pistaLarga", { n: gameState.avisoFaixas }), VISTA.largura / 2, 104);
+
+    // Em vista estreita o texto encolhe para caber
+    const folga = VISTA.largura - 16;
+    const largura = ctx.measureText(texto).width;
+
+    if (largura > folga) ctx.font = `900 ${Math.max(8, Math.floor(17 * folga / largura))}px ${HUD_FONTE}`;
+
+    ctx.fillText(texto, VISTA.largura / 2, 104);
   }
 
   ctx.restore();

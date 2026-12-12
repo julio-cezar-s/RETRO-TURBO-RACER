@@ -19,6 +19,7 @@ const FAIXAS = {
     { faixas: 5, distancia: 400 },
     { faixas: 7, distancia: 1100 },
   ],
+  maximoEmPe: 5,     // celular em pé (vista estreita): no máximo 5 faixas
   transicao: 260,    // quadros (≈ 4 s) para a pista ganhar as duas faixas de uma etapa
   // Escala da câmera para cada total de faixas (1 = a de 3 faixas)
   zoom: { 3: 1, 5: 0.76, 7: 0.57 },
@@ -85,7 +86,7 @@ function aplicarLarguraDaPista() {
 
   ROAD.linhas = linhas;
 
-  CAMERA_SCALE = CAMERA_SCALE_BASE * zoomParaLargura(exibida);
+  CAMERA_SCALE = CAMERA_SCALE_BASE * zoomParaLargura(exibida) * fatorDeRetrato();
 
   // Só conta a faixa nova quando a etapa terminou (3, 5 ou 7)
   LANE_COUNT = LANE_COUNT_BASE + 2 * Math.floor((larguraDaPista.faixas - LANE_COUNT_BASE) / 2 + 1e-9);
@@ -96,7 +97,8 @@ function faixasPedidasPelaDistancia() {
   let alvo = LANE_COUNT_BASE;
 
   FAIXAS.etapas.forEach((e) => {
-    if (gameState.worldDistance >= e.distancia) alvo = e.faixas;
+    // Em pé não cabe pista de 7 faixas: o limite é FAIXAS.maximoEmPe
+    if (gameState.worldDistance >= e.distancia && (!VISTA.retrato || e.faixas <= FAIXAS.maximoEmPe)) alvo = e.faixas;
   });
 
   return alvo;

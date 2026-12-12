@@ -185,8 +185,9 @@ function simular(dt, timestamp) {
 }
 
 function moverJogador(dt) {
-  const s = projScale(PLAYER_Z);
-  const pixelsPorUnidade = projLen(1, s);
+  // A conversão usa a câmera BASE (não o zoom da pista larga nem a vista em pé): a velocidade lateral
+  // em unidades de mundo é sempre a mesma, em qualquer largura de pista ou formato de tela
+  const pixelsPorUnidade = CAMERA_SCALE_BASE * projScale(PLAYER_Z);
 
   // player.speedX é em pixels por quadro na profundidade do jogador
   // Na derrapagem o controle cai (sistemas/derrapagem.js)
@@ -405,7 +406,8 @@ function renderizar() {
 
   desenharHudNoCanvas();
   desenharHudDePowerUps();
-  desenharPainelDeCombo();
+  if (VISTA.retrato) comEscalaEmTorno(8, 8, 0.7, desenharPainelDeCombo);   // em pé: painel menor, no canto
+  else desenharPainelDeCombo();
   desenharMedidorDeSequencia();
   desenharFeedbackDeQuaseColisao();
   desenharFeedbackDePowerUps();

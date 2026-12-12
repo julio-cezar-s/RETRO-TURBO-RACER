@@ -26,15 +26,30 @@ const VISTA = {
   proporcaoMinima: 16 / 10,
   // 4:1 (1440 lógicos): cobre o monitor 32:9 (5120×1440) mesmo descontando a barra de cima; além disso sobram margens laterais
   proporcaoMaxima: 4,
+  // Celular/tablet em pé (4.10.0): a vista fica mais estreita que alta. 9:21 (0,43) cobre os celulares
+  // mais compridos; mais comprido que isso o canvas ganha faixas só em cima e embaixo
+  proporcaoRetrato: 0.43,
+  // Abaixo desta largura lógica a vista é "em pé": câmera mais afastada e HUD compacto
+  larguraEmPe: 500,
+  retrato: false,
 };
 
 // Largura lógica que preenche exatamente uma área de proporção "proporcao" (largura ÷ altura)
 function larguraLogicaDaProporcao(proporcao) {
   if (!(proporcao > 0)) return GAME_WIDTH;
 
+  // Em pé (mais alta que larga): vista estreita, de 0,43 a 1 da altura
+  if (proporcao < 1) return VISTA.altura * Math.max(VISTA.proporcaoRetrato, proporcao);
+
   const p = Math.max(VISTA.proporcaoMinima, Math.min(VISTA.proporcaoMaxima, proporcao));
 
   return VISTA.altura * p;
+}
+
+// Fator da câmera para vistas estreitas: a pista de 3 faixas (com os meios-fios) precisa de ~576 lógicos;
+// numa vista de 200, tudo (largura e altura dos objetos) encolhe na mesma proporção para a pista caber.
+function fatorDeRetrato() {
+  return Math.min(1, VISTA.largura / 576);
 }
 
 // Fator de ampliação do campo de visão em relação ao jogo original (1 = 640 lógicos ou menos)
@@ -50,6 +65,8 @@ function definirLarguraDaVista(largura) {
   if (Math.abs(nova - VISTA.largura) < 1e-6) return false;
 
   VISTA.largura = nova;
+  VISTA.retrato = nova < VISTA.larguraEmPe;
+  if (typeof aplicarLarguraDaPista === "function") aplicarLarguraDaPista();   // a câmera depende da largura da vista
   if (typeof camadasCeu !== "undefined") camadasCeu = null;
 
   return true;

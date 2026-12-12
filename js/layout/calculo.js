@@ -7,8 +7,9 @@
    lógica é sempre 360; a LARGURA lógica acompanha a proporção da área
    (js/layout/vista.js): 640 em 16:9, 576 em 16:10 e mais larga em telas mais largas,
    mostrando mais cenário e pista dos lados. A escala é a mesma nos dois eixos, então
-   nada é esticado. Só quando a área é MAIS ESTREITA que 16:10 (tablet 4:3, janela quase
-   quadrada) o canvas fica em 16:10, com sobra só em cima e embaixo.
+   nada é esticado. Quando a área é mais estreita que 16:10 mas ainda mais larga que alta (tablet 4:3, janela
+   quase quadrada) o canvas fica em 16:10, com sobra só em cima e embaixo. Em pé (mais alta que larga, 4.10.0) o
+   canvas ocupa tudo, com vista de 0,43 a 1 da altura (VISTA.proporcaoRetrato).
 
    Modos (o canvas é igual nos dois; muda só o aparelho):
      cheio     celular/tablet com toque: a direção é por toque nas duas metades da tela
@@ -50,6 +51,17 @@ function ajustarMundo(largura, altura, dpr) {
   const h = Math.max(0, altura);
 
   if (w <= 0 || h <= 0) return { w: 0, h: 0 };
+
+  // Em pé (mais alta que larga): o canvas ocupa tudo, até a proporção mais estreita da vista
+  if (h > w) {
+    const p = Math.max(VISTA.proporcaoRetrato, w / h);
+    const hFisico = Math.floor(Math.min(h, w / p) * dpr + 1e-6);
+    const wFisico = Math.floor(w * dpr + 1e-6);
+
+    if (hFisico < 1 || wFisico < 1) return { w: 0, h: 0 };
+
+    return { w: wFisico / dpr, h: hFisico / dpr };
+  }
 
   if (w / h >= LAYOUT.proporcao - 1e-9) {
     const hFisico = Math.floor(h * dpr + 1e-6);

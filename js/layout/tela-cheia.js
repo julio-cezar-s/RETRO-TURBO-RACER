@@ -32,11 +32,8 @@ function entrarEmTelaCheia() {
       ? el.requestFullscreen({ navigationUI: "hide" })
       : el.webkitRequestFullscreen();
 
-    // Já na tela cheia, tenta travar na horizontal (só funciona no Android)
-    Promise.resolve(pedido).then(() => {
-      const orientacao = window.screen && window.screen.orientation;
-      if (orientacao && orientacao.lock) return orientacao.lock("landscape");
-    }).catch(() => {});
+    // Não trava a orientação (4.10.0): o jogo funciona em pé e deitado
+    Promise.resolve(pedido).catch(() => {});
   } catch (erro) {
     // Navegador recusou (sem gesto do usuário, política, etc.): segue sem tela cheia
   }
