@@ -384,6 +384,13 @@ function renderizar() {
   // Curvas e morros visíveis neste quadro
   atualizarPerfil();
 
+  // Em pé o mundo todo sobe VISTA.subida unidades (o carro fica mais alto): o topo ganha uma faixa de céu
+  if (VISTA.subida > 0) {
+    desenharTopoDoCeuEmPe();
+    ctx.save();
+    ctx.translate(0, -VISTA.subida);
+  }
+
   // Cenário base (céu, terreno, acostamento, asfalto)
   drawTrack();
 
@@ -400,6 +407,7 @@ function renderizar() {
   // Atmosfera e HUD por cima de tudo
   drawHorizonAtmosphere();
   drawSunBloom();
+  if (VISTA.subida > 0) ctx.restore();
   drawSpeedLines();
   drawVignette();
   desenharEfeitoDeTelaDePowerUps();

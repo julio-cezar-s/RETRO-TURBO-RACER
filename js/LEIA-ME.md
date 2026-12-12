@@ -56,7 +56,7 @@ uma bolinha de cor por carro, **ESCOLHER** (confirma e salva) e **VOLTAR** (desc
   brilham as lanternas e saem as chamas do turbo. Todos cabem na mesma caixa: hitbox e física não mudam.
 - **Óleo (4.7.0):** `sistemas/derrapagem.js`. A 1ª mancha deixa o carro de lado (`player.guinada`, só visual); a 2ª dentro de `DERRAPAGEM.janelaSeguida` quadros faz o carro rodar uma volta (`player.rodando`), com controle quase nulo e velocidade base reduzida. A hitbox não gira.
 - **Em pé e deitado (4.10.0):** `layout/vista.js` aceita vistas estreitas (de `VISTA.proporcaoRetrato` = 0,43 a 1 da altura);
-  `VISTA.retrato` vale quando a largura lógica é menor que `VISTA.larguraEmPe` (500). Nela `fatorDeRetrato()` afasta a câmera
+  `VISTA.subida` (56) sobe o mundo na tela para o carro ficar mais alto (`renderizar`), e `VISTA.retrato` vale quando a largura lógica é menor que `VISTA.larguraEmPe` (500). Nela `fatorDeRetrato()` afasta a câmera
   (`CAMERA_SCALE`, em `pista/largura.js`), o HUD do canvas encolhe (`ESCALA_DO_HUD_EM_PE`, `ecras/hud.js`) e a pista pára em
   `FAIXAS.maximoEmPe` faixas. O aviso "gire o aparelho" não aparece mais e a tela cheia não trava a orientação. A velocidade
   lateral do jogador usa `CAMERA_SCALE_BASE`, então não muda com o zoom nem com o formato da tela.

@@ -17,12 +17,12 @@ function drawTerrain() {
   const altura = GAME_HEIGHT - horizonte;
 
   // Base: do verde enevoado do horizonte ao verde profundo perto da câmera
-  const solo = ctx.createLinearGradient(0, horizonte, 0, GAME_HEIGHT);
+  const solo = ctx.createLinearGradient(0, horizonte, 0, GAME_HEIGHT + VISTA.subida);
   solo.addColorStop(0, "#8cac62");
   solo.addColorStop(0.3, "#58903f");
   solo.addColorStop(1, "#356b2e");
   ctx.fillStyle = solo;
-  ctx.fillRect(0, horizonte, VISTA.largura, altura);
+  ctx.fillRect(0, horizonte, VISTA.largura, altura + VISTA.subida);
 
   desenharCamposEmPerspectiva();
   desenharCercasVivas();

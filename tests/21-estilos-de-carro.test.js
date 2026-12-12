@@ -340,3 +340,21 @@ test("a velocidade lateral do jogador não depende da câmera nem do formato da 
 
   assert.equal(andarEsq({ largura: 844, altura: 390, dpr: 2, toque: true }), andarEsq({ largura: 390, altura: 844, dpr: 2, toque: true }));
 });
+
+test("em pé — o mundo sobe na tela (carro mais alto) e a pista preenche a largura; deitado não sobe", () => {
+  const pe = carregarJogo({ janela: { largura: 390, altura: 844, dpr: 2, toque: true } });
+  const deitado = carregarJogo({ janela: { largura: 844, altura: 390, dpr: 3, toque: true } });
+
+  assert.equal(pe.avaliar("VISTA.subida"), 56);
+  assert.equal(deitado.avaliar("VISTA.subida"), 0);
+
+  // A pista (3 faixas) cobre a largura da vista na profundidade do jogador
+  const s = pe.avaliar("projScale(PLAYER_Z)");
+  const larguraDaPista = 2 * 1.5 * pe.avaliar("CAMERA_SCALE") * s;
+  assert.ok(Math.abs(larguraDaPista / pe.avaliar("VISTA.largura") - 1.04) < 0.01, `${larguraDaPista}`);
+
+  pe.f.iniciarPartida();
+  for (let q = 0; q < 20; q++) pe.f.simular(1, 1000 + q * 16);
+  pe.f.renderizar();
+  assert.equal(pe.avaliar("falhasDoJogo.length"), 0);
+});

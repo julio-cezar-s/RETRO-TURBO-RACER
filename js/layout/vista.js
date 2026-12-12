@@ -32,6 +32,10 @@ const VISTA = {
   // Abaixo desta largura lógica a vista é "em pé": câmera mais afastada e HUD compacto
   larguraEmPe: 500,
   retrato: false,
+  // Em pé o mundo sobe esta quantidade de unidades lógicas na tela: o carro fica mais alto, longe do polegar e
+  // dos medidores (a estrada continua por baixo; ver renderizar em game/loop.js)
+  subida: 0,
+  subidaEmPe: 56,
 };
 
 // Largura lógica que preenche exatamente uma área de proporção "proporcao" (largura ÷ altura)
@@ -44,12 +48,6 @@ function larguraLogicaDaProporcao(proporcao) {
   const p = Math.max(VISTA.proporcaoMinima, Math.min(VISTA.proporcaoMaxima, proporcao));
 
   return VISTA.altura * p;
-}
-
-// Fator da câmera para vistas estreitas: a pista de 3 faixas (com os meios-fios) precisa de ~576 lógicos;
-// numa vista de 200, tudo (largura e altura dos objetos) encolhe na mesma proporção para a pista caber.
-function fatorDeRetrato() {
-  return Math.min(1, VISTA.largura / 576);
 }
 
 // Fator de ampliação do campo de visão em relação ao jogo original (1 = 640 lógicos ou menos)
@@ -66,6 +64,7 @@ function definirLarguraDaVista(largura) {
 
   VISTA.largura = nova;
   VISTA.retrato = nova < VISTA.larguraEmPe;
+  VISTA.subida = VISTA.retrato ? VISTA.subidaEmPe : 0;
   if (typeof aplicarLarguraDaPista === "function") aplicarLarguraDaPista();   // a câmera depende da largura da vista
   if (typeof camadasCeu !== "undefined") camadasCeu = null;
 

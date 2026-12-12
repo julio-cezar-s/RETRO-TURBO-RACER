@@ -86,7 +86,15 @@ function aplicarLarguraDaPista() {
 
   ROAD.linhas = linhas;
 
-  CAMERA_SCALE = CAMERA_SCALE_BASE * zoomParaLargura(exibida) * fatorDeRetrato();
+  if (VISTA.retrato) {
+    // Em pé: a escala é a que faz a pista (de ponta a ponta) preencher a largura da vista na profundidade
+    // do jogador; assim o carro é o maior possível com 3, 5 ou 7 faixas
+    const ajuste = (VISTA.largura * 1.04) / (2 * metade * projScale(PLAYER_Z));
+
+    CAMERA_SCALE = Math.min(CAMERA_SCALE_BASE, ajuste);
+  } else {
+    CAMERA_SCALE = CAMERA_SCALE_BASE * zoomParaLargura(exibida);
+  }
 
   // Só conta a faixa nova quando a etapa terminou (3, 5 ou 7)
   LANE_COUNT = LANE_COUNT_BASE + 2 * Math.floor((larguraDaPista.faixas - LANE_COUNT_BASE) / 2 + 1e-9);

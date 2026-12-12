@@ -297,3 +297,9 @@ function drawSky() {
 
   ctx.restore();
 }
+
+// Em pé o mundo sobe (VISTA.subida): a faixa que sobra no topo recebe o azul mais alto do céu
+function desenharTopoDoCeuEmPe() {
+  ctx.fillStyle = "#0d56a2";
+  ctx.fillRect(0, 0, VISTA.largura, VISTA.subida + 2);
+}
