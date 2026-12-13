@@ -15,13 +15,13 @@ function desenharMedidorDeSequencia() {
   // Em pé o medidor vira uma pequena etiqueta no canto esquerdo (abaixo do painel de combo), fora da
   // pista: no centro ele tapava a região de onde vêm os carros
   const cx = VISTA.retrato ? 36 : VISTA.largura / 2;
-  const topo = VISTA.retrato ? 46 : 26;
+  const topo = VISTA.retrato ? 44 : 26;
 
   ctx.save();
 
   if (VISTA.retrato) {
     ctx.translate(cx, topo);
-    ctx.scale(0.55, 0.55);
+    ctx.scale(0.5, 0.5);
     ctx.translate(-cx, -topo);
     ctx.globalAlpha = 0.9;
   }

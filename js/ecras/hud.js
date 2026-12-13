@@ -63,16 +63,18 @@ function desenharIndicadorDeNivel() {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  // Etiqueta fixa, discreta
-  // Em pé a etiqueta desce para baixo do painel de combo (que ocupa o canto de cima)
-  const etiquetaX = VISTA.retrato ? 40 : VISTA.largura / 2;
-  const etiquetaY = VISTA.retrato ? 32 : 6;
+  // Etiqueta fixa, discreta. Em pé ela fica na mesma linha do painel de combo, logo à direita dele
+  // (coluna do canto esquerdo: combo + nível, depois a etiqueta de sequência), longe do meio da pista
+  const largura = VISTA.retrato ? 46 : 68;
+  const altura = VISTA.retrato ? 13 : 16;
+  const etiquetaX = VISTA.retrato ? 62 + largura / 2 : VISTA.largura / 2;
+  const etiquetaY = VISTA.retrato ? 8 : 6;
 
-  ctx.fillStyle = "rgba(6,12,24,0.55)";
-  ctx.fillRect(etiquetaX - 34, etiquetaY, 68, 16);
-  ctx.fillStyle = "rgba(160,225,245,0.95)";
-  ctx.font = `700 9px ${HUD_FONTE}`;
-  ctx.fillText(traduzir("hud.nivel", { n: gameState.nivel }), etiquetaX, etiquetaY + 8.5);
+  ctx.fillStyle = "rgba(6,12,24,0.45)";
+  ctx.fillRect(etiquetaX - largura / 2, etiquetaY, largura, altura);
+  ctx.fillStyle = "rgba(160,225,245,0.9)";
+  ctx.font = `700 ${VISTA.retrato ? 8 : 9}px ${HUD_FONTE}`;
+  ctx.fillText(traduzir("hud.nivel", { n: gameState.nivel }), etiquetaX, etiquetaY + altura / 2 + 0.5);
 
   ctx.restore();
 }
