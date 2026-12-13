@@ -212,6 +212,7 @@ function moverJogador(dt) {
     player.steer += (alvo - player.steer) * 0.2 * dt;
   }
 
+  atualizarVisaoLateral(dt);
   atualizarCameraPeloJogador();
   atualizarPosicaoDoJogador();
 }

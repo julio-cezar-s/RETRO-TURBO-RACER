@@ -70,6 +70,21 @@ function drawPlayer() {
     ctx.translate(-cx, -(y + h * 0.58));
   }
 
+  // Curva (4.14.0): o carro gira um pouco e mostra a lateral do lado para onde vira
+  const giro = player.visaoLateral || 0;
+
+  if (Math.abs(giro) > 0.01) {
+    const cosseno = Math.cos(giro);
+    const centro = x + w / 2;
+
+    desenharLateralDoCarro(ctx, x, y, w, h, carro, giro);
+
+    // A traseira fica mais estreita (vista em ângulo), alinhada ao centro
+    ctx.translate(centro, 0);
+    ctx.scale(cosseno, 1);
+    ctx.translate(-centro, 0);
+  }
+
   desenharCarroCompleto(ctx, x, y, w, h, carro, turbo);
 
   ctx.restore();

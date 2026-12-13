@@ -106,6 +106,7 @@ const player = {
   derrapagemDir: 1,
   derrapagemTotal: 0,   // duração total da derrapagem/giro atual (quadros)
   guinada: 0,           // ângulo do carro de lado (radianos), só visual
+  visaoLateral: 0,      // giro ao esterçar/curvar que mostra a lateral (carros/visao-lateral.js), só visual
   rodando: false,       // true no giro da segunda mancha seguida
   oleoRecente: 0,       // quadros restantes em que outra mancha faz o carro rodar
 };

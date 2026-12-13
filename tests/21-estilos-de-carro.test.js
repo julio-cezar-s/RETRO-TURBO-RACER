@@ -616,3 +616,49 @@ test("nível — sem etiqueta fixa: aparece nas placas da estrada (pórtico e ou
   j.avaliar("desenharHudNoCanvas()");
   assert.equal(j.avaliar("typeof desenharIndicadorDeNivel"), "undefined");
 });
+
+// ============================================================
+// Versão 4.14.0 — o carro mostra o lado ao fazer a curva
+// ============================================================
+
+test("curva — o volante e a curva da pista giram o carro para o lado certo, sem mexer na hitbox", () => {
+  const j = carregarJogo();
+
+  j.f.iniciarPartida();
+  const caixa = j.avaliar("JSON.stringify(obterCaixaDoJogador())");
+
+  j.avaliar("powerUps.invulneravel = 1e9; player.derrapagem = 0; player.steer = 1;");
+  for (let i = 0; i < 60; i++) j.avaliar("atualizarVisaoLateral(1)");
+  const direita = j.avaliar("player.visaoLateral");
+
+  assert.ok(direita > 0.15 && direita <= j.avaliar("VISAO_LATERAL.maxima") + 1e-9, `direita ${direita}`);
+
+  j.avaliar("player.steer = -1;");
+  for (let i = 0; i < 60; i++) j.avaliar("atualizarVisaoLateral(1)");
+  assert.ok(j.avaliar("player.visaoLateral") < -0.15, "esquerda");
+
+  j.avaliar("player.steer = 0;");
+  for (let i = 0; i < 200; i++) j.avaliar("atualizarVisaoLateral(1)");
+  assert.equal(j.avaliar("player.visaoLateral"), 0, "volta ao centro na reta");
+
+  assert.equal(j.avaliar("JSON.stringify(obterCaixaDoJogador())"), caixa, "a hitbox não muda");
+});
+
+test("curva — na derrapagem do óleo o giro lateral sai de cena e o carro desenha com e sem lateral nos seis estilos", () => {
+  const j = carregarJogo();
+
+  j.f.iniciarPartida();
+  j.avaliar("player.visaoLateral = 0.4; player.derrapagem = 30; player.derrapagemDir = 1;");
+  for (let i = 0; i < 80; i++) j.avaliar("atualizarVisaoLateral(1)");
+  assert.equal(j.avaliar("player.visaoLateral"), 0);
+  j.avaliar("player.derrapagem = 0");
+
+  const ids = j.avaliar("CARROS_JOGADOR.map((c) => c.id)");
+
+  assert.equal(ids.length, 6);
+  for (const id of ids) {
+    for (const giro of [-0.45, 0, 0.45]) {
+      assert.doesNotThrow(() => j.avaliar(`(() => { const c = CARROS_JOGADOR.find((c) => c.id === "${id}"); const v = carroComAparencia(c); player.visaoLateral = ${giro}; drawPlayer(); })()`), `${id} ${giro}`);
+    }
+  }
+});
