@@ -414,11 +414,15 @@ function renderizar() {
 
   desenharHudNoCanvas();
   desenharHudDePowerUps();
-  if (VISTA.retrato) comEscalaEmTorno(8, 8, 0.7, desenharPainelDeCombo);   // em pé: painel menor, no canto
+  if (VISTA.retrato) comEscalaEmTorno(6, 6, 0.5, desenharPainelDeCombo);   // em pé: painel pequeno, no canto, fora do caminho dos carros
   else desenharPainelDeCombo();
   desenharMedidorDeSequencia();
+  // Os textos nascem junto do carro (coordenadas do mundo): em pé acompanham a subida do mundo
+  ctx.save();
+  ctx.translate(0, -VISTA.subida);
   desenharFeedbackDeQuaseColisao();
   desenharFeedbackDePowerUps();
+  ctx.restore();
 
   if (gameState.flash > 0) {
     ctx.fillStyle = `rgba(255,255,255,${gameState.flash * 0.7})`;

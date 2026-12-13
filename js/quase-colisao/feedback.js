@@ -7,6 +7,11 @@ const popupsDeQuaseColisao = [];
 const DURACAO_DO_POPUP = 60;
 const ESPACO_ENTRE_POPUPS = 34;   // pixels que o texto antigo sobe a cada novo
 
+// Em pé cada unidade vira ~2 pixels: o texto fica menor e sobe menos, para não cobrir os carros que vêm de frente
+function fatorDoPopup() {
+  return VISTA.retrato ? 0.55 : 1;
+}
+
 function limparFeedbackDeQuaseColisao() {
   popupsDeQuaseColisao.length = 0;
 }
@@ -17,7 +22,7 @@ function emitirFeedbackDeQuaseColisao(nivel, pontos, multiplicador, lado) {
   const x = caixa.cx + lado * caixa.w * 0.85;
 
   // Os textos anteriores sobem para dar lugar ao novo (nunca se sobrepõem)
-  popupsDeQuaseColisao.forEach((antigo) => { antigo.y -= ESPACO_ENTRE_POPUPS; });
+  popupsDeQuaseColisao.forEach((antigo) => { antigo.y -= ESPACO_ENTRE_POPUPS * fatorDoPopup(); });
 
   popupsDeQuaseColisao.push({
     // O nome do nível (RENTE/PERTO/QUASE) é a chave; o texto é traduzido ao desenhar
@@ -27,7 +32,8 @@ function emitirFeedbackDeQuaseColisao(nivel, pontos, multiplicador, lado) {
     y: caixa.y + caixa.h * 0.1,
     vida: DURACAO_DO_POPUP,
     cor: nivel.cor,
-    tamanho: nivel.nome === "RENTE" ? 17 : nivel.nome === "PERTO" ? 14 : 12,
+    tamanho: (nivel.nome === "RENTE" ? 17 : nivel.nome === "PERTO" ? 14 : 12) * fatorDoPopup(),
+    sobe: fatorDoPopup(),
   });
 
   // Faíscas no ponto onde os carros quase se tocam
@@ -59,7 +65,7 @@ function atualizarFeedbackDeQuaseColisao(dt) {
   for (let i = popupsDeQuaseColisao.length - 1; i >= 0; i--) {
     const p = popupsDeQuaseColisao[i];
 
-    p.y -= 0.55 * dt;
+    p.y -= 0.55 * (p.sobe || 1) * dt;
     p.vida -= dt;
 
     if (p.vida <= 0) popupsDeQuaseColisao.splice(i, 1);
@@ -76,14 +82,15 @@ function desenharFeedbackDeQuaseColisao() {
 
   popupsDeQuaseColisao.forEach((p) => {
     const tempo = DURACAO_DO_POPUP - p.vida;
-    const alfa = Math.min(1, p.vida / 18);
+    const alfa = Math.min(1, p.vida / 18) * (VISTA.retrato ? 0.85 : 1);
 
     // "Pop": começa maior e assenta nos primeiros quadros
     const escala = 1 + 0.4 * Math.max(0, 1 - tempo / 8);
     const tamanho = p.tamanho * escala;
 
     // Mantém o texto dentro da tela
-    const x = Math.max(55, Math.min(VISTA.largura - 55, p.x));
+    const margem = 55 * fatorDoPopup();
+    const x = Math.max(margem, Math.min(VISTA.largura - margem, p.x));
 
     ctx.globalAlpha = alfa;
 

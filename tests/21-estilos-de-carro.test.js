@@ -568,3 +568,17 @@ test("avisos — em pé as pílulas cabem na vista estreita e descem para baixo 
   assert.equal(j.avaliar("pilhaDeAvisos"), 2);
   assert.ok(j.avaliar("PILULA.topoEmPe") >= 54, "abaixo da etiqueta de nível");
 });
+
+test("avisos — em pé o painel de combo e os textos de quase-colisão ficam menores e acompanham o mundo", () => {
+  const fs = require("node:fs");
+  const loop = fs.readFileSync("js/game/loop.js", "utf8");
+
+  assert.match(loop, /comEscalaEmTorno\(6, 6, 0\.5, desenharPainelDeCombo\)/);
+  assert.match(loop, /ctx\.translate\(0, -VISTA\.subida\);\s*desenharFeedbackDeQuaseColisao\(\);\s*desenharFeedbackDePowerUps\(\);/);
+
+  const em = carregarJogo({ janela: { largura: 390, altura: 844, dpr: 2, toque: true } });
+  const de = carregarJogo({ janela: { largura: 1280, altura: 720, dpr: 1, toque: false } });
+
+  assert.equal(em.avaliar("fatorDoPopup()"), 0.55);
+  assert.equal(de.avaliar("fatorDoPopup()"), 1);
+});

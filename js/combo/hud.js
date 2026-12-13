@@ -31,7 +31,7 @@ function desenharPainelDeCombo() {
   ctx.save();
 
   // Fica discreto enquanto não há sequência
-  ctx.globalAlpha = combo.sequencia > 0 ? 1 : 0.6;
+  ctx.globalAlpha = combo.sequencia > 0 ? (VISTA.retrato ? 0.85 : 1) : (VISTA.retrato ? 0.4 : 0.6);
 
   ctx.translate(x + largura / 2 + tremor, y + altura / 2);
   ctx.scale(escala, escala);

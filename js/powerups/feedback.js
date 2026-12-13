@@ -149,7 +149,7 @@ function desenharFeedbackDePowerUps() {
   ctx.lineJoin = "round";
 
   // Texto com pelo menos ~9 px reais de altura, mesmo com o canvas reduzido
-  const tamanhoBase = Math.min(22, Math.max(15, 9 / escalaDeExibicaoDoCanvas()));
+  const tamanhoBase = Math.min(22, Math.max(15, 9 / escalaDeExibicaoDoCanvas())) * (VISTA.retrato ? 0.6 : 1);
 
   popupsDePowerUp.forEach((p) => {
     const tempo = DURACAO_DO_POPUP_DE_POWERUP - p.vida;

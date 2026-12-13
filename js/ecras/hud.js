@@ -65,8 +65,8 @@ function desenharIndicadorDeNivel() {
 
   // Etiqueta fixa, discreta
   // Em pé a etiqueta desce para baixo do painel de combo (que ocupa o canto de cima)
-  const etiquetaX = VISTA.retrato ? 42 : VISTA.largura / 2;
-  const etiquetaY = VISTA.retrato ? 38 : 6;
+  const etiquetaX = VISTA.retrato ? 40 : VISTA.largura / 2;
+  const etiquetaY = VISTA.retrato ? 36 : 6;
 
   ctx.fillStyle = "rgba(6,12,24,0.55)";
   ctx.fillRect(etiquetaX - 34, etiquetaY, 68, 16);
@@ -282,7 +282,7 @@ function desenharIndicadorTurbo(cx, cy, r) {
 // ----- Avisos compactos -----
 // Uma pílula pequena (uma linha, ~18 unidades de altura, fundo translúcido) no alto da vista: a área
 // do céu/horizonte, longe do carro e dos obstáculos que importam. Vários avisos se empilham para baixo.
-const PILULA = { altura: 18, passo: 21, topo: 24, topoEmPe: 60, alfaMaximo: 0.88, fonte: 10, fonteEmPe: 7.5 };
+const PILULA = { altura: 18, passo: 21, topo: 24, topoEmPe: 56, alfaMaximo: 0.88, fonte: 10, fonteEmPe: 7.5 };
 
 let pilhaDeAvisos = 0;
 
