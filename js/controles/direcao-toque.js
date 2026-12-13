@@ -17,7 +17,7 @@
 */
 
 const direcaoToque = {
-  ativos: new Map(),      // id do dedo → "esquerda" | "direita"
+  ativos: new Map(),      // id do dedo → "esquerda" | "direita" | null (dedo fora da zona de controle)
   esquerda: false,        // o que o toque está mandando agora (para não apagar o que é do teclado)
   direita: false,
 };
@@ -34,9 +34,13 @@ function areaHorizontalDoJogo() {
   return { inicio: 0, largura: window.innerWidth || 0 };
 }
 
-// Metade esquerda vira para a esquerda; do meio em diante, para a direita
+// Metade esquerda vira para a esquerda; do meio em diante, para a direita.
+// O modo de controle escolhido em Opções (modo-de-controle.js) pode restringir isso a um lado
+// da tela ou desligar o toque invisível (botões): nesses casos devolve null fora da zona.
 function zonaDoToque(x) {
   const area = areaHorizontalDoJogo();
+
+  if (typeof zonaDoToqueNoModo === "function") return zonaDoToqueNoModo(x, area);
 
   return x < area.inicio + area.largura / 2 ? "esquerda" : "direita";
 }
@@ -76,7 +80,11 @@ function aplicarDirecaoPorToque() {
 function iniciarToqueDeDirecao(id, x, alvo) {
   if (!direcaoPorToqueDisponivel() || alvoTemToqueProprio(alvo)) return false;
 
-  direcaoToque.ativos.set(id, zonaDoToque(x));
+  const zona = zonaDoToque(x);
+
+  if (!zona) return false;    // fora da zona de controle: toque comum, não dirige
+
+  direcaoToque.ativos.set(id, zona);
   aplicarDirecaoPorToque();
 
   return true;
@@ -92,7 +100,16 @@ function moverToqueDeDirecao(id, x) {
     return false;
   }
 
-  direcaoToque.ativos.set(id, zonaDoToque(x));
+  const zona = zonaDoToque(x);
+
+  if (zona) {
+    direcaoToque.ativos.set(id, zona);
+  } else if (typeof modoDeControleAtual === "function" && modoDeControleAtual() === "lado") {
+    direcaoToque.ativos.set(id, null);   // saiu da zona de controle: a direção para (e volta se ele voltar)
+  } else {
+    return false;                     // botões: o dedo segue mandando o que o botão mandou
+  }
+
   aplicarDirecaoPorToque();
 
   return true;

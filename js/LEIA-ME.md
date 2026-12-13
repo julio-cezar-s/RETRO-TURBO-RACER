@@ -27,7 +27,7 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 | `upgrades/` | Oficina (4.5.0): `parametros.js`, `estado.js` (moedas e upgrades por carro) e `aparencia.js` (pintura, rodas e neon) |
 | `audio/` | `gerenciador.js` (efeitos em arquivo), `sintetizador.js` (sons gerados no navegador) e `motor.js` (som do motor, 4.4.0) |
 | `entities.js`, `input.js` | Lista de obstáculos/partículas; teclado e área de toque do turbo (3.7.0) |
-| `controles/` | `direcao-toque.js`: direção por toque nas metades da tela (veja "Direção por toque") |
+| `controles/` | `direcao-toque.js`: direção por toque nas metades da tela (veja "Direção por toque"); `modo-de-controle.js`: modo escolhido em Opções (tela toda / um lado / botões ◀ ▶), onde o toque vale e os botões visíveis |
 | `../css/estilos/layout.css` | Visual da barra, da área de toque do turbo (sobre o indicador do canvas) e do aviso "gire o aparelho" (as medidas vêm de `layout/`) |
 | `../tests/` | Testes automáticos (veja "Testes" abaixo) |
 

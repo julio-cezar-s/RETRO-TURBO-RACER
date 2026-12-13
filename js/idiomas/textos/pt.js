@@ -154,6 +154,8 @@ registrarIdioma({
       telaCheia: "Tela cheia",
       sairDaTelaCheia: "Sair da tela cheia",
       turbo: "Ativar turbo",
+      virarEsquerda: "Virar à esquerda",
+      virarDireita: "Virar à direita",
       idioma: "Idioma",
       unidadeVelocidade: "Unidade de velocidade",
       unidadeDistancia: "Unidade de distância",
@@ -172,6 +174,11 @@ registrarIdioma({
       particulasDesligadas: "PARTÍCULAS: DESLIGADAS",
       telaCheiaLigada: "TELA CHEIA: LIGADA",
       telaCheiaDesligada: "TELA CHEIA: DESLIGADA",
+      controleTela: "CONTROLE: TELA TODA",
+      controleLado: "CONTROLE: UM LADO",
+      controleBotoes: "CONTROLE: BOTÕES",
+      ladoEsquerdo: "LADO: ESQUERDO",
+      ladoDireito: "LADO: DIREITO",
     },
 
     fimDeJogo: {

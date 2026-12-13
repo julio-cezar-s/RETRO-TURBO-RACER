@@ -152,6 +152,8 @@ registrarIdioma({
       telaCheia: "Fullscreen",
       sairDaTelaCheia: "Exit fullscreen",
       turbo: "Activate turbo",
+      virarEsquerda: "Steer left",
+      virarDireita: "Steer right",
       idioma: "Language",
       unidadeVelocidade: "Speed unit",
       unidadeDistancia: "Distance unit",
@@ -170,6 +172,11 @@ registrarIdioma({
       particulasDesligadas: "PARTICLES: OFF",
       telaCheiaLigada: "FULLSCREEN: ON",
       telaCheiaDesligada: "FULLSCREEN: OFF",
+      controleTela: "CONTROLS: WHOLE SCREEN",
+      controleLado: "CONTROLS: ONE SIDE",
+      controleBotoes: "CONTROLS: BUTTONS",
+      ladoEsquerdo: "SIDE: LEFT",
+      ladoDireito: "SIDE: RIGHT",
     },
 
     fimDeJogo: {

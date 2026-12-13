@@ -179,6 +179,74 @@
   bottom: max(0px, calc(52px * var(--px, 1) - var(--turbo-toque) / 2));
 }
 
+/* ---------- Botões de direção (modo "botões", escolhido em Opções) ----------
+   Ficam num canto planejado: no lado escolhido, ACIMA dos medidores de baixo (o velocímetro à esquerda
+   e o indicador de turbo à direita ocupam até ~96 unidades lógicas da base), então não cobrem nenhum
+   dos dois. O tamanho acompanha o canvas, com mínimo de 64 px e nunca mais de um quarto da largura. */
+#game-container[data-layout] {
+  --botao-direcao: clamp(64px, calc(56px * var(--px, 1)), 25vw);
+}
+
+#game-container[data-layout] .botoes-direcao {
+  display: none;
+  position: absolute;
+  bottom: calc(100px * var(--px, 1));
+  gap: calc(var(--botao-direcao) * 0.14);
+  pointer-events: none;
+}
+
+#game-container[data-layout][data-controle="botoes"] .botoes-direcao {
+  display: flex;
+}
+
+#game-container[data-layout][data-lado="direito"] .botoes-direcao {
+  right: max(10px, calc(10px * var(--px, 1)));
+}
+
+#game-container[data-layout][data-lado="esquerdo"] .botoes-direcao {
+  left: max(10px, calc(10px * var(--px, 1)));
+}
+
+#game-container[data-layout] .botao-direcao {
+  width: var(--botao-direcao);
+  height: var(--botao-direcao);
+  padding: 0;
+
+  border: 2px solid rgba(0, 229, 255, 0.55);
+  border-radius: 22%;
+  background: rgba(8, 20, 38, 0.45);
+  color: rgba(220, 250, 255, 0.9);
+  font-size: calc(var(--botao-direcao) * 0.4);
+  line-height: 1;
+
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+#game-container[data-layout] .botao-direcao:active {
+  background: rgba(0, 229, 255, 0.35);
+}
+
+#game-container[data-layout] .botao-direcao:focus-visible {
+  outline: 3px solid #ffd23f;
+  outline-offset: 2px;
+}
+
+/* Em pé: o carro fica mais abaixo e os medidores são menores; os botões descem e encolhem um pouco,
+   ficando entre o carro e os medidores. */
+@media (max-aspect-ratio: 1/1) {
+  #game-container[data-layout] {
+    --botao-direcao: clamp(64px, calc(56px * var(--px, 1)), 84px);
+  }
+
+  #game-container[data-layout] .botoes-direcao {
+    bottom: calc(76px * var(--px, 1));
+  }
+}
+
 /* ---------- Aviso: gire o aparelho ---------- */
 
 #girar-aparelho {
