@@ -81,7 +81,7 @@ test("vista — definirLarguraDaVista só avisa quando muda, respeita os limites
   j.f.definirLarguraDaVista(99999);
   assert.equal(j.v.VISTA.largura, 1440, "limitada à proporção máxima");
   j.f.definirLarguraDaVista(10);
-  assert.equal(j.v.VISTA.largura, 360 * 0.43, "limitada à proporção mínima (vista em pé, 4.12.3)");
+  assert.equal(j.v.VISTA.largura, 360 * 0.43, "limitada à proporção mínima (vista em pé, 4.13.0)");
   assert.equal(j.v.VISTA.retrato, true);
   j.f.definirLarguraDaVista(640);
   assert.equal(j.v.VISTA.retrato, false);
@@ -390,12 +390,10 @@ test("HUD no canvas: velocímetro à esquerda, indicador de turbo na borda direi
     }
   }
 
-  // O texto de nível acompanha o centro
+  // O nível não tem mais etiqueta fixa na tela (4.13.0): aparece nas placas da estrada
   const j = carregarJogo({ janela: { largura: 2560, altura: 400, dpr: 1, toque: false } });
   j.novaPartida();
-  const textos = espiar(j, ["fillText"]);
-  j.f.desenharIndicadorDeNivel();
-  assert.ok(textos.fillText.every(([, x]) => Math.abs(x - j.v.VISTA.largura / 2) < 1e-9), "nível centralizado na vista");
+  assert.equal(j.avaliar("typeof desenharIndicadorDeNivel"), "undefined");
 });
 
 test("medidores de power-up, combo, nível e sequência não se sobrepõem em nenhuma largura de vista", () => {
@@ -409,7 +407,6 @@ test("medidores de power-up, combo, nível e sequência não se sobrepõem em ne
     const meio = W / 2;
     const outros = [
       { nome: "combo", x0: 0, y0: 0, x1: 126, y1: 62 },
-      { nome: "nível", x0: meio - 34, y0: 6, x1: meio + 34, y1: 22 },
       { nome: "sequência", x0: meio - 62, y0: 26, x1: meio + 62, y1: 52 },
     ];
     const medidores = [0, 1, 2].map((i) => {
@@ -736,7 +733,7 @@ test("o jogador não depende da vista: mesma faixa, mesmos limites laterais e me
   assert.deepEqual(dados(1366), dados(5120));
 });
 
-test("valores do jogo intactos na 4.12.3: hitbox, velocidade, power-ups, geometria da pista e câmera", () => {
+test("valores do jogo intactos na 4.13.0: hitbox, velocidade, power-ups, geometria da pista e câmera", () => {
   const j = carregarJogo();
   assert.equal(j.v.HITBOX_WIDTH_FACTOR, 0.84);
   assert.equal(j.avaliar("KMH_PER_SPEED"), 24);
@@ -749,7 +746,7 @@ test("valores do jogo intactos na 4.12.3: hitbox, velocidade, power-ups, geometr
   assert.equal(j.avaliar("Z_FAR"), 38);
   assert.equal(j.v.PLAYER_WORLD_WIDTH, 0.54);
   assert.equal(j.avaliar("ENEMY_WORLD_WIDTH"), 0.5);
-  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.12.3");
+  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.13.0");
 });
 
 test("física e colisão não leem a largura da vista: nenhum arquivo de lógica usa VISTA nem GAME_WIDTH", () => {
@@ -805,13 +802,13 @@ test("index.html — vista.js vem logo após config.js e antes da perspectiva; c
   assert.equal(new Set(s).size, s.length, "nenhum script carregado duas vezes");
 });
 
-test("versão 4.12.3 em todos os lugares: versao.js, package.json, ?v= do index.html e LEIA-ME", () => {
+test("versão 4.13.0 em todos os lugares: versao.js, package.json, ?v= do index.html e LEIA-ME", () => {
   const html = lerArquivo("index.html");
   const versoes = new Set([...html.matchAll(/\?v=([\w.]+)"/g)].map((m) => m[1]));
 
-  assert.deepEqual([...versoes], ["4.12.3"]);
-  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.12.3");
-  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.12.3");
+  assert.deepEqual([...versoes], ["4.13.0"]);
+  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.13.0");
+  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.13.0");
   assert.match(lerArquivo("js/LEIA-ME.md"), /3\.6\.0/);
   assert.match(lerArquivo("js/LEIA-ME.md"), /vista\.js/);
 });

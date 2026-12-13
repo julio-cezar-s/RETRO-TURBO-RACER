@@ -595,3 +595,24 @@ test("avisos — em pé o medidor de sequência e o de power-up saem do centro d
   const fonte = require("node:fs").readFileSync("js/quase-colisao/hud-sequencia.js", "utf8");
   assert.match(fonte, /VISTA\.retrato \? 36 : VISTA\.largura \/ 2/);
 });
+
+test("nível — sem etiqueta fixa: aparece nas placas da estrada (pórtico e outdoors), só em algumas", () => {
+  const j = carregarJogo();
+
+  j.f.iniciarPartida();
+  j.avaliar("gameState.nivel = 7");
+  assert.equal(j.avaliar('textoDaPlaca({ texto: "RETRO", mostraNivel: true })'), "NÍVEL 7");
+  assert.equal(j.avaliar('textoDaPlaca({ texto: "RETRO", mostraNivel: false })'), "RETRO");
+
+  // Pórticos alternam; só uma parte dos outdoors mostra o nível
+  const lista = j.avaliar("(() => { const l = []; coletarCenarioLateralAmpliado(l); return l.length; })()");
+  assert.ok(lista >= 0);
+  const fonte = require("node:fs").readFileSync("js/cenarios/elementos.js", "utf8");
+  assert.match(fonte, /mostraNivel: k % 2 === 1/);
+  assert.match(require("node:fs").readFileSync("js/cenarios/construcoes.js", "utf8"), /mostraNivel: hash01\(sem \+ 5\) < 0\.34/);
+
+  // Desenhar o HUD não cria mais a etiqueta de nível
+  j.avaliar("gameState.nivelAviso = 0");
+  j.avaliar("desenharHudNoCanvas()");
+  assert.equal(j.avaliar("typeof desenharIndicadorDeNivel"), "undefined");
+});

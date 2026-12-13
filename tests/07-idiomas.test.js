@@ -124,12 +124,12 @@ test("a preferência é gravada no localStorage e vale ao fechar e abrir o jogo"
   assert.equal(segunda.f.obterIdioma(), "en");
   assert.equal(segunda.elementos.playBtn.textContent, "PLAY");
   assert.equal(segunda.avaliar("document.documentElement.getAttribute('lang')"), "en");
-  assert.equal(segunda.elementos.versaoDoJogo.textContent, "version 4.12.3");
+  assert.equal(segunda.elementos.versaoDoJogo.textContent, "version 4.13.0");
 
   trocar(segunda, "pt");
   const terceira = carregarJogo({ armazenamento: { ...segunda.armazenamento } });
   assert.equal(terceira.f.obterIdioma(), "pt");
-  assert.equal(terceira.elementos.versaoDoJogo.textContent, "versão 4.12.3");
+  assert.equal(terceira.elementos.versaoDoJogo.textContent, "versão 4.13.0");
 });
 
 test("preferência inválida ou armazenamento bloqueado voltam ao português sem erro", () => {
@@ -623,6 +623,7 @@ function textosDoQuadro(j) {
 test("HUD no canvas: NÍVEL / KM/H / TURBO em português; LEVEL / MPH / TURBO em inglês com mph escolhido", () => {
   const j = novoJogo();
   j.v.gameState.nivel = 3;
+  j.v.gameState.nivelAviso = 60;    // o nível aparece no aviso de subida (e nas placas da estrada)
   const pt = textosDoQuadro(j);
   assert.ok(pt.includes("NÍVEL 3") && pt.includes("KM/H") && pt.includes("TURBO") && pt.includes("COMBO"));
 

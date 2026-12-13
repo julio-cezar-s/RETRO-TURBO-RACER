@@ -45,6 +45,7 @@ function coletarConstrucoes(lista) {
       z,
       x: lado * (3.1 + ROAD.extra),
       texto: outdoors[Math.floor(hash01(sem + 1) * outdoors.length)],
+      mostraNivel: hash01(sem + 5) < 0.34,    // ~1 outdoor em 3 mostra o nível atual
       sem,
     });
   });
@@ -287,6 +288,12 @@ function desenharSilo(o, s) {
 // OUTDOOR
 // =====================================================
 
+// Texto da placa: a palavra de sempre ou, em algumas placas (mostraNivel), o nível atual da partida.
+// Substitui a etiqueta fixa de nível que ficava na tela: o jogador vê o nível ao passar pelas placas.
+function textoDaPlaca(placa) {
+  return placa.mostraNivel && gameState.nivel ? traduzir("hud.nivel", { n: gameState.nivel }) : placa.texto;
+}
+
 function desenharOutdoor(o, s) {
   const u = projLen(1, s);
   if (u < 4) return;
@@ -330,9 +337,12 @@ function desenharOutdoor(o, s) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
+    const texto = textoDaPlaca(o);
+    const larguraMaxima = (sx1 - sx0) * 0.9;
+
     ctx.fillStyle = "#ff2e63";
-    ctx.fillText(o.texto, (sx0 + sx1) / 2 + 1, (sy0 + sy1) / 2 + 1);
+    ctx.fillText(texto, (sx0 + sx1) / 2 + 1, (sy0 + sy1) / 2 + 1, larguraMaxima);
     ctx.fillStyle = "#37f2ff";
-    ctx.fillText(o.texto, (sx0 + sx1) / 2, (sy0 + sy1) / 2);
+    ctx.fillText(texto, (sx0 + sx1) / 2, (sy0 + sy1) / 2, larguraMaxima);
   }
 }

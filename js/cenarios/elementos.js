@@ -43,7 +43,8 @@ function coletarElementos(lista) {
   percorrerPosicoes(75, (k, z) => {
     const palavras = traduzirLista("cenario.portico");
 
-    lista.push({ tipo: "portico", z, x: 0, texto: palavras[k % palavras.length] });
+    // Um pórtico sim, outro não mostra o nível atual no lugar da palavra (o texto é feito ao desenhar)
+    lista.push({ tipo: "portico", z, x: 0, texto: palavras[k % palavras.length], mostraNivel: k % 2 === 1 });
   });
 }
 
@@ -200,7 +201,7 @@ function desenharPortico(p, s) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#ffffff";
-    ctx.fillText(p.texto, (sx0 + sx1) / 2, (sy0 + sy1) / 2 + 1);
+    ctx.fillText(textoDaPlaca(p), (sx0 + sx1) / 2, (sy0 + sy1) / 2 + 1, (sx1 - sx0) * 0.9);
   }
 
   // Luzes sob a viga

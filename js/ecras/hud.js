@@ -29,8 +29,6 @@ function desenharHudNoCanvas() {
     desenharVelocimetro(60, GAME_HEIGHT - 56, 46);
     desenharIndicadorTurbo(VISTA.largura - 52, GAME_HEIGHT - 52, 33);
   }
-  desenharIndicadorDeNivel();
-
   // Avisos de evento: pílulas pequenas e translúcidas empilhadas no alto, perto do horizonte (veja
   // desenharPilulaDeAviso). Só aparecem enquanto o evento está ativo e somem rápido.
   iniciarPilhaDeAvisos();
@@ -55,28 +53,6 @@ function desenharAvisoDePista() {
   const t = gameState.avisoPista / AVISO_DA_PISTA;
 
   desenharPilulaDeAviso({ cor: "#ffd23f", texto: traduzir("hud.pistaLarga", { n: gameState.avisoFaixas }), progresso: t });
-}
-
-// Etiqueta fixa com o nível atual (o aviso de subida de nível é uma pílula: desenharAvisoDeNivel)
-function desenharIndicadorDeNivel() {
-  ctx.save();
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-
-  // Etiqueta fixa, discreta. Em pé ela fica na mesma linha do painel de combo, logo à direita dele
-  // (coluna do canto esquerdo: combo + nível, depois a etiqueta de sequência), longe do meio da pista
-  const largura = VISTA.retrato ? 46 : 68;
-  const altura = VISTA.retrato ? 13 : 16;
-  const etiquetaX = VISTA.retrato ? 62 + largura / 2 : VISTA.largura / 2;
-  const etiquetaY = VISTA.retrato ? 8 : 6;
-
-  ctx.fillStyle = "rgba(6,12,24,0.45)";
-  ctx.fillRect(etiquetaX - largura / 2, etiquetaY, largura, altura);
-  ctx.fillStyle = "rgba(160,225,245,0.9)";
-  ctx.font = `700 ${VISTA.retrato ? 8 : 9}px ${HUD_FONTE}`;
-  ctx.fillText(traduzir("hud.nivel", { n: gameState.nivel }), etiquetaX, etiquetaY + altura / 2 + 0.5);
-
-  ctx.restore();
 }
 
 function corDoMedidor(t) {

@@ -299,12 +299,12 @@ test("sem AdMob: nenhuma dependência, configuração ou código de anúncio rea
 // 6. Versão e documentação
 // ============================================================
 
-test("versão 4.12.3 em todos os lugares e LEIA-ME documenta os comandos do Android", () => {
+test("versão 4.13.0 em todos os lugares e LEIA-ME documenta os comandos do Android", () => {
   const html = ler("index.html");
   const versoes = new Set([...html.matchAll(/\?v=([\w.]+)"/g)].map((m) => m[1]));
-  assert.deepEqual([...versoes], ["4.12.3"]);
-  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.12.3");
-  assert.equal(JSON.parse(ler("package.json")).version, "4.12.3");
+  assert.deepEqual([...versoes], ["4.13.0"]);
+  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.13.0");
+  assert.equal(JSON.parse(ler("package.json")).version, "4.13.0");
 
   const leia = ler("js/LEIA-ME.md");
   assert.match(leia, /4\.0\.0/);
