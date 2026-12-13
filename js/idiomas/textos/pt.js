@@ -23,6 +23,20 @@ registrarIdioma({
       falha: "Falha ao carregar — veja o aviso no topo",
     },
 
+    hub: {
+      titulo: "ESCOLHA SEU JOGO",
+      corrida: "CORRIDA",
+      corridaDescricao: "Desvie, acelere e bata recordes.",
+      jogarCorrida: "JOGAR CORRIDA",
+      tiro: "TIRO",
+      tiroDescricao: "Um novo jogo de tiro está a caminho.",
+      emBreve: "EM BREVE",
+      tiroAviso: "O jogo de tiro ainda está em desenvolvimento.",
+      voltar: "JOGOS",
+      marca: "RETRO ARCADE",
+      voltarRotulo: "Voltar à escolha de jogos",
+    },
+
     menu: {
       subtitulo: "Prepare-se para acelerar!",
       jogar: "JOGAR",

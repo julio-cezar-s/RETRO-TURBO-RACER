@@ -22,6 +22,20 @@ registrarIdioma({
       falha: "Error al cargar — mira el aviso de arriba",
     },
 
+    hub: {
+      titulo: "ELIGE TU JUEGO",
+      corrida: "CARRERA",
+      corridaDescricao: "Esquiva, acelera y bate récords.",
+      jogarCorrida: "JUGAR CARRERA",
+      tiro: "DISPAROS",
+      tiroDescricao: "Un nuevo juego de disparos está en camino.",
+      emBreve: "PRÓXIMAMENTE",
+      tiroAviso: "El juego de disparos aún está en desarrollo.",
+      voltar: "JUEGOS",
+      marca: "RETRO ARCADE",
+      voltarRotulo: "Volver a la selección de juegos",
+    },
+
     menu: {
       subtitulo: "¡Prepárate para acelerar!",
       jogar: "JUGAR",

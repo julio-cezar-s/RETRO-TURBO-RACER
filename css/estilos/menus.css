@@ -596,3 +596,163 @@
   }
 }
 
+
+/* Escolha do jogo (4.15.0): primeira tela, com os cartões da corrida e do tiro.
+   Fica acima do menu da corrida (z-index 55 > 50). */
+
+#hubScreen {
+  z-index: 55;
+  background: radial-gradient(circle at center, #121c30, #03050f 90%);   /* opaca: esconde o menu por baixo */
+}
+
+.hub-conteudo {
+  width: min(94%, 640px);
+  text-align: center;
+}
+
+.hub-marca {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  letter-spacing: 0.35em;
+  color: #ffd23f;
+}
+
+.hub-conteudo h1 {
+  margin: 0 0 18px;
+}
+
+.hub-cartoes {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+}
+
+.hub-cartao {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 190px;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  border: 3px solid #00e5ff;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(0, 60, 90, 0.7), rgba(8, 14, 34, 0.9));
+  color: #ffffff;
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hub-cartao:hover,
+.hub-cartao:focus-visible {
+  border-color: #ffd23f;
+  outline: none;
+  box-shadow: 0 0 18px rgba(255, 210, 63, 0.45);
+}
+
+.hub-icone {
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.hub-nome {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.hub-tipo {
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  color: #37f2ff;
+}
+
+.hub-descricao {
+  font-size: 0.8rem;
+  line-height: 1.25;
+  color: rgba(230, 240, 255, 0.85);
+}
+
+.hub-acao {
+  margin-top: 4px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #ffd23f;
+  color: #101423;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+/* O tiro ainda não existe: cartão apagado, mas legível e com foco */
+.hub-tiro {
+  border-color: rgba(160, 170, 195, 0.55);
+  background: linear-gradient(180deg, rgba(40, 46, 66, 0.7), rgba(8, 14, 34, 0.9));
+  cursor: default;
+}
+
+.hub-tiro .hub-icone {
+  filter: grayscale(0.7);
+  opacity: 0.8;
+}
+
+.hub-tiro .hub-tipo {
+  color: #ffd23f;
+}
+
+.hub-aviso {
+  margin: 14px 0 0;
+  font-size: 0.85rem;
+  color: #ffd23f;
+}
+
+.hub-voltar {
+  margin: 10px auto 0;
+  padding: 6px 12px;
+  display: block;
+  border: 2px solid rgba(0, 229, 255, 0.5);
+  border-radius: 8px;
+  background: rgba(8, 20, 38, 0.6);
+  color: rgba(220, 250, 255, 0.9);
+  font-family: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.hub-voltar.hidden {
+  display: none;
+}
+
+/* Em pé: cartões empilhados e mais baixos */
+@media (max-aspect-ratio: 1/1), (max-width: 480px) {
+  .hub-cartoes {
+    flex-direction: column;
+  }
+
+  .hub-cartao {
+    flex: 0 0 auto;
+    min-height: 0;
+    flex-direction: column;
+    padding: 12px;
+  }
+
+  .hub-icone {
+    font-size: 2rem;
+  }
+}
+
+/* Telas baixas (celular deitado): cartões compactos */
+@media (max-height: 420px) and (min-aspect-ratio: 1/1) {
+  .hub-cartao {
+    min-height: 0;
+  }
+
+  .hub-conteudo h1 {
+    margin-bottom: 8px;
+    font-size: 1.2rem;
+  }
+}

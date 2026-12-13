@@ -22,6 +22,20 @@ registrarIdioma({
       falha: "Failed to load — see the notice at the top",
     },
 
+    hub: {
+      titulo: "CHOOSE YOUR GAME",
+      corrida: "RACING",
+      corridaDescricao: "Dodge, speed up and beat records.",
+      jogarCorrida: "PLAY RACING",
+      tiro: "SHOOTER",
+      tiroDescricao: "A new shooter game is on its way.",
+      emBreve: "COMING SOON",
+      tiroAviso: "The shooter game is still in development.",
+      voltar: "GAMES",
+      marca: "RETRO ARCADE",
+      voltarRotulo: "Back to game selection",
+    },
+
     menu: {
       subtitulo: "Get ready to speed!",
       jogar: "PLAY",

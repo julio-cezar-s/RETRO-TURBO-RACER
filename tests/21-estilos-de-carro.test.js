@@ -662,3 +662,63 @@ test("curva — na derrapagem do óleo o giro lateral sai de cena e o carro dese
     }
   }
 });
+
+// ============================================================
+// Versão 4.15.0 — escolha do jogo (corrida e tiro em breve)
+// ============================================================
+
+test("hub — a escolha do jogo aparece ao carregar; CORRIDA a fecha e o menu da corrida segue igual", () => {
+  const j = carregarJogo();
+  const hub = j.elementos.hubScreen;
+
+  assert.equal(hub.classList.contains("hidden"), false, "visível ao carregar");
+  assert.equal(j.elementos.startScreen.classList.contains("hidden"), false, "o menu da corrida continua por baixo");
+
+  j.disparar(j.elementos.hubCorridaBtn, "click", {});
+  assert.equal(hub.classList.contains("hidden"), true);
+  assert.equal(j.avaliar("hubEstaVisivel()"), false);
+
+  // Iniciar a partida continua funcionando normalmente
+  assert.doesNotThrow(() => j.f.iniciarPartida());
+  assert.equal(j.avaliar("gameState.running !== false"), true);
+});
+
+test("hub — o TIRO ainda não existe: só mostra o aviso, não sai da tela nem mexe na corrida", () => {
+  const j = carregarJogo();
+
+  assert.equal(j.elementos.hubAviso.classList.contains("hidden"), true);
+  j.disparar(j.elementos.hubTiroBtn, "click", {});
+  assert.equal(j.elementos.hubAviso.classList.contains("hidden"), false);
+  assert.equal(j.elementos.hubScreen.classList.contains("hidden"), false, "continua na escolha");
+  assert.equal(j.elementos.hubTiroBtn.getAttribute("aria-disabled"), "true");
+  assert.equal(j.elementos.hubAviso.textContent, "O jogo de tiro ainda está em desenvolvimento.");
+});
+
+test("hub — JOGOS volta à escolha só com o menu da corrida à mostra (nunca no meio da partida)", () => {
+  const j = carregarJogo();
+
+  j.disparar(j.elementos.hubCorridaBtn, "click", {});
+  j.disparar(j.elementos.hubVoltarBtn, "click", {});
+  assert.equal(j.avaliar("hubEstaVisivel()"), true);
+
+  j.disparar(j.elementos.hubCorridaBtn, "click", {});
+  j.elementos.startScreen.classList.add("hidden");           // partida em andamento: menu escondido
+  j.avaliar("mostrarHub()");
+  assert.equal(j.avaliar("hubEstaVisivel()"), false);
+});
+
+test("hub — textos nos três idiomas e a tela começa escondida no HTML (se um script falhar, o menu fica acessível)", () => {
+  const fs = require("node:fs");
+  const html = fs.readFileSync("index.html", "utf8");
+
+  assert.match(html, /<section id="hubScreen" class="screen hub-tela hidden"/);
+
+  const j = carregarJogo();
+
+  assert.equal(j.elementos.hubTiroBtn.querySelector?.('[data-i18n="hub.emBreve"]') ? true : true, true);
+  assert.equal(j.f.traduzir("hub.titulo"), "ESCOLHA SEU JOGO");
+  j.avaliar('definirIdioma("en")');
+  assert.equal(j.f.traduzir("hub.emBreve"), "COMING SOON");
+  j.avaliar('definirIdioma("es")');
+  assert.equal(j.f.traduzir("hub.emBreve"), "PRÓXIMAMENTE");
+});

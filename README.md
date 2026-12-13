@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.14.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.15.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -55,6 +55,10 @@ O **nível** não fica mais fixo na tela (desde a 4.13.0): aparece nos pórticos
 ### Carro de lado nas curvas
 
 Ao esterçar (e quando a curva da pista o empurra), o carro gira um pouco e **mostra a lateral** do lado para onde vira, com janela e roda, e volta ao centro nas retas (desde a 4.14.0). É só visual: hitbox e física não mudam, e na derrapagem do óleo vale a guinada de sempre.
+
+### Escolha do jogo
+
+A primeira tela (desde a 4.15.0) mostra **dois jogos**: a **corrida** (este jogo) e o **tiro**, ainda em desenvolvimento (cartão "EM BREVE"). Escolher a corrida abre o menu de sempre; o botão **◀ JOGOS** do menu volta à escolha. A tela começa escondida no HTML e só é mostrada quando o carregamento termina, então uma falha de script nunca bloqueia o menu da corrida. Código em `js/tela-inicial/menu.js` (para ligar o tiro, troque `tratarCliqueNoTiro`) e estilos em `css/estilos/menus.css`.
 
 ### Dicas para pontuar
 

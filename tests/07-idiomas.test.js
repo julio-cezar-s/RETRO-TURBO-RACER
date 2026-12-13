@@ -124,12 +124,12 @@ test("a preferência é gravada no localStorage e vale ao fechar e abrir o jogo"
   assert.equal(segunda.f.obterIdioma(), "en");
   assert.equal(segunda.elementos.playBtn.textContent, "PLAY");
   assert.equal(segunda.avaliar("document.documentElement.getAttribute('lang')"), "en");
-  assert.equal(segunda.elementos.versaoDoJogo.textContent, "version 4.14.0");
+  assert.equal(segunda.elementos.versaoDoJogo.textContent, "version 4.15.0");
 
   trocar(segunda, "pt");
   const terceira = carregarJogo({ armazenamento: { ...segunda.armazenamento } });
   assert.equal(terceira.f.obterIdioma(), "pt");
-  assert.equal(terceira.elementos.versaoDoJogo.textContent, "versão 4.14.0");
+  assert.equal(terceira.elementos.versaoDoJogo.textContent, "versão 4.15.0");
 });
 
 test("preferência inválida ou armazenamento bloqueado voltam ao português sem erro", () => {
@@ -272,7 +272,7 @@ test("listas (placas, outdoors, pórtico) têm o mesmo tamanho nos dois idiomas"
 test("todo texto em inglês foi realmente traduzido (só repete o português nas chaves neutras)", () => {
   const { pt, en } = pacotes();
   // Marcas, siglas e palavras iguais nos dois idiomas
-  const neutras = new Set([
+  const neutras = new Set(["hub.marca", 
     "termos.turbo", "hud.combo", "combo.subiu", "powerup.nitro", "quase.aviso",
     "cenario.outdoors", "cenario.portico", "carros.solar", "oficina.cat.neon", "oficina.pintura.original",
   ]);
@@ -419,7 +419,7 @@ test("index.html: todo texto visível vem de data-i18n (sem palavras soltas nem 
     .replace(/<canvas[\s\S]*?<\/canvas>/g, "")
     .replace(/<head>[\s\S]*?<\/head>/g, "");
 
-  const permitidos = new Set(["RETRO TURBO RACER", "00000", "100%", "◀", "▶", "⛶", "⏸"]);
+  const permitidos = new Set(["RETRO TURBO RACER", "🏎️", "🎯", "00000", "100%", "◀", "▶", "⛶", "⏸"]);
   const soltos = [...html.matchAll(/>([^<>]+)</g)].map((m) => m[1].trim()).filter((t) => t && !permitidos.has(t));
   assert.deepEqual(soltos, []);
 
