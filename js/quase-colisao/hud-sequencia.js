@@ -12,10 +12,20 @@ function desenharMedidorDeSequencia() {
   const cor = CORES_DA_SEQUENCIA[multiplicador];
   const restante = quase.temporizador / QUASE_COLISAO.janelaDaSequencia;
 
-  const cx = VISTA.largura / 2;
-  const topo = 26;
+  // Em pé o medidor vira uma pequena etiqueta no canto esquerdo (abaixo do painel de combo), fora da
+  // pista: no centro ele tapava a região de onde vêm os carros
+  const cx = VISTA.retrato ? 36 : VISTA.largura / 2;
+  const topo = VISTA.retrato ? 46 : 26;
 
   ctx.save();
+
+  if (VISTA.retrato) {
+    ctx.translate(cx, topo);
+    ctx.scale(0.55, 0.55);
+    ctx.translate(-cx, -topo);
+    ctx.globalAlpha = 0.9;
+  }
+
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 

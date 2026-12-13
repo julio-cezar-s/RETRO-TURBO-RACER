@@ -582,3 +582,16 @@ test("avisos — em pé o painel de combo e os textos de quase-colisão ficam me
   assert.equal(em.avaliar("fatorDoPopup()"), 0.55);
   assert.equal(de.avaliar("fatorDoPopup()"), 1);
 });
+
+test("avisos — em pé o medidor de sequência e o de power-up saem do centro da pista", () => {
+  const j = carregarJogo({ janela: { largura: 390, altura: 844, dpr: 2, toque: true } });
+
+  j.f.iniciarPartida();
+  assert.equal(j.avaliar("VISTA.retrato"), true);
+  assert.equal(j.avaliar("raioDoMedidorDePowerUp()"), j.avaliar("MEDIDOR_DE_POWERUP.raioEmPe"));
+  j.avaliar("quase.sequencia = 2; quase.temporizador = QUASE_COLISAO.janelaDaSequencia; powerUps.escudo = 300;");
+  assert.doesNotThrow(() => j.avaliar("desenharHudNoCanvas(); desenharMedidorDeSequencia(); desenharHudDePowerUps();"));
+
+  const fonte = require("node:fs").readFileSync("js/quase-colisao/hud-sequencia.js", "utf8");
+  assert.match(fonte, /VISTA\.retrato \? 36 : VISTA\.largura \/ 2/);
+});

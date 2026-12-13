@@ -12,6 +12,7 @@ const EFEITOS_NO_HUD = ["escudo", "lentidao", "dobro"];
 const MEDIDOR_DE_POWERUP = {
   raioNormal: 14,           // em unidades lógicas (telas grandes)
   raioMaximo: 24,
+  raioEmPe: 9,
   raioMinimoNaTela: 11,     // em pixels reais da tela
   margem: 8,
   espaco: 6,
@@ -29,6 +30,9 @@ function escalaDeExibicaoDoCanvas() {
 
 function raioDoMedidorDePowerUp() {
   const M = MEDIDOR_DE_POWERUP;
+
+  if (VISTA.retrato) return M.raioEmPe;    // em pé o medidor é menor: não cobre a pista
+
   const desejado = M.raioMinimoNaTela / escalaDeExibicaoDoCanvas();
 
   return Math.min(M.raioMaximo, Math.max(M.raioNormal, desejado));
