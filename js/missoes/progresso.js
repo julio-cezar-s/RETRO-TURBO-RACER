@@ -160,38 +160,17 @@ function resumoDeMissoes() {
   return missoesCumpridasNaPartida > 0 ? traduzir("missoes.resumo", { n: missoesCumpridasNaPartida }) : "";
 }
 
-// Faixa verde: logo abaixo do aviso de nível; desce se o aviso de carro estiver na tela
+// Pílula verde com a missão cumprida (ecras/hud.js: desenharPilulaDeAviso)
 function desenharAvisoDeMissao() {
   if (avisoDeMissao.quadros <= 0) return;
 
-  const t = avisoDeMissao.quadros / MISSOES.avisoEmQuadros;
-  const alfa = Math.max(0, Math.min(1, (1 - t) * 10, t * 6));
-  const cx = VISTA.largura / 2;
-  const topo = avisoDeCarro.quadros > 0 ? 146 : 92;
-
-  ctx.save();
-  ctx.globalAlpha = alfa;
-
-  ctx.fillStyle = "rgba(6,12,24,0.86)";
-  ctx.strokeStyle = "#4dff88";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(cx - 108, topo, 216, 46, 6);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-
-  ctx.fillStyle = "#4dff88";
-  ctx.font = `800 9px ${HUD_FONTE}`;
-  ctx.fillText(traduzir(avisoDeMissao.todas ? "missoes.todas" : "missoes.aviso"), cx, topo + 14);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `800 12px ${HUD_FONTE}`;
   const missao = missoes.lista.find((m) => m.id === avisoDeMissao.id);
   const texto = traduzir(missao ? MISSOES.tipos[missao.id].rotulo : "missoes.aviso", { n: missao ? missao.meta / MISSOES.tipos[missao.id].escala : "" });
-  ctx.fillText(texto, cx, topo + 31, 200);
 
-  ctx.restore();
+  desenharPilulaDeAviso({
+    cor: "#4dff88",
+    etiqueta: traduzir(avisoDeMissao.todas ? "missoes.todas" : "missoes.aviso"),
+    texto,
+    progresso: avisoDeMissao.quadros / MISSOES.avisoEmQuadros,
+  });
 }

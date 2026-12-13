@@ -8,7 +8,7 @@
 //
 // Quem chama: sistemas/pontos.js (a cada ganho de pontos), game/loop.js e game/reset.js.
 
-const AVISO_DE_CARRO = 260;     // quadros do aviso na tela (~4 s)
+const AVISO_DE_CARRO = 180;     // quadros do aviso na tela (~3 s)
 
 const avisoDeCarro = {
   quadros: 0,
@@ -62,41 +62,17 @@ function resumoDeCarroNovo() {
   return carro ? traduzir("carros.resumo", { nome: traduzir(carro.rotulo) }) : "";
 }
 
-// Faixa dourada com o carro novo, logo abaixo do aviso de nível
+// Pílula dourada com o carro novo (ecras/hud.js: desenharPilulaDeAviso)
 function desenharAvisoDeCarro() {
   if (avisoDeCarro.quadros <= 0) return;
 
   const carro = buscarCarro(avisoDeCarro.id);
   if (!carro) return;
 
-  const t = avisoDeCarro.quadros / AVISO_DE_CARRO;      // 1 → 0
-  const alfa = Math.max(0, Math.min(1, (1 - t) * 10, t * 6));
-  const cx = VISTA.largura / 2;
-
-  ctx.save();
-  ctx.globalAlpha = alfa;
-
-  ctx.fillStyle = "rgba(6,12,24,0.86)";
-  ctx.strokeStyle = "#ffd23f";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(cx - 108, 92, 216, 46, 6);
-  ctx.fill();
-  ctx.stroke();
-
-  const w = 36;
-  desenharCarroCompleto(ctx, cx - 98, 97, w, w * 0.955, carro, false);
-
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-
-  ctx.fillStyle = "#ffd23f";
-  ctx.font = `800 9px ${HUD_FONTE}`;
-  ctx.fillText(traduzir("carros.novo"), cx - 52, 107);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `900 17px ${HUD_FONTE}`;
-  ctx.fillText(traduzir(carro.rotulo), cx - 52, 124);
-
-  ctx.restore();
+  desenharPilulaDeAviso({
+    cor: "#ffd23f",
+    etiqueta: traduzir("carros.novo"),
+    texto: traduzir(carro.rotulo),
+    progresso: avisoDeCarro.quadros / AVISO_DE_CARRO,
+  });
 }

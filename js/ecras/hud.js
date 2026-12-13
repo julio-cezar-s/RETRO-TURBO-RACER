@@ -30,11 +30,34 @@ function desenharHudNoCanvas() {
     desenharIndicadorTurbo(VISTA.largura - 52, GAME_HEIGHT - 52, 33);
   }
   desenharIndicadorDeNivel();
+
+  // Avisos de evento: pílulas pequenas e translúcidas empilhadas no alto, perto do horizonte (veja
+  // desenharPilulaDeAviso). Só aparecem enquanto o evento está ativo e somem rápido.
+  iniciarPilhaDeAvisos();
+  desenharAvisoDeNivel();
+  desenharAvisoDePista();
   desenharAvisoDeCarro();
   desenharAvisoDeMissao();
 }
 
-// Nível atual no canto e aviso grande quando ele sobe
+// Avisos de nível e de pista mais larga (um por pílula)
+function desenharAvisoDeNivel() {
+  if (gameState.nivelAviso <= 0 || gameState.nivel <= 1) return;
+
+  const t = gameState.nivelAviso / AVISO_DE_NIVEL;
+
+  desenharPilulaDeAviso({ cor: "#00e5ff", texto: traduzir("hud.nivel", { n: gameState.nivel }), progresso: t });
+}
+
+function desenharAvisoDePista() {
+  if (gameState.avisoPista <= 0) return;
+
+  const t = gameState.avisoPista / AVISO_DA_PISTA;
+
+  desenharPilulaDeAviso({ cor: "#ffd23f", texto: traduzir("hud.pistaLarga", { n: gameState.avisoFaixas }), progresso: t });
+}
+
+// Etiqueta fixa com o nível atual (o aviso de subida de nível é uma pílula: desenharAvisoDeNivel)
 function desenharIndicadorDeNivel() {
   ctx.save();
   ctx.textAlign = "center";
@@ -50,42 +73,6 @@ function desenharIndicadorDeNivel() {
   ctx.fillStyle = "rgba(160,225,245,0.95)";
   ctx.font = `700 9px ${HUD_FONTE}`;
   ctx.fillText(traduzir("hud.nivel", { n: gameState.nivel }), etiquetaX, etiquetaY + 8.5);
-
-  // Aviso ao subir de nível (surge, fica e some)
-  if (gameState.nivelAviso > 0 && gameState.nivel > 1) {
-    const t = gameState.nivelAviso / AVISO_DE_NIVEL;
-    const alfa = Math.min(1, t * 4, (1 - t) * 6);
-    const desliz = (1 - Math.min(1, (1 - t) * 6)) * -10;
-
-    ctx.globalAlpha = Math.max(0, alfa);
-    ctx.font = `900 26px ${HUD_FONTE}`;
-    ctx.shadowColor = "rgba(0,229,255,0.9)";
-    ctx.shadowBlur = 14;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(traduzir("hud.nivel", { n: gameState.nivel }), VISTA.largura / 2, 70 + desliz);
-  }
-
-  // Aviso quando a pista alarga para 5 faixas (pista/largura.js)
-  if (gameState.avisoPista > 0) {
-    const t = gameState.avisoPista / AVISO_DA_PISTA;
-    const alfa = Math.min(1, t * 5, (1 - t) * 8);
-
-    ctx.globalAlpha = Math.max(0, alfa);
-    const texto = traduzir("hud.pistaLarga", { n: gameState.avisoFaixas });
-
-    ctx.font = `900 17px ${HUD_FONTE}`;
-    ctx.shadowColor = "rgba(255,210,63,0.9)";
-    ctx.shadowBlur = 12;
-    ctx.fillStyle = "#fff6d0";
-
-    // Em vista estreita o texto encolhe para caber
-    const folga = VISTA.largura - 16;
-    const largura = ctx.measureText(texto).width;
-
-    if (largura > folga) ctx.font = `900 ${Math.max(8, Math.floor(17 * folga / largura))}px ${HUD_FONTE}`;
-
-    ctx.fillText(texto, VISTA.largura / 2, 104);
-  }
 
   ctx.restore();
 }
@@ -287,6 +274,75 @@ function desenharIndicadorTurbo(cx, cy, r) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(traduzir(vazio ? "termos.turboVazio" : "termos.turbo"), cx, cy + r * 0.62);
+
+  ctx.restore();
+}
+
+
+// ----- Avisos compactos -----
+// Uma pílula pequena (uma linha, ~18 unidades de altura, fundo translúcido) no alto da vista: a área
+// do céu/horizonte, longe do carro e dos obstáculos que importam. Vários avisos se empilham para baixo.
+const PILULA = { altura: 18, passo: 21, topo: 24, topoEmPe: 60, alfaMaximo: 0.88, fonte: 10, fonteEmPe: 7.5 };
+
+let pilhaDeAvisos = 0;
+
+function iniciarPilhaDeAvisos() {
+  pilhaDeAvisos = 0;
+}
+
+// progresso: 1 → 0 durante a vida do aviso (surge nos primeiros quadros, some no fim)
+function desenharPilulaDeAviso({ cor, etiqueta = "", texto, progresso }) {
+  const posicao = pilhaDeAvisos++;
+  const passo = VISTA.retrato ? 17 : PILULA.passo;
+  const topo = (VISTA.retrato ? PILULA.topoEmPe : PILULA.topo) + posicao * passo;
+  const alfa = Math.max(0, Math.min(1, (1 - progresso) * 12, progresso * 8)) * PILULA.alfaMaximo;
+  const desliz = (1 - Math.min(1, (1 - progresso) * 12)) * -6;
+
+  if (alfa <= 0) return;
+
+  ctx.save();
+  ctx.globalAlpha = alfa;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+
+  const folga = VISTA.largura - 12;
+  let tamanho = VISTA.retrato ? PILULA.fonteEmPe : PILULA.fonte;
+  const altura = VISTA.retrato ? 14 : PILULA.altura;
+
+  ctx.font = `800 ${tamanho}px ${HUD_FONTE}`;
+  let larguraEtiqueta = etiqueta ? ctx.measureText(etiqueta).width + 6 : 0;
+  let larguraTexto = ctx.measureText(texto).width;
+
+  // Em vista estreita etiqueta e texto encolhem juntos para caber
+  if (larguraTexto + larguraEtiqueta + 14 > folga) {
+    tamanho = Math.max(6, tamanho * (folga - 14) / (larguraTexto + larguraEtiqueta));
+    ctx.font = `800 ${tamanho}px ${HUD_FONTE}`;
+    larguraEtiqueta = etiqueta ? ctx.measureText(etiqueta).width + 6 : 0;
+    larguraTexto = ctx.measureText(texto).width;
+  }
+
+  const largura = Math.min(folga, larguraEtiqueta + larguraTexto + 14);
+  const x = (VISTA.largura - largura) / 2;
+  const y = topo + desliz;
+
+  ctx.fillStyle = "rgba(6,12,24,0.72)";
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(x, y, largura, altura, altura / 2);
+  ctx.fill();
+  ctx.stroke();
+
+  let cursor = x + 7;
+
+  if (etiqueta) {
+    ctx.fillStyle = cor;
+    ctx.fillText(etiqueta, cursor, y + altura / 2 + 0.5);
+    cursor += larguraEtiqueta;
+  }
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(texto, cursor, y + altura / 2 + 0.5);
 
   ctx.restore();
 }

@@ -28,6 +28,6 @@ const MISSOES = {
   // Estrelas ganhas por missão, conforme a dificuldade (fácil, média, difícil)
   estrelas: [1, 2, 3],
 
-  avisoEmQuadros: 260,        // tempo do aviso na tela (~4 s)
+  avisoEmQuadros: 180,        // tempo do aviso na tela (~3 s)
   salvarACadaQuadros: 120,    // com a partida rolando, o progresso é gravado a cada ~2 s
 };

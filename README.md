@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.11.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.12.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -45,6 +45,10 @@ ou **botões** (dois botões ◀ ▶ visíveis, no lado escolhido, acima dos med
 A escolha fica salva no aparelho. O jogo roda no celular **em pé ou deitado** (desde a 4.10.2) e também no computador. Em pé a vista fica
 estreita e comprida: a câmera se afasta para a pista caber, o painel de combo e os medidores ficam menores e a pista
 para em 5 faixas (7 só deitado). Girar o aparelho no meio da partida pausa o jogo.
+
+### Avisos na corrida
+
+Nível novo, pista mais larga, carro desbloqueado e missão cumprida aparecem como **pílulas pequenas e translúcidas** no alto da tela (perto do horizonte, longe do carro e dos obstáculos), empilhadas e curtas (2–3 s) — desde a 4.12.0. Nada de faixas grandes cobrindo a pista.
 
 ### Dicas para pontuar
 

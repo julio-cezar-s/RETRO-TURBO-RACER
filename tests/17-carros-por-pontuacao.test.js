@@ -67,7 +67,7 @@ test("chegar à meta libera o carro na hora, grava no navegador e avisa na tela"
   assert.equal(j.f.carroLiberado("cobalto"), true);
   assert.deepEqual(plano(JSON.parse(j.armazenamento.retroTurboCarsUnlocked)).sort(), ["cobalto", "rubro"]);
   assert.equal(j.v.avisoDeCarro.id, "cobalto");
-  assert.ok(j.v.avisoDeCarro.quadros > 200, "aviso com ~4 s");
+  assert.ok(j.v.avisoDeCarro.quadros > 120, "aviso curto (~3 s)");
 });
 
 test("o desbloqueio acontece pelo ponto único de pontuação (adicionarPontos), não só em teste", () => {

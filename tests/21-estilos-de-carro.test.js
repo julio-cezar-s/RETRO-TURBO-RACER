@@ -528,3 +528,43 @@ test("controle — o CSS posiciona os botões acima dos medidores, no lado escol
   assert.match(css, /\[data-lado="esquerdo"\] \.botoes-direcao \{[^}]*left:/);
   assert.match(css, /\.botoes-direcao \{[^}]*bottom:\s*calc\(100px/);
 });
+
+// ============================================================
+// Versão 4.12.0 — avisos de evento compactos (pílulas no alto, perto do horizonte)
+// ============================================================
+
+test("avisos — nível, pista, carro e missão viram pílulas pequenas empilhadas, sem faixa grande", () => {
+  const j = carregarJogo();
+  const fs = require("node:fs");
+
+  j.f.iniciarPartida();
+  j.avaliar(`gameState.nivel = 3; gameState.nivelAviso = AVISO_DE_NIVEL * 0.5;
+    gameState.avisoPista = AVISO_DA_PISTA * 0.5; gameState.avisoFaixas = 5;
+    avisoDeCarro.id = CARROS_JOGADOR[1].id; avisoDeCarro.quadros = AVISO_DE_CARRO * 0.5;
+    avisoDeMissao.id = missoes.lista[0].id; avisoDeMissao.quadros = MISSOES.avisoEmQuadros * 0.5;`);
+  assert.doesNotThrow(() => j.avaliar("desenharHudNoCanvas()"));
+  assert.equal(j.avaliar("pilhaDeAvisos"), 4, "quatro pílulas empilhadas");
+
+  // Sem eventos ativos, nada é desenhado
+  j.avaliar("gameState.nivelAviso = 0; gameState.avisoPista = 0; avisoDeCarro.quadros = 0; avisoDeMissao.quadros = 0;");
+  j.avaliar("desenharHudNoCanvas()");
+  assert.equal(j.avaliar("pilhaDeAvisos"), 0);
+
+  // Duração curta (~2–3 s) e nenhum texto gigante no HUD
+  assert.ok(j.avaliar("AVISO_DE_CARRO") <= 180 && j.avaliar("MISSOES.avisoEmQuadros") <= 180);
+  assert.ok(j.avaliar("AVISO_DE_NIVEL") <= 120 && j.avaliar("AVISO_DA_PISTA") <= 140);
+  assert.doesNotMatch(fs.readFileSync("js/ecras/hud.js", "utf8"), /900 26px/);
+  assert.doesNotMatch(fs.readFileSync("js/carros/desbloqueio.js", "utf8"), /roundRect\(cx - 108/);
+});
+
+test("avisos — em pé as pílulas cabem na vista estreita e descem para baixo da etiqueta de nível", () => {
+  const j = carregarJogo({ janela: { largura: 390, altura: 844, dpr: 2, toque: true } });
+
+  j.f.iniciarPartida();
+  j.avaliar(`gameState.avisoPista = AVISO_DA_PISTA * 0.5; gameState.avisoFaixas = 5;
+    avisoDeMissao.id = missoes.lista[0].id; avisoDeMissao.quadros = MISSOES.avisoEmQuadros * 0.5;`);
+  assert.equal(j.avaliar("VISTA.retrato"), true);
+  assert.doesNotThrow(() => j.avaliar("desenharHudNoCanvas()"));
+  assert.equal(j.avaliar("pilhaDeAvisos"), 2);
+  assert.ok(j.avaliar("PILULA.topoEmPe") >= 54, "abaixo da etiqueta de nível");
+});

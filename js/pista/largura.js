@@ -25,7 +25,7 @@ const FAIXAS = {
   zoom: { 3: 1, 5: 0.76, 7: 0.57 },
 };
 
-const AVISO_DA_PISTA = 170;   // quadros que o aviso fica na tela
+const AVISO_DA_PISTA = 130;   // quadros que o aviso fica na tela
 
 const larguraDaPista = {
   faixas: LANE_COUNT_BASE,   // largura atual em faixas, contínua (3 → 5 → 7)

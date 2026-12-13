@@ -48,7 +48,7 @@ const NIVEIS = [
 ];
 
 // Quantos quadros o aviso "NÍVEL N" fica na tela
-const AVISO_DE_NIVEL = 150;
+const AVISO_DE_NIVEL = 110;
 
 function calcularNivel(distancia) {
   let nivel = 1;

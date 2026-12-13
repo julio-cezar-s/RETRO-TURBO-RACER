@@ -7,4 +7,4 @@
    não misturar arquivos novos com antigos guardados no cache.
 */
 
-const VERSAO_DO_JOGO = "4.11.0";
+const VERSAO_DO_JOGO = "4.12.0";

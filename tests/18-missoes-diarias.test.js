@@ -238,7 +238,7 @@ test("cumprir uma missão dá as estrelas dela, avisa na tela e toca o som; só 
   assert.equal(j.v.missoes.lista[0].concluida, true);
   assert.equal(j.v.missoes.estrelas, 1);
   assert.equal(j.v.avisoDeMissao.id, "pontos");
-  assert.ok(j.v.avisoDeMissao.quadros > 200);
+  assert.ok(j.v.avisoDeMissao.quadros > 120);
   assert.equal(j.v.avisoDeMissao.todas, false);
   assert.equal(j.f.missoesConcluidas(), 1);
   assert.equal(salvo(j).lista[0].concluida, true, "gravado ao cumprir");
