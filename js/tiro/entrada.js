@@ -15,19 +15,22 @@ const tiroEntrada = {
   trocarPara: -1,              // índice da arma pedida (tecla 1-4), por um quadro
   proximaArma: false,          // vira true por um quadro (botão ARMA, tecla F, roda do mouse)
   olhar: 0,                    // giro acumulado (radianos) a aplicar no próximo quadro
+  olharV: 0,                   // inclinação acumulada (para cima = positivo) a aplicar no próximo quadro
+  olhaCima: false, olhaBaixo: false, centralizar: false,
   joyX: 0, joyY: 0,            // analógico de toque (-1 a 1)
   mouseTravado: false,         // o mouse está "preso" na tela (pointer lock)
 };
 
-const tiroToque = { joyId: null, joyOrigemX: 0, joyOrigemY: 0, olharId: null, olharUltimoX: 0 };
+const tiroToque = { joyId: null, joyOrigemX: 0, joyOrigemY: 0, olharId: null, olharUltimoX: 0, olharUltimoY: 0 };
 let tiroEntradaLigada = false;
 
 function tiroLimparEntrada() {
-  for (const k of ["frente", "tras", "esquerda", "direita", "giraEsquerda", "giraDireita", "atira", "recarregar", "proximaArma"]) tiroEntrada[k] = false;
+  for (const k of ["frente", "tras", "esquerda", "direita", "giraEsquerda", "giraDireita", "atira", "recarregar", "proximaArma", "olhaCima", "olhaBaixo", "centralizar"]) tiroEntrada[k] = false;
 
   tiroEntrada.trocarPara = -1;
 
   tiroEntrada.olhar = 0;
+  tiroEntrada.olharV = 0;
   tiroEntrada.joyX = 0;
   tiroEntrada.joyY = 0;
   tiroToque.joyId = null;
@@ -42,6 +45,7 @@ const TIRO_TECLAS = {
   ArrowLeft: "giraEsquerda", KeyQ: "giraEsquerda",
   ArrowRight: "giraDireita", KeyE: "giraDireita",
   Space: "atira",
+  PageUp: "olhaCima", PageDown: "olhaBaixo", KeyC: "centralizar",
 };
 
 function tiroNaPartida() {
@@ -120,6 +124,7 @@ function tiroToqueComeca(e) {
   } else if (!naEsquerda && tiroToque.olharId === null) {
     tiroToque.olharId = e.pointerId;
     tiroToque.olharUltimoX = e.clientX;
+    tiroToque.olharUltimoY = e.clientY;
   }
 
   e.preventDefault();
@@ -141,7 +146,9 @@ function tiroToqueMove(e) {
     tiroMoverBolaDoAnalogico(dx, dy);
   } else if (e.pointerId === tiroToque.olharId) {
     tiroEntrada.olhar += (e.clientX - tiroToque.olharUltimoX) * TIRO.jogador.sensibilidadeToque;
+    tiroEntrada.olharV -= (e.clientY - tiroToque.olharUltimoY) * TIRO.jogador.sensibilidadeToqueV;
     tiroToque.olharUltimoX = e.clientX;
+    tiroToque.olharUltimoY = e.clientY;
   }
 }
 
@@ -160,6 +167,7 @@ function tiroMouseMove(e) {
   if (!tiroNaPartida() || document.pointerLockElement !== document.getElementById("tiroCanvas")) return;
 
   tiroEntrada.olhar += (e.movementX || 0) * TIRO.jogador.sensibilidadeMouse;
+  tiroEntrada.olharV -= (e.movementY || 0) * TIRO.jogador.sensibilidadeMouseV;
 }
 
 function tiroMouseBaixo(e) {

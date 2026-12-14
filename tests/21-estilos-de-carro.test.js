@@ -890,3 +890,31 @@ test("tiro — caixa de munição reabastece todas as armas liberadas; renderiza
     assert.doesNotThrow(() => j.avaliar("tiroDesenharQuadro()"));
   }
 });
+
+// ============================================================
+// Versão 4.19.0 — olhar para cima e para baixo
+// ============================================================
+
+test("tiro — olhar para cima/baixo: limite, centralizar e o tiro acompanha a altura", () => {
+  const j = carregarJogo();
+
+  j.disparar(j.elementos.hubTiroBtn, "click", {});
+  j.avaliar(`tiroNovaPartida(); tiroJogo.estado = 'jogando'; tiroJogo.pausaDeOnda = 99;
+    tiroJogo.x = 1.5; tiroJogo.y = 1.5; tiroJogo.ang = 0;`);
+
+  j.avaliar("tiroEntrada.olharV = 9; tiroAtualizarJogador(tiroJogo, 0.016)");
+  assert.equal(j.avaliar("tiroJogo.inclinacao"), j.avaliar("TIRO.jogador.inclinacaoMaxima"));
+  j.avaliar("tiroEntrada.olharV = -9; tiroAtualizarJogador(tiroJogo, 0.016)");
+  assert.equal(j.avaliar("tiroJogo.inclinacao"), -j.avaliar("TIRO.jogador.inclinacaoMaxima"));
+  j.avaliar("tiroEntrada.centralizar = true; tiroAtualizarJogador(tiroJogo, 0.016)");
+  assert.equal(j.avaliar("tiroJogo.inclinacao"), 0);
+
+  // inimigo a 4 m: tiro reto acerta; olhando bem para cima, passa por cima; para baixo, bate no chão
+  const mira = (incl) => j.avaliar(`tiroJogo.inclinacao = ${incl}; tiroJogo.inimigos = [tiroNovoInimigo("atirador", 5.5, 1.5)]; tiroAcertosNoRaio(tiroJogo).length`);
+
+  assert.equal(mira(0), 1);
+  assert.equal(mira(0.4), 0, "por cima");
+  assert.equal(mira(-0.5), 0, "o tiro bate no chão antes");
+  assert.equal(mira(-0.1), 1, "um pouco para baixo ainda acerta os pés/corpo");
+  assert.doesNotThrow(() => { j.avaliar("tiroJogo.inclinacao = 0.3; tiroDesenharQuadro()"); });
+});

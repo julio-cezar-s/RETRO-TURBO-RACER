@@ -11,6 +11,7 @@ const tiroJogo = {
   inimigos: [], itens: [],
   passo: 0, andando: 0,
   tempoDeTiro: 0, recuo: 0, clarao: 0, recarregando: 0, semMunicao: 0,
+  inclinacao: 0,
   arma: 0, armaVisual: 0, armaAnterior: 0, armasLiberadas: 1, estadoArmas: [], trocando: 0, avisoDeArma: 0, armaNova: 0,
   piscaDeDano: 0, acerto: 0, acertoFatal: false, dpr: 1, recorde: 0, largura: 320, altura: TIRO.alturaInterna,
   quadroPedido: 0, ultimoInstante: 0,
@@ -124,6 +125,7 @@ function tiroNovaPartida() {
     x: inicio.x, y: inicio.y, ang: 0,
     vida: TIRO.jogador.vidaMaxima,
     municao: TIRO.armas[0].carregador, reserva: TIRO.armas[0].reservaInicial,
+    inclinacao: 0,
     arma: 0, armaVisual: 0, armaAnterior: 0, armasLiberadas: 1, trocando: 0, avisoDeArma: 0, armaNova: 0,
     estadoArmas: TIRO.armas.map((a) => ({ municao: a.carregador, reserva: a.reservaInicial })),
     pontos: 0, abates: 0, onda: 0, paraNascer: 0, tempoParaNascer: 0, pausaDeOnda: 1.2, avisoDeOnda: 0,
@@ -202,11 +204,17 @@ function tiroTerminarRecarga() {
 
 // Inimigos atingidos por um raio saído da mira (desvio = ângulo extra). Mais perto primeiro; a parede
 // bloqueia; sem "perfura" só o primeiro conta.
-function tiroAcertosNoRaio(jogo, desvio = 0, alcance = Infinity, perfura = false) {
+function tiroAcertosNoRaio(jogo, desvio = 0, alcance = Infinity, perfura = false, desvioV = 0) {
   const a = jogo.ang + desvio;
   const dx = Math.cos(a);
   const dy = Math.sin(a);
-  const limite = Math.min(alcance, tiroDistanciaAteParede(jogo.x, jogo.y, dx, dy));
+  // Inclinação do tiro: quanto ele sobe (ou desce) por unidade andada. O olho fica a meia altura da parede,
+  // então o tiro bate no piso ou no teto a 0,5 / inclinação de distância.
+  const inclina = (jogo.inclinacao || 0) + desvioV;
+  let limite = Math.min(alcance, tiroDistanciaAteParede(jogo.x, jogo.y, dx, dy));
+
+  if (Math.abs(inclina) > 1e-6) limite = Math.min(limite, 0.5 / Math.abs(inclina));
+
   const lista = [];
 
   for (const e of jogo.inimigos) {
@@ -217,7 +225,16 @@ function tiroAcertosNoRaio(jogo, desvio = 0, alcance = Infinity, perfura = false
     const t = rx * dx + ry * dy;       // quão à frente
     const lateral = Math.abs(rx * dy - ry * dx);
 
-    if (t > 0.1 && t < limite && lateral < TIRO.inimigos[e.tipo].raio + 0.06) lista.push({ e, t });
+    if (t <= 0.1 || t >= limite || lateral >= TIRO.inimigos[e.tipo].raio + 0.06) continue;
+
+    // Altura do tiro ao passar pelo inimigo contra o corpo dele (do pé à cabeça, com folga)
+    const parametros = TIRO.inimigos[e.tipo];
+    const pe = -0.5 + parametros.elevacao;
+    const altura = inclina * t;
+
+    if (altura < pe - 0.05 || altura > pe + parametros.escala + 0.05) continue;
+
+    lista.push({ e, t });
   }
 
   lista.sort((p, q) => p.t - q.t);
@@ -260,7 +277,9 @@ function tiroAtirar(jogo) {
   for (let i = 0; i < arma.balas; i++) {
     const desvio = (Math.random() * 2 - 1) * arma.espalhamento;
 
-    for (const { e, t } of tiroAcertosNoRaio(jogo, desvio, arma.alcance, arma.perfura)) {
+    const desvioV = (Math.random() * 2 - 1) * arma.espalhamento;
+
+    for (const { e, t } of tiroAcertosNoRaio(jogo, desvio, arma.alcance, arma.perfura, desvioV)) {
       const queda = arma.alcance < 99 ? 1 - 0.55 * Math.min(1, t / arma.alcance) : 1;
 
       acertou = true;
@@ -285,6 +304,18 @@ function tiroAtualizarJogador(jogo, dt) {
 
   e.olhar = 0;
   jogo.ang += giro;
+
+  // Olhar para cima e para baixo (mouse, arrastar o dedo, PgUp/PgDn; C recentraliza)
+  const max = TIRO.jogador.inclinacaoMaxima;
+
+  jogo.inclinacao += e.olharV + ((e.olhaCima ? 1 : 0) - (e.olhaBaixo ? 1 : 0)) * TIRO.jogador.giroVerticalTeclas * dt;
+  jogo.inclinacao = Math.max(-max, Math.min(max, jogo.inclinacao));
+  e.olharV = 0;
+
+  if (e.centralizar) {
+    jogo.inclinacao = 0;
+    e.centralizar = false;
+  }
 
   // Movimento: frente/trás e de lado, em relação à direção em que olha
   let frente = (e.frente ? 1 : 0) - (e.tras ? 1 : 0) - e.joyY;

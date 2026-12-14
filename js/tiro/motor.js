@@ -296,7 +296,8 @@ function tiroDesenharSprites(ctx, W, H, jogo, deslocamento) {
 
 function tiroRenderizarMundo(ctx, W, H, jogo) {
   // Balanço de quem anda: sobe e desce um pouco
-  const deslocamento = Math.sin(jogo.passo * 9) * Math.min(1, jogo.andando) * (H / 90);
+  // + olhar para cima/baixo (move o horizonte)
+  const deslocamento = Math.sin(jogo.passo * 9) * Math.min(1, jogo.andando) * (H / 90) + (jogo.inclinacao || 0) * H;
 
   tiroDesenharCenario(ctx, W, H, jogo, deslocamento);
   tiroDesenharParedes(ctx, W, H, jogo, deslocamento);

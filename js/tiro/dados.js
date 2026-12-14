@@ -22,6 +22,10 @@ const TIRO = {
     giroTeclas: 2.3,           // radianos por segundo
     sensibilidadeMouse: 0.0024,
     sensibilidadeToque: 0.0062,
+    sensibilidadeMouseV: 0.0012,   // olhar para cima/baixo (fração da altura da tela por pixel)
+    sensibilidadeToqueV: 0.0030,
+    giroVerticalTeclas: 0.9,
+    inclinacaoMaxima: 0.5,          // quanto se pode olhar para cima/baixo (fração da altura da tela)
     vidaMaxima: 100,
   },
 
