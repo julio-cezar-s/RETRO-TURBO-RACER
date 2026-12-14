@@ -25,15 +25,21 @@ const TIRO = {
     vidaMaxima: 100,
   },
 
-  arma: {
-    carregador: 12,
-    reservaInicial: 36,
-    reservaMaxima: 96,
-    cadencia: 0.26,            // segundos entre tiros
-    dano: 34,
-    recarga: 1.05,             // segundos
-    pausaAntesDeRecarregarSozinho: 0.3,
-  },
+  // Armas: cada uma tem o seu pente e a sua reserva. Liberadas por onda (desbloqueio).
+  armas: [
+    { id: "pistola", chave: "tiro.armaPistola", desbloqueio: 1, carregador: 12, reservaInicial: 36, reservaMaxima: 96,
+      cadencia: 0.26, dano: 34, recarga: 1.05, balas: 1, espalhamento: 0, alcance: 99, perfura: false,
+      coice: 1, clarao: 1, cores: ["rgba(255,240,180,0.95)", "rgba(255,230,140,0.95)"] },
+    { id: "escopeta", chave: "tiro.armaEscopeta", desbloqueio: 2, carregador: 6, reservaInicial: 12, reservaMaxima: 36,
+      cadencia: 0.85, dano: 22, recarga: 1.7, balas: 7, espalhamento: 0.12, alcance: 8, perfura: false,
+      coice: 2.2, clarao: 1.6, cores: ["rgba(255,210,150,0.95)", "rgba(255,170,70,0.95)"] },
+    { id: "submetralhadora", chave: "tiro.armaSubmetralhadora", desbloqueio: 3, carregador: 30, reservaInicial: 60, reservaMaxima: 180,
+      cadencia: 0.09, dano: 13, recarga: 1.5, balas: 1, espalhamento: 0.035, alcance: 99, perfura: false,
+      coice: 0.45, clarao: 0.8, cores: ["rgba(255,250,200,0.95)", "rgba(255,220,100,0.95)"] },
+    { id: "plasma", chave: "tiro.armaPlasma", desbloqueio: 5, carregador: 4, reservaInicial: 8, reservaMaxima: 24,
+      cadencia: 1.0, dano: 120, recarga: 2.0, balas: 1, espalhamento: 0, alcance: 99, perfura: true,
+      coice: 1.6, clarao: 1.5, cores: ["rgba(255,120,255,0.95)", "rgba(120,240,255,0.95)"] },
+  ],
 
   ondas: {
     base: 3,
@@ -59,6 +65,9 @@ const TIRO = {
   morte: 0.45,                  // duração da animação de morte (s)
   chaveDoRecorde: "retroTiroRecorde",
 };
+
+// Arma inicial (compatibilidade): a pistola
+TIRO.arma = TIRO.armas[0];
 
 // Mapa 24 x 24. # tijolo · T painel técnico · N neon · M metal · . piso · S início do jogador
 const TIRO_MAPA = [

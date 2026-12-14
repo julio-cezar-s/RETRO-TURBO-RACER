@@ -861,6 +861,21 @@
   background: rgba(0, 229, 255, 0.25);
 }
 
+.tiro-botao-arma {
+  right: 30px;
+  bottom: 226px;
+  width: 58px;
+  height: 58px;
+  background: rgba(125,255,176,0.22);
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .tiro-botao-arma {
+    right: 124px;
+    bottom: 50px;
+  }
+}
+
 .tiro-pausa {
   position: absolute;
   left: 50%;

@@ -11,6 +11,7 @@ const tiroJogo = {
   inimigos: [], itens: [],
   passo: 0, andando: 0,
   tempoDeTiro: 0, recuo: 0, clarao: 0, recarregando: 0, semMunicao: 0,
+  arma: 0, armaVisual: 0, armaAnterior: 0, armasLiberadas: 1, estadoArmas: [], trocando: 0, avisoDeArma: 0, armaNova: 0,
   piscaDeDano: 0, acerto: 0, acertoFatal: false, dpr: 1, recorde: 0, largura: 320, altura: TIRO.alturaInterna,
   quadroPedido: 0, ultimoInstante: 0,
 };
@@ -68,9 +69,24 @@ function tiroRuido(duracao, volume, filtro) {
   }
 }
 
-function tiroSomDeTiro() {
-  tiroRuido(0.16, 0.28, 2600);
-  tocarNota({ freq: 220, freqFinal: 70, duracao: 0.14, tipo: "square", volume: 0.12 });
+function tiroSomDeTiro(id = "pistola") {
+  if (id === "escopeta") {
+    tiroRuido(0.28, 0.4, 1800);
+    tocarNota({ freq: 140, freqFinal: 45, duracao: 0.22, tipo: "sawtooth", volume: 0.16 });
+  } else if (id === "submetralhadora") {
+    tiroRuido(0.09, 0.2, 3400);
+    tocarNota({ freq: 320, freqFinal: 120, duracao: 0.07, tipo: "square", volume: 0.07 });
+  } else if (id === "plasma") {
+    tocarNota({ freq: 1100, freqFinal: 140, duracao: 0.32, tipo: "sawtooth", volume: 0.12 });
+    tocarNota({ freq: 300, freqFinal: 900, atraso: 0.02, duracao: 0.2, tipo: "triangle", volume: 0.08 });
+  } else {
+    tiroRuido(0.16, 0.28, 2600);
+    tocarNota({ freq: 220, freqFinal: 70, duracao: 0.14, tipo: "square", volume: 0.12 });
+  }
+}
+
+function tiroSomDeTroca() {
+  tocarNota({ freq: 260, freqFinal: 380, duracao: 0.07, tipo: "square", volume: 0.05 });
 }
 
 function tiroSomDeTiroInimigo() {
@@ -107,7 +123,9 @@ function tiroNovaPartida() {
   Object.assign(tiroJogo, {
     x: inicio.x, y: inicio.y, ang: 0,
     vida: TIRO.jogador.vidaMaxima,
-    municao: TIRO.arma.carregador, reserva: TIRO.arma.reservaInicial,
+    municao: TIRO.armas[0].carregador, reserva: TIRO.armas[0].reservaInicial,
+    arma: 0, armaVisual: 0, armaAnterior: 0, armasLiberadas: 1, trocando: 0, avisoDeArma: 0, armaNova: 0,
+    estadoArmas: TIRO.armas.map((a) => ({ municao: a.carregador, reserva: a.reservaInicial })),
     pontos: 0, abates: 0, onda: 0, paraNascer: 0, tempoParaNascer: 0, pausaDeOnda: 1.2, avisoDeOnda: 0,
     inimigos: [], itens: [],
     passo: 0, andando: 0,
@@ -118,32 +136,78 @@ function tiroNovaPartida() {
   tiroLimparEntrada();
 }
 
-// ----- Arma -----
+// ----- Armas -----
+
+function tiroArmaAtual(jogo = tiroJogo) {
+  return TIRO.armas[jogo.arma] || TIRO.armas[0];
+}
+
+// Guarda o pente e a reserva da arma em mãos na lista; e traz de volta
+function tiroSalvarArma(jogo) {
+  jogo.estadoArmas[jogo.arma] = { municao: jogo.municao, reserva: jogo.reserva };
+}
+
+function tiroCarregarArma(jogo) {
+  const st = jogo.estadoArmas[jogo.arma];
+
+  jogo.municao = st.municao;
+  jogo.reserva = st.reserva;
+}
+
+// Libera as armas cujo desbloqueio já chegou (por onda) e avisa quando surge uma nova
+function tiroLiberarArmas(jogo) {
+  let n = jogo.armasLiberadas;
+
+  while (n < TIRO.armas.length && TIRO.armas[n].desbloqueio <= jogo.onda) n += 1;
+
+  if (n > jogo.armasLiberadas) {
+    jogo.armasLiberadas = n;
+    jogo.armaNova = n - 1;
+    jogo.avisoDeArma = 3.2;
+  }
+}
+
+function tiroTrocarArma(jogo, indice) {
+  if (indice < 0 || indice >= jogo.armasLiberadas || indice === jogo.arma || jogo.trocando > 0) return;
+
+  tiroSalvarArma(jogo);
+  jogo.armaAnterior = jogo.arma;
+  jogo.arma = indice;
+  tiroCarregarArma(jogo);
+  jogo.recarregando = 0;
+  jogo.trocando = 0.32;
+  jogo.tempoDeTiro = Math.max(jogo.tempoDeTiro, 0.32);
+  jogo.recuo = 0;
+  jogo.clarao = 0;
+  tiroSomDeTroca();
+}
 
 function tiroIniciarRecarga() {
-  const faltam = TIRO.arma.carregador - tiroJogo.municao;
+  const arma = tiroArmaAtual();
+  const faltam = arma.carregador - tiroJogo.municao;
 
-  if (tiroJogo.recarregando > 0 || faltam <= 0 || tiroJogo.reserva <= 0) return;
+  if (tiroJogo.recarregando > 0 || tiroJogo.trocando > 0 || faltam <= 0 || tiroJogo.reserva <= 0) return;
 
-  tiroJogo.recarregando = TIRO.arma.recarga;
+  tiroJogo.recarregando = arma.recarga;
   tiroSomDeRecarga();
 }
 
 function tiroTerminarRecarga() {
-  const faltam = TIRO.arma.carregador - tiroJogo.municao;
+  const faltam = tiroArmaAtual().carregador - tiroJogo.municao;
   const leva = Math.min(faltam, tiroJogo.reserva);
 
   tiroJogo.municao += leva;
   tiroJogo.reserva -= leva;
 }
 
-// Inimigo mais perto no centro da mira, se a parede não estiver na frente
-function tiroAlvoDaMira(jogo) {
-  const dx = Math.cos(jogo.ang);
-  const dy = Math.sin(jogo.ang);
-  const paredeAte = tiroDistanciaAteParede(jogo.x, jogo.y, dx, dy);
-  let melhor = null;
-  let melhorT = Infinity;
+// Inimigos atingidos por um raio saído da mira (desvio = ângulo extra). Mais perto primeiro; a parede
+// bloqueia; sem "perfura" só o primeiro conta.
+function tiroAcertosNoRaio(jogo, desvio = 0, alcance = Infinity, perfura = false) {
+  const a = jogo.ang + desvio;
+  const dx = Math.cos(a);
+  const dy = Math.sin(a);
+  const limite = Math.min(alcance, tiroDistanciaAteParede(jogo.x, jogo.y, dx, dy));
+  const lista = [];
 
   for (const e of jogo.inimigos) {
     if (e.estado === "morrendo") continue;
@@ -153,17 +217,25 @@ function tiroAlvoDaMira(jogo) {
     const t = rx * dx + ry * dy;       // quão à frente
     const lateral = Math.abs(rx * dy - ry * dx);
 
-    if (t > 0.1 && t < paredeAte && lateral < TIRO.inimigos[e.tipo].raio + 0.06 && t < melhorT) {
-      melhor = e;
-      melhorT = t;
-    }
+    if (t > 0.1 && t < limite && lateral < TIRO.inimigos[e.tipo].raio + 0.06) lista.push({ e, t });
   }
 
-  return melhor;
+  lista.sort((p, q) => p.t - q.t);
+
+  return perfura ? lista : lista.slice(0, 1);
+}
+
+// Inimigo mais perto no centro da mira (mantido por compatibilidade)
+function tiroAlvoDaMira(jogo) {
+  const r = tiroAcertosNoRaio(jogo);
+
+  return r.length ? r[0].e : null;
 }
 
 function tiroAtirar(jogo) {
-  if (jogo.recarregando > 0 || jogo.tempoDeTiro > 0) return;
+  if (jogo.recarregando > 0 || jogo.tempoDeTiro > 0 || jogo.trocando > 0) return;
+
+  const arma = tiroArmaAtual(jogo);
 
   if (jogo.municao <= 0) {
     if (jogo.semMunicao <= 0) {
@@ -177,15 +249,27 @@ function tiroAtirar(jogo) {
   }
 
   jogo.municao -= 1;
-  jogo.tempoDeTiro = TIRO.arma.cadencia;
-  jogo.recuo = 1;
+  jogo.tempoDeTiro = arma.cadencia;
+  jogo.recuo = arma.coice;
   jogo.clarao = 0.07;
-  tiroSomDeTiro();
+  tiroSomDeTiro(arma.id);
 
-  const alvo = tiroAlvoDaMira(jogo);
+  let acertou = false;
+  let matou = false;
 
-  if (alvo) {
-    jogo.acertoFatal = tiroDanoNoInimigo(jogo, alvo, TIRO.arma.dano);
+  for (let i = 0; i < arma.balas; i++) {
+    const desvio = (Math.random() * 2 - 1) * arma.espalhamento;
+
+    for (const { e, t } of tiroAcertosNoRaio(jogo, desvio, arma.alcance, arma.perfura)) {
+      const queda = arma.alcance < 99 ? 1 - 0.55 * Math.min(1, t / arma.alcance) : 1;
+
+      acertou = true;
+      if (tiroDanoNoInimigo(jogo, e, arma.dano * queda)) matou = true;
+    }
+  }
+
+  if (acertou) {
+    jogo.acertoFatal = matou;
     jogo.acerto = 0.18;
     tiroSomDeAcerto();
   }
@@ -228,6 +312,14 @@ function tiroAtualizarArma(jogo, dt) {
   jogo.recuo = Math.max(0, jogo.recuo - dt * 6);
   jogo.clarao = Math.max(0, jogo.clarao - dt);
   jogo.acerto = Math.max(0, jogo.acerto - dt);
+  jogo.trocando = Math.max(0, jogo.trocando - dt);
+  jogo.avisoDeArma = Math.max(0, jogo.avisoDeArma - dt);
+
+  if (tiroEntrada.trocarPara >= 0) tiroTrocarArma(jogo, tiroEntrada.trocarPara);
+  else if (tiroEntrada.proximaArma && jogo.armasLiberadas > 1) tiroTrocarArma(jogo, (jogo.arma + 1) % jogo.armasLiberadas);
+
+  tiroEntrada.trocarPara = -1;
+  tiroEntrada.proximaArma = false;
   jogo.semMunicao = Math.max(0, jogo.semMunicao - dt);
 
   if (jogo.recarregando > 0) {
@@ -296,59 +388,9 @@ function tiroPlaca(ctx, x, y, w, h, raio = 8) {
   ctx.stroke();
 }
 
-function tiroDesenharArma(ctx, cw, ch, jogo) {
-  const k = (ch * 0.46) / 230;                       // 230 unidades = altura da arma
-  const balanco = Math.sin(jogo.passo * 9) * 5 * jogo.andando;
-  const sobe = Math.abs(Math.cos(jogo.passo * 9)) * 4 * jogo.andando;
-  const coice = jogo.recuo;                          // 1 → 0 depois de cada tiro
-  const recarga = jogo.recarregando > 0 ? Math.sin((1 - jogo.recarregando / TIRO.arma.recarga) * Math.PI) : 0;
+function tiroPintarPistola(ctx) {
+  let g;
 
-  ctx.save();
-  ctx.translate(cw * 0.5 + balanco, ch + 6 * k + sobe + coice * 22 * k + recarga * 120 * k);
-  ctx.rotate((coice * -0.045) + recarga * 0.35);
-  ctx.scale(k, k);
-
-  // antebraço (manga)
-  let g = ctx.createLinearGradient(-80, 0, 80, 0);
-
-  g.addColorStop(0, "#1a2130");
-  g.addColorStop(0.5, "#34415a");
-  g.addColorStop(1, "#1a2130");
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(-86, 4);
-  ctx.lineTo(-50, -70);
-  ctx.lineTo(50, -70);
-  ctx.lineTo(86, 4);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "#00e5ff";
-  ctx.fillRect(-52, -70, 104, 4);
-
-  // mão e empunhadura
-  g = ctx.createLinearGradient(-44, 0, 44, 0);
-  g.addColorStop(0, "#9a6444");
-  g.addColorStop(0.5, "#dba37c");
-  g.addColorStop(1, "#8d5a3c");
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(-46, -62);
-  ctx.lineTo(-34, -112);
-  ctx.lineTo(34, -112);
-  ctx.lineTo(46, -62);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = "rgba(60,30,18,0.55)";
-  ctx.lineWidth = 2;
-
-  for (let i = 0; i < 3; i++) {
-    ctx.beginPath();
-    ctx.moveTo(-40 + i * 3, -72 - i * 12);
-    ctx.lineTo(40 - i * 3, -72 - i * 12);
-    ctx.stroke();
-  }
-
-  // corpo da arma (parte de trás, mais perto de quem olha)
   g = ctx.createLinearGradient(-36, 0, 36, 0);
   g.addColorStop(0, "#232a38");
   g.addColorStop(0.45, "#5b667c");
@@ -407,24 +449,191 @@ function tiroDesenharArma(ctx, cw, ch, jogo) {
   ctx.lineTo(-15, -214);
   ctx.stroke();
 
+  return -222;
+}
+
+function tiroPintarEscopeta(ctx) {
+  let g = ctx.createLinearGradient(-22, 0, 22, 0);
+
+  // tubo do carregador (embaixo do cano)
+  g.addColorStop(0, "#1c222d"); g.addColorStop(0.5, "#4a5568"); g.addColorStop(1, "#1c222d");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(-24, -128); ctx.lineTo(24, -128); ctx.lineTo(13, -204); ctx.lineTo(-13, -204); ctx.closePath(); ctx.fill();
+
+  // caixa da culatra
+  g = ctx.createLinearGradient(-38, 0, 38, 0);
+  g.addColorStop(0, "#232a38"); g.addColorStop(0.5, "#697590"); g.addColorStop(1, "#272e3c");
+  ctx.fillStyle = g;
+  ctx.fillRect(-38, -160, 76, 48);
+
+  // cano
+  g = ctx.createLinearGradient(-16, 0, 16, 0);
+  g.addColorStop(0, "#2a3140"); g.addColorStop(0.5, "#aab4c8"); g.addColorStop(1, "#2d3545");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(-18, -160); ctx.lineTo(18, -160); ctx.lineTo(10, -224); ctx.lineTo(-10, -224); ctx.closePath(); ctx.fill();
+
+  // coronha de bomba (madeira)
+  g = ctx.createLinearGradient(-34, 0, 34, 0);
+  g.addColorStop(0, "#5a3319"); g.addColorStop(0.5, "#a86a38"); g.addColorStop(1, "#4d2c15");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(-34, -112); ctx.lineTo(34, -112); ctx.lineTo(24, -172); ctx.lineTo(-24, -172); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(30,15,6,0.6)"; ctx.lineWidth = 2;
+
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-30 + i * 2, -122 - i * 13); ctx.lineTo(30 - i * 2, -122 - i * 13); ctx.stroke(); }
+
+  // boca larga e massa de mira
+  ctx.fillStyle = "#0b0e14"; ctx.beginPath(); ctx.ellipse(0, -225, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#e4a23a"; ctx.fillRect(-2.5, -233, 5, 8);
+  ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-18, -160); ctx.lineTo(-10, -224); ctx.stroke();
+
+  return -230;
+}
+
+function tiroPintarSubmetralhadora(ctx) {
+  let g = ctx.createLinearGradient(-32, 0, 32, 0);
+
+  g.addColorStop(0, "#1f2a24"); g.addColorStop(0.5, "#56685c"); g.addColorStop(1, "#222e27");
+  ctx.fillStyle = g;
+  ctx.fillRect(-32, -156, 64, 56);
+
+  // parte de cima, em perspectiva
+  g = ctx.createLinearGradient(-26, 0, 26, 0);
+  g.addColorStop(0, "#2b3a31"); g.addColorStop(0.5, "#8aa092"); g.addColorStop(1, "#2d3d33");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(-28, -156); ctx.lineTo(28, -156); ctx.lineTo(13, -206); ctx.lineTo(-13, -206); ctx.closePath(); ctx.fill();
+
+  // proteção do cano com furos
+  ctx.fillStyle = "#171d19"; ctx.fillRect(-11, -222, 22, 18);
+  ctx.fillStyle = "#050806";
+
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(-5, -208 - i * 5, 2.2, 1.4, 0, 0, Math.PI * 2); ctx.ellipse(5, -208 - i * 5, 2.2, 1.4, 0, 0, Math.PI * 2); ctx.fill(); }
+
+  ctx.fillStyle = "#04060a"; ctx.beginPath(); ctx.ellipse(0, -223, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
+
+  // listra laranja e mira de ponto vermelho
+  ctx.fillStyle = "#ff8a1f"; ctx.fillRect(-30, -128, 60, 4);
+  ctx.fillStyle = "#12161a"; ctx.fillRect(-9, -176, 18, 14);
+  ctx.fillStyle = "#ff2e63"; ctx.shadowColor = "#ff2e63"; ctx.shadowBlur = 10; ctx.fillRect(-1.6, -171, 3.2, 3.2); ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-28, -156); ctx.lineTo(-13, -206); ctx.stroke();
+
+  return -224;
+}
+
+function tiroPintarPlasma(ctx) {
+  let g = ctx.createLinearGradient(-36, 0, 36, 0);
+
+  g.addColorStop(0, "#241a33"); g.addColorStop(0.5, "#6a5a8c"); g.addColorStop(1, "#271c36");
+  ctx.fillStyle = g;
+  ctx.fillRect(-36, -158, 72, 52);
+
+  // trilhos que se abrem para a frente
+  g = ctx.createLinearGradient(-30, 0, 30, 0);
+  g.addColorStop(0, "#3b2c52"); g.addColorStop(0.5, "#9a86c4"); g.addColorStop(1, "#3b2c52");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(-32, -158); ctx.lineTo(-14, -158); ctx.lineTo(-10, -228); ctx.lineTo(-20, -228); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(32, -158); ctx.lineTo(14, -158); ctx.lineTo(10, -228); ctx.lineTo(20, -228); ctx.closePath(); ctx.fill();
+
+  // núcleo de plasma entre os trilhos
+  ctx.shadowColor = "#ff5cff"; ctx.shadowBlur = 18;
+  const nuc = ctx.createLinearGradient(0, -158, 0, -228);
+
+  nuc.addColorStop(0, "#ffd1ff"); nuc.addColorStop(1, "#b43cff");
+  ctx.fillStyle = nuc;
+  ctx.beginPath(); ctx.moveTo(-7, -158); ctx.lineTo(7, -158); ctx.lineTo(4, -226); ctx.lineTo(-4, -226); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // anéis das bobinas
+  ctx.strokeStyle = "#5ff2ff"; ctx.lineWidth = 3;
+
+  for (const y of [-176, -194, -212]) { ctx.beginPath(); ctx.ellipse(0, y, 21 - (y + 176) / -4.5 * 0.5, 4, 0, 0, Math.PI * 2); ctx.stroke(); }
+
+  ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-32, -158); ctx.lineTo(-20, -228); ctx.stroke();
+
+  return -230;
+}
+
+function tiroDesenharArma(ctx, cw, ch, jogo) {
+  const k = (ch * 0.46) / 230;                       // 230 unidades = altura da arma
+  const balanco = Math.sin(jogo.passo * 9) * 5 * jogo.andando;
+  const sobe = Math.abs(Math.cos(jogo.passo * 9)) * 4 * jogo.andando;
+  const coice = Math.min(1.4, jogo.recuo);          // volta a 0 depois de cada tiro
+  const recarga = jogo.recarregando > 0 ? Math.sin((1 - jogo.recarregando / tiroArmaAtual(jogo).recarga) * Math.PI) : 0;
+  const troca = jogo.trocando > 0 ? Math.sin((jogo.trocando / 0.32) * Math.PI) : 0;   // desce e sobe
+
+  // A arma desenhada só muda no meio da troca (quando está fora da tela)
+  jogo.armaVisual = jogo.trocando > 0.16 ? jogo.armaAnterior : jogo.arma;
+
+  ctx.save();
+  ctx.translate(cw * 0.5 + balanco, ch + 6 * k + sobe + coice * 22 * k + recarga * 120 * k + troca * 260 * k);
+  ctx.rotate((coice * -0.045) + recarga * 0.35);
+  ctx.scale(k, k);
+
+  // antebraço (manga)
+  let g = ctx.createLinearGradient(-80, 0, 80, 0);
+
+  g.addColorStop(0, "#1a2130");
+  g.addColorStop(0.5, "#34415a");
+  g.addColorStop(1, "#1a2130");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-86, 4);
+  ctx.lineTo(-50, -70);
+  ctx.lineTo(50, -70);
+  ctx.lineTo(86, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#00e5ff";
+  ctx.fillRect(-52, -70, 104, 4);
+
+  // mão e empunhadura
+  g = ctx.createLinearGradient(-44, 0, 44, 0);
+  g.addColorStop(0, "#9a6444");
+  g.addColorStop(0.5, "#dba37c");
+  g.addColorStop(1, "#8d5a3c");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-46, -62);
+  ctx.lineTo(-34, -112);
+  ctx.lineTo(34, -112);
+  ctx.lineTo(46, -62);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(60,30,18,0.55)";
+  ctx.lineWidth = 2;
+
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-40 + i * 3, -72 - i * 12);
+    ctx.lineTo(40 - i * 3, -72 - i * 12);
+    ctx.stroke();
+  }
+
+  // corpo da arma (cada uma tem o seu desenho)
+  const pintores = { pistola: tiroPintarPistola, escopeta: tiroPintarEscopeta, submetralhadora: tiroPintarSubmetralhadora, plasma: tiroPintarPlasma };
+  const arma = TIRO.armas[jogo.armaVisual] || TIRO.armas[0];
+  const boca = (pintores[arma.id] || tiroPintarPistola)(ctx);
+
   // clarão do tiro: estrela + núcleo + feixe, na boca do cano
   if (jogo.clarao > 0) {
     const forca = Math.min(1, jogo.clarao / 0.07);
-    const raio = 32 * (0.7 + forca * 0.5);
+    const raio = 32 * arma.clarao * (0.7 + forca * 0.5);
 
     ctx.save();
-    ctx.translate(0, -222);
+    ctx.translate(0, boca);
     ctx.globalCompositeOperation = "lighter";
 
     const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, raio * 1.5);
 
-    halo.addColorStop(0, "rgba(255,240,180,0.95)");
+    halo.addColorStop(0, arma.cores[0]);
     halo.addColorStop(0.35, "rgba(255,150,40,0.55)");
     halo.addColorStop(1, "rgba(255,80,0,0)");
     ctx.fillStyle = halo;
     ctx.fillRect(-raio * 1.5, -raio * 1.5, raio * 3, raio * 3);
 
-    ctx.fillStyle = "rgba(255,230,140,0.95)";
+    ctx.fillStyle = arma.cores[1];
     ctx.beginPath();
 
     for (let i = 0; i < 16; i++) {
@@ -461,7 +670,7 @@ function tiroDesenharArma(ctx, cw, ch, jogo) {
 function tiroDesenharMira(ctx, cw, ch, jogo) {
   const cx = cw / 2;
   const cy = ch / 2;
-  const abre = 6 + jogo.recuo * 7;
+  const abre = 6 + Math.min(1.4, jogo.recuo) * 7;
   const cor = jogo.acerto > 0 ? "#ff4d6d" : "#ffffff";
 
   ctx.lineCap = "round";
@@ -493,6 +702,38 @@ function tiroDesenharMira(ctx, cw, ch, jogo) {
     ctx.moveTo(cx + d, cy + d); ctx.lineTo(cx + d * 0.45, cy + d * 0.45);
     ctx.stroke();
   }
+}
+
+function tiroNomeDaArma(id) {
+  const nomes = {
+    pistola: traduzir("tiro.armaPistola"),
+    escopeta: traduzir("tiro.armaEscopeta"),
+    submetralhadora: traduzir("tiro.armaSubmetralhadora"),
+    plasma: traduzir("tiro.armaPlasma"),
+  };
+
+  return nomes[id] || "";
+}
+
+// Fileira de quadradinhos 1-4 sob o minimapa: arma em mãos acesa, bloqueadas apagadas
+function tiroDesenharSlots(ctx, cw, jogo, y) {
+  const lado = 20;
+  const folga = 5;
+  const total = TIRO.armas.length * (lado + folga) - folga;
+  let x = cw - total - 10;
+
+  TIRO.armas.forEach((a, i) => {
+    const livre = i < jogo.armasLiberadas;
+    const atual = i === jogo.arma;
+
+    ctx.fillStyle = atual ? "rgba(0,229,255,0.35)" : "rgba(6,10,22,0.58)";
+    ctx.fillRect(x, y, lado, lado);
+    ctx.lineWidth = atual ? 2 : 1;
+    ctx.strokeStyle = atual ? "#00e5ff" : "rgba(120,200,255,0.25)";
+    ctx.strokeRect(x, y, lado, lado);
+    tiroTexto(ctx, String(i + 1), x + lado / 2, y + 15, 12, livre ? "#ffffff" : "rgba(255,255,255,0.25)", "center");
+    x += lado + folga;
+  });
 }
 
 function tiroDesenharMinimapa(ctx, cw, jogo) {
@@ -566,8 +807,9 @@ function tiroDesenharHud(ctx, cw, ch, jogo) {
   const texto = jogo.recarregando > 0 ? traduzir("tiro.recarregando") : `${jogo.municao} / ${jogo.reserva}`;
 
   tiroPlaca(ctx, m, baixo - 74 * u, barra + 20, 74 * u);
-  tiroTexto(ctx, traduzir("tiro.municao"), m + 10, baixo - 56 * u, 10 * u, "rgba(180,210,255,0.85)", "left", 1.5);
+  tiroTexto(ctx, tiroNomeDaArma(tiroArmaAtual(jogo).id), m + 10, baixo - 56 * u, 10 * u, "rgba(180,210,255,0.85)", "left", 1.5);
   tiroTexto(ctx, texto, m + 10, baixo - 36 * u, (jogo.recarregando > 0 ? 15 : 22) * u, jogo.recarregando > 0 ? "#ffd23f" : pouca ? "#ff4d6d" : "#ffffff");
+  tiroTexto(ctx, traduzir("tiro.municao"), m + 10 + barra, baixo - 36 * u, 9 * u, "rgba(180,210,255,0.7)", "right", 1.2);
   tiroTexto(ctx, traduzir("tiro.vida"), m + 10, baixo - 20 * u, 10 * u, "rgba(180,210,255,0.85)", "left", 1.5);
 
   const prop = Math.max(0, jogo.vida / TIRO.jogador.vidaMaxima);
@@ -581,8 +823,20 @@ function tiroDesenharHud(ctx, cw, ch, jogo) {
   // Sem munição
   if (jogo.municao <= 0 && jogo.reserva <= 0) tiroTexto(ctx, traduzir("tiro.vazio"), cw / 2, ch * 0.7, 18 * u, "#ff4d6d", "center", 1.5);
 
-  // Minimapa
+  // Minimapa e quadros das armas
+  const celulaMapa = cw >= 520 ? 4 : 3;
+
   if (cw >= 300) tiroDesenharMinimapa(ctx, cw, jogo);
+
+  if (jogo.armasLiberadas > 1) tiroDesenharSlots(ctx, cw, jogo, 10 + TIRO_MAPA.length * (cw >= 300 ? celulaMapa : 0) + 14);
+
+  // Arma nova liberada
+  if (jogo.avisoDeArma > 0) {
+    ctx.globalAlpha = Math.min(1, jogo.avisoDeArma);
+    tiroTexto(ctx, traduzir("tiro.armaNova", { nome: tiroNomeDaArma(TIRO.armas[jogo.armaNova].id) }), cw / 2, ch * 0.2, 16 * u, "#7dffb0", "center", 1.5);
+    tiroTexto(ctx, String(jogo.armaNova + 1), cw / 2, ch * 0.2 + 22 * u, 12 * u, "rgba(255,255,255,0.8)", "center");
+    ctx.globalAlpha = 1;
+  }
 }
 
 function tiroDesenharEfeitos(ctx, cw, ch, jogo) {

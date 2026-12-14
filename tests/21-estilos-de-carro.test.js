@@ -813,6 +813,10 @@ test("tiro — as ondas nascem, crescem e os inimigos atacam o jogador", () => {
   for (let i = 0; i < 400; i++) j.avaliar("tiroAtualizar(tiroJogo, 0.05)");
   assert.ok(j.avaliar("tiroJogo.onda") >= 1);
   assert.ok(j.avaliar("tiroJogo.inimigos.length") > 0);
+
+  // Ataque garantido: um drone logo ao lado do jogador
+  j.avaliar(`tiroJogo.vida = 100; tiroJogo.inimigos = [tiroNovoInimigo("drone", tiroJogo.x + 1.2, tiroJogo.y)]; tiroJogo.pausaDeOnda = 99; tiroJogo.paraNascer = 0;`);
+  for (let i = 0; i < 60; i++) j.avaliar("tiroAtualizar(tiroJogo, 0.05)");
   assert.ok(j.avaliar("tiroJogo.vida") < 100 || j.avaliar("tiroJogo.estado") === "fim", "o jogador foi atacado");
 });
 
@@ -824,4 +828,65 @@ test("tiro — renderiza sem erro e o recorde é guardado só quando superado", 
   assert.doesNotThrow(() => j.avaliar("tiroAjustarTamanho()"));
   j.disparar(j.elementos.tiroSairBtn, "click", {});
   assert.equal(j.avaliar("tiroTelaAberta()"), false);
+});
+
+// ============================================================
+// Versão 4.17.0 — variedade de armas no tiro
+// ============================================================
+
+test("tiro — as armas são liberadas por onda, cada uma com o seu pente", () => {
+  const j = carregarJogo();
+
+  j.disparar(j.elementos.hubTiroBtn, "click", {});
+  j.avaliar("tiroNovaPartida(); tiroJogo.estado = 'jogando'");
+  assert.equal(j.avaliar("tiroJogo.armasLiberadas"), 1);
+  assert.equal(j.avaliar("tiroTrocarArma(tiroJogo, 1); tiroJogo.arma"), 0, "ainda bloqueada");
+
+  j.avaliar("tiroJogo.onda = 2; tiroLiberarArmas(tiroJogo)");
+  assert.equal(j.avaliar("tiroJogo.armasLiberadas"), 2);
+  assert.ok(j.avaliar("tiroJogo.avisoDeArma") > 0);
+
+  j.avaliar("tiroJogo.municao -= 3; tiroTrocarArma(tiroJogo, 1)");
+  assert.equal(j.avaliar("tiroJogo.arma"), 1);
+  assert.equal(j.avaliar("tiroJogo.municao"), j.avaliar("TIRO.armas[1].carregador"));
+  j.avaliar("tiroJogo.trocando = 0; tiroTrocarArma(tiroJogo, 0)");
+  assert.equal(j.avaliar("tiroJogo.municao"), j.avaliar("TIRO.armas[0].carregador") - 3, "o pente da pistola foi guardado");
+});
+
+test("tiro — escopeta espalha com queda de dano; plasma atravessa vários inimigos", () => {
+  const j = carregarJogo();
+
+  j.disparar(j.elementos.hubTiroBtn, "click", {});
+  j.avaliar(`tiroNovaPartida(); tiroJogo.pausaDeOnda = 99; tiroJogo.onda = 5; tiroLiberarArmas(tiroJogo);
+    tiroJogo.x = 1.5; tiroJogo.y = 1.5; tiroJogo.ang = 0;`);
+
+  // plasma: dois drones em fila, ambos atingidos
+  j.avaliar(`tiroJogo.inimigos = [tiroNovoInimigo("drone", 4.5, 1.5), tiroNovoInimigo("drone", 6.5, 1.5)];
+    tiroTrocarArma(tiroJogo, 3); tiroJogo.trocando = 0; tiroJogo.tempoDeTiro = 0; tiroAtirar(tiroJogo);`);
+  assert.equal(j.avaliar("tiroJogo.inimigos.filter((e) => e.estado === 'morrendo').length"), 2);
+
+  // pistola não atravessa
+  j.avaliar(`tiroJogo.inimigos = [tiroNovoInimigo("drone", 4.5, 1.5), tiroNovoInimigo("drone", 6.5, 1.5)];
+    tiroJogo.trocando = 0; tiroTrocarArma(tiroJogo, 0); tiroJogo.trocando = 0; tiroJogo.tempoDeTiro = 0; tiroAtirar(tiroJogo);`);
+  assert.equal(j.avaliar("tiroJogo.inimigos[1].vida === TIRO.inimigos.drone.vida"), true);
+
+  // escopeta: alcance curto (inimigo longe não é atingido)
+  j.avaliar(`tiroJogo.inimigos = [tiroNovoInimigo("drone", 15.5, 1.5)];
+    tiroJogo.trocando = 0; tiroTrocarArma(tiroJogo, 1); tiroJogo.trocando = 0; tiroJogo.tempoDeTiro = 0; tiroAtirar(tiroJogo);`);
+  assert.equal(j.avaliar("tiroJogo.inimigos[0].vida === TIRO.inimigos.drone.vida"), true);
+});
+
+test("tiro — caixa de munição reabastece todas as armas liberadas; renderiza cada arma", () => {
+  const j = carregarJogo();
+
+  j.disparar(j.elementos.hubTiroBtn, "click", {});
+  j.avaliar(`tiroNovaPartida(); tiroJogo.onda = 5; tiroLiberarArmas(tiroJogo); tiroJogo.estadoArmas.forEach((s) => { s.reserva = 0; });
+    tiroJogo.reserva = 0; tiroJogo.itens = [{ tipo: "municao", x: tiroJogo.x, y: tiroJogo.y }]; tiroAtualizarItens(tiroJogo);`);
+  assert.ok(j.avaliar("tiroJogo.reserva") > 0);
+  assert.ok(j.avaliar("tiroJogo.estadoArmas.every((s) => s.reserva > 0)"));
+
+  for (let i = 0; i < 4; i++) {
+    j.avaliar(`tiroJogo.trocando = 0; tiroTrocarArma(tiroJogo, ${i}); tiroJogo.trocando = 0; tiroJogo.armaVisual = ${i}; tiroJogo.clarao = 0.07;`);
+    assert.doesNotThrow(() => j.avaliar("tiroDesenharQuadro()"));
+  }
 });

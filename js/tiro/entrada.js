@@ -12,6 +12,8 @@ const tiroEntrada = {
   giraEsquerda: false, giraDireita: false,
   atira: false,
   recarregar: false,           // vira true por um quadro
+  trocarPara: -1,              // índice da arma pedida (tecla 1-4), por um quadro
+  proximaArma: false,          // vira true por um quadro (botão ARMA, tecla F, roda do mouse)
   olhar: 0,                    // giro acumulado (radianos) a aplicar no próximo quadro
   joyX: 0, joyY: 0,            // analógico de toque (-1 a 1)
   mouseTravado: false,         // o mouse está "preso" na tela (pointer lock)
@@ -21,7 +23,9 @@ const tiroToque = { joyId: null, joyOrigemX: 0, joyOrigemY: 0, olharId: null, ol
 let tiroEntradaLigada = false;
 
 function tiroLimparEntrada() {
-  for (const k of ["frente", "tras", "esquerda", "direita", "giraEsquerda", "giraDireita", "atira", "recarregar"]) tiroEntrada[k] = false;
+  for (const k of ["frente", "tras", "esquerda", "direita", "giraEsquerda", "giraDireita", "atira", "recarregar", "proximaArma"]) tiroEntrada[k] = false;
+
+  tiroEntrada.trocarPara = -1;
 
   tiroEntrada.olhar = 0;
   tiroEntrada.joyX = 0;
@@ -63,6 +67,10 @@ function tiroTeclaPressionada(e) {
     e.stopPropagation();
   } else if (e.code === "KeyR") {
     tiroEntrada.recarregar = true;
+  } else if (e.code === "KeyF") {
+    tiroEntrada.proximaArma = true;
+  } else if (/^Digit[1-9]$/.test(e.code)) {
+    tiroEntrada.trocarPara = Number(e.code.slice(5)) - 1;
   }
 }
 
@@ -222,6 +230,7 @@ function tiroLigarEntrada() {
   }
 
   document.addEventListener("mousemove", tiroMouseMove);
+  document.addEventListener("wheel", (e) => { if (tiroNaPartida()) tiroEntrada.proximaArma = true; }, { passive: true });
   document.addEventListener("pointerlockchange", () => {
     if (document.pointerLockElement) {
       tiroEntrada.mouseTravado = true;
@@ -233,6 +242,7 @@ function tiroLigarEntrada() {
   });
 
   tiroLigarBotao("tiroFogoBtn", () => { tiroEntrada.atira = true; }, () => { tiroEntrada.atira = false; });
+  tiroLigarBotao("tiroArmaBtn", () => { tiroEntrada.proximaArma = true; });
   tiroLigarBotao("tiroRecargaBtn", () => { tiroEntrada.recarregar = true; });
   tiroLigarBotao("tiroPausaBtn", () => tiroPausar());
 }
