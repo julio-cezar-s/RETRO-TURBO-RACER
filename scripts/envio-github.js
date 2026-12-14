@@ -39,6 +39,10 @@ const LOTES = [
     nome: "Sistemas do jogador e interface: power-ups, combos, missões, recompensas, áudio, idiomas, telas, layout e controles",
     itens: ["js/powerups/", "js/combo/", "js/quase-colisao/", "js/missoes/", "js/recompensas/", "js/audio/", "js/idiomas/", "js/ecras/", "js/tela-inicial/", "js/layout/", "js/controles/"],
   },
+  {
+    nome: "Jogo de tiro em primeira pessoa",
+    itens: ["js/tiro/"],
+  },
 ];
 
 function listarArquivosDoProjeto(raiz = RAIZ) {

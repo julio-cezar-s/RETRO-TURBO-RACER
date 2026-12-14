@@ -23,6 +23,7 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 | `recompensas/` | Recompensas voluntárias com anúncio SIMULADO (3.8.0): `parametros.js`, `estado.js`, `solicitar.js` (fluxo), `concessao.js` (efeitos), `anuncios.js` (provedor de anúncios) e `interface.js` (botões e tela do anúncio) |
 | `scripts/` (raiz) | Ferramentas fora do jogo (o jogo não as usa): `preparar-web.js` (monta `www/`) e `configurar-android.js` (tela cheia) para o Android; `envio-github.js` (plano de envio pelo GitHub Web) |
 | `game/` | Ciclo da partida: `state.js` (loop), `reset.js`, `loop.js` |
+| `tiro/` | Jogo de tiro em primeira pessoa (4.16.0): raycaster, inimigos, entrada e partida; independente da corrida |
 | `tela-inicial/` | Menu, opções, recordes, `carros.js` (tela de escolha do carro) e `oficina.js` (Oficina, 4.5.0) |
 | `upgrades/` | Oficina (4.5.0): `parametros.js`, `estado.js` (moedas e upgrades por carro) e `aparencia.js` (pintura, rodas e neon) |
 | `audio/` | `gerenciador.js` (efeitos em arquivo), `sintetizador.js` (sons gerados no navegador) e `motor.js` (som do motor, 4.4.0) |

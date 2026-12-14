@@ -164,6 +164,7 @@ function carregarJogo(opcoes = {}) {
       el.clientWidth = tela.largura;
       el.clientHeight = tela.altura;
     }
+    if (id === "tiroCanvas") el.__ctx = criarContexto2D();
     return registrar(el);
   };
 

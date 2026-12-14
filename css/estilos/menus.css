@@ -756,3 +756,162 @@
     font-size: 1.2rem;
   }
 }
+
+
+/* Jogo de tiro em primeira pessoa (4.16.0): tela própria por cima de tudo (acima do hub e das recompensas) */
+
+.tiro-tela {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #05070d;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+.tiro-tela.hidden {
+  display: none;
+}
+
+#tiroCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #05070d;
+}
+
+.tiro-toque {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tiro-toque.tiro-toque-visivel {
+  display: block;
+}
+
+.tiro-toque.hidden {
+  display: none;
+}
+
+.tiro-joy-base {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.tiro-joy-base.hidden {
+  display: none;
+}
+
+.tiro-joy-bola {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  background: rgba(0, 229, 255, 0.55);
+}
+
+.tiro-botao {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 46, 99, 0.35);
+  color: #fff;
+  font: 700 0.75rem monospace;
+  letter-spacing: 0.05em;
+}
+
+.tiro-botao-fogo {
+  right: 18px;
+  bottom: 56px;
+  width: 84px;
+  height: 84px;
+}
+
+.tiro-botao-recarga {
+  right: 112px;
+  bottom: 40px;
+  width: 58px;
+  height: 58px;
+  background: rgba(0, 229, 255, 0.25);
+}
+
+.tiro-pausa {
+  position: absolute;
+  left: 50%;
+  margin-left: -19px;
+  bottom: 8px;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 1rem;
+  z-index: 2;
+}
+
+.tiro-pausa.hidden {
+  display: none;
+}
+
+.tiro-painel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 5, 15, 0.82);
+  z-index: 3;
+}
+
+.tiro-painel.hidden {
+  display: none;
+}
+
+.tiro-painel-caixa {
+  width: min(92%, 420px);
+  max-height: 96%;
+  overflow: auto;
+  text-align: center;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tiro-painel-caixa h2 {
+  margin: 0;
+  color: #ffd23f;
+}
+
+.tiro-painel-caixa p {
+  margin: 0;
+}
+
+.tiro-controles {
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+@media (max-height: 420px) {
+  .tiro-painel-caixa { gap: 5px; }
+  .tiro-painel-caixa .menu-btn { min-height: 36px; padding-top: 4px; padding-bottom: 4px; }
+}
