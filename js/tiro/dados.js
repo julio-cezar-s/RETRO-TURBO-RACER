@@ -10,9 +10,9 @@
 */
 
 const TIRO = {
-  alturaInterna: 240,          // pixels de altura do desenho (o canvas é esticado, com visual retrô)
-  larguraMinima: 160,
-  larguraMaxima: 560,
+  alturaInterna: 340,          // pixels de altura do desenho (o canvas é esticado e suavizado)
+  larguraMinima: 190,
+  larguraMaxima: 640,
   fovBase: 0.66,               // tamanho do plano da câmera (campo de visão ≈ 66°)
   alcanceDoRaio: 40,
 
@@ -168,10 +168,11 @@ function tiroTemVisao(x0, y0, x1, y1) {
   return tiroDistanciaAteParede(x0, y0, dx / d, dy / d, d) >= d - 1e-6;
 }
 
-// ----- Texturas das paredes (desenhadas uma vez, 64 x 64) -----
+// ----- Texturas das paredes, piso e teto (desenhadas uma vez, 128 x 128, com relevo e desgaste) -----
 
-const TIRO_TEXTURA = 64;
+const TIRO_TEXTURA = 128;
 let tiroTexturas = null;
+let tiroTexturasDePiso = null;      // { piso: Uint8ClampedArray, teto: Uint8ClampedArray } (RGBA 128x128)
 
 function tiroNovaTela(largura, altura) {
   const c = document.createElement("canvas");
@@ -182,80 +183,246 @@ function tiroNovaTela(largura, altura) {
   return c;
 }
 
+// Sorteio com semente: as texturas são sempre iguais
+function tiroSorteio(semente) {
+  let a = semente >>> 0;
+
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+
+    let t = a;
+
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Grãos de sujeira/ruído por cima (claros e escuros)
+function tiroGraos(g, sorteio, quantidade, forca, x0 = 0, y0 = 0, w = TIRO_TEXTURA, h = TIRO_TEXTURA) {
+  for (let i = 0; i < quantidade; i++) {
+    const claro = sorteio() > 0.5;
+
+    g.fillStyle = claro ? `rgba(255,255,255,${(sorteio() * forca).toFixed(3)})` : `rgba(0,0,0,${(sorteio() * forca * 1.4).toFixed(3)})`;
+    g.fillRect(x0 + sorteio() * w, y0 + sorteio() * h, 1 + sorteio() * 1.6, 1 + sorteio() * 1.6);
+  }
+}
+
+// Escurece o alto e o pé da parede (oclusão ambiente): dá volume na junção com piso e teto
+function tiroEscurecerBordas(g) {
+  const gr = g.createLinearGradient(0, 0, 0, TIRO_TEXTURA);
+
+  gr.addColorStop(0, "rgba(0,0,0,0.32)");
+  gr.addColorStop(0.12, "rgba(0,0,0,0)");
+  gr.addColorStop(0.8, "rgba(0,0,0,0)");
+  gr.addColorStop(1, "rgba(0,0,0,0.42)");
+  g.fillStyle = gr;
+  g.fillRect(0, 0, TIRO_TEXTURA, TIRO_TEXTURA);
+}
+
 function tiroCriarTexturas() {
   if (tiroTexturas) return tiroTexturas;
 
   tiroTexturas = {};
 
   try {
-    // 1 — tijolo avermelhado
+    // 1 — tijolo à vista, com argamassa, rachaduras e manchas
     let c = tiroNovaTela(TIRO_TEXTURA, TIRO_TEXTURA);
     let g = c.getContext("2d");
+    let r = tiroSorteio(11);
 
-    g.fillStyle = "#4a2219";
-    g.fillRect(0, 0, 64, 64);
+    g.fillStyle = "#4a403b";
+    g.fillRect(0, 0, 128, 128);
+    tiroGraos(g, r, 500, 0.18);
 
     for (let linha = 0; linha < 8; linha++) {
-      const deslocamento = linha % 2 ? 0 : 8;
+      const deslocamento = linha % 2 ? 0 : 16;
 
       for (let b = -1; b < 5; b++) {
-        const tom = 118 + ((linha * 31 + b * 17) % 5) * 12;
+        const x = b * 32 + deslocamento + 1.5;
+        const y = linha * 16 + 1.5;
+        const tom = 0.82 + r() * 0.36;
+        const gr = g.createLinearGradient(0, y, 0, y + 13);
 
-        g.fillStyle = `rgb(${tom + 40},${Math.round(tom * 0.38)},${Math.round(tom * 0.3)})`;
-        g.fillRect(b * 16 + deslocamento + 1, linha * 8 + 1, 14, 6);
+        gr.addColorStop(0, `rgb(${Math.round(176 * tom)},${Math.round(82 * tom)},${Math.round(58 * tom)})`);
+        gr.addColorStop(1, `rgb(${Math.round(130 * tom)},${Math.round(56 * tom)},${Math.round(40 * tom)})`);
+        g.fillStyle = gr;
+        g.fillRect(x, y, 29, 13);
+        g.fillStyle = "rgba(255,210,170,0.28)";
+        g.fillRect(x, y, 29, 1.4);
+        g.fillStyle = "rgba(0,0,0,0.3)";
+        g.fillRect(x, y + 11.6, 29, 1.4);
+        tiroGraos(g, r, 22, 0.35, x, y, 29, 13);
       }
     }
 
+    // mancha de umidade escorrendo e uma rachadura
+    const mancha = g.createLinearGradient(0, 0, 0, 128);
+
+    mancha.addColorStop(0, "rgba(0,0,0,0.25)");
+    mancha.addColorStop(0.5, "rgba(0,0,0,0)");
+    g.fillStyle = mancha;
+    g.fillRect(70, 0, 26, 128);
+    g.strokeStyle = "rgba(20,8,6,0.7)";
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(40, 34); g.lineTo(46, 46); g.lineTo(42, 58); g.lineTo(50, 70);
+    g.stroke();
+    tiroEscurecerBordas(g);
     tiroTexturas[1] = c;
 
-    // 2 — painel técnico azul
+    // 2 — painel técnico azul com tela, aletas e parafusos
     c = tiroNovaTela(TIRO_TEXTURA, TIRO_TEXTURA);
     g = c.getContext("2d");
-    g.fillStyle = "#17394a";
-    g.fillRect(0, 0, 64, 64);
-    g.fillStyle = "#2c6f86";
-    g.fillRect(3, 3, 58, 58);
-    g.fillStyle = "#1a4c60";
-    g.fillRect(8, 8, 48, 22);
-    g.fillRect(8, 36, 20, 20);
-    g.fillStyle = "#37f2ff";
-    g.fillRect(34, 40, 22, 3);
-    g.fillRect(34, 47, 14, 3);
-    g.fillStyle = "#0a1c26";
-    g.fillRect(0, 31, 64, 2);
+    r = tiroSorteio(22);
+    g.fillStyle = "#12303e";
+    g.fillRect(0, 0, 128, 128);
+    tiroGraos(g, r, 300, 0.12);
+
+    const placa = g.createLinearGradient(0, 4, 0, 124);
+
+    placa.addColorStop(0, "#3a8aa6");
+    placa.addColorStop(1, "#1f5368");
+    g.fillStyle = placa;
+    g.fillRect(5, 5, 118, 118);
+    g.fillStyle = "rgba(255,255,255,0.25)";
+    g.fillRect(5, 5, 118, 1.6);
+    g.fillStyle = "rgba(0,0,0,0.35)";
+    g.fillRect(5, 121.4, 118, 1.6);
+    g.fillRect(63, 5, 2, 118);
+
+    // tela
+    g.fillStyle = "#05161d";
+    g.fillRect(12, 14, 46, 38);
+    g.fillStyle = "#0b3a48";
+    g.fillRect(14, 16, 42, 34);
+    g.strokeStyle = "#37f2ff";
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(16, 42); g.lineTo(24, 32); g.lineTo(32, 38); g.lineTo(42, 22); g.lineTo(54, 30);
+    g.stroke();
+    g.fillStyle = "rgba(55,242,255,0.12)";
+
+    for (let y = 16; y < 50; y += 3) g.fillRect(14, y, 42, 1);
+
+    // aletas de ventilação
+    for (let i = 0; i < 7; i++) {
+      g.fillStyle = "#0a232d";
+      g.fillRect(72, 16 + i * 8, 44, 4);
+      g.fillStyle = "rgba(255,255,255,0.18)";
+      g.fillRect(72, 20 + i * 8, 44, 1);
+    }
+
+    // luzes de status e parafusos
+    g.fillStyle = "#37f27a"; g.fillRect(14, 64, 6, 6);
+    g.fillStyle = "#ffd23f"; g.fillRect(24, 64, 6, 6);
+    g.fillStyle = "#ff2e63"; g.fillRect(34, 64, 6, 6);
+    g.fillStyle = "#0a232d"; g.fillRect(12, 80, 44, 36);
+    g.fillStyle = "#37f2ff"; g.fillRect(16, 86, 34, 3); g.fillRect(16, 94, 22, 3); g.fillRect(16, 102, 28, 3);
+
+    for (const [sx, sy] of [[9, 9], [119, 9], [9, 119], [119, 119]]) {
+      g.fillStyle = "#cfe3ea"; g.beginPath(); g.arc(sx, sy, 2.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#44606b"; g.fillRect(sx - 1.5, sy - 0.4, 3, 0.8);
+    }
+
+    tiroGraos(g, r, 120, 0.2);
+    tiroEscurecerBordas(g);
     tiroTexturas[2] = c;
 
-    // 3 — neon rosa
+    // 3 — painel com tubos de neon rosa (emissivos, com brilho em volta)
     c = tiroNovaTela(TIRO_TEXTURA, TIRO_TEXTURA);
     g = c.getContext("2d");
-    g.fillStyle = "#1a0a1c";
-    g.fillRect(0, 0, 64, 64);
+    r = tiroSorteio(33);
+    g.fillStyle = "#170a1d";
+    g.fillRect(0, 0, 128, 128);
+    tiroGraos(g, r, 300, 0.1);
+
+    for (const nx of [20, 108]) {
+      const halo = g.createLinearGradient(nx - 22, 0, nx + 22, 0);
+
+      halo.addColorStop(0, "rgba(255,46,138,0)");
+      halo.addColorStop(0.5, "rgba(255,46,138,0.5)");
+      halo.addColorStop(1, "rgba(255,46,138,0)");
+      g.fillStyle = halo;
+      g.fillRect(nx - 22, 0, 44, 128);
+      g.fillStyle = "#ff2e8a";
+      g.fillRect(nx - 3, 0, 6, 128);
+      g.fillStyle = "#ffe3f1";
+      g.fillRect(nx - 1, 0, 2, 128);
+    }
+
+    g.fillStyle = "#2a1030";
+    g.fillRect(36, 16, 56, 96);
+    g.fillStyle = "#3d1844";
+    g.fillRect(39, 19, 50, 90);
     g.fillStyle = "#ff2e8a";
-    g.fillRect(6, 0, 4, 64);
-    g.fillRect(54, 0, 4, 64);
-    g.fillStyle = "#ffd0e6";
-    g.fillRect(7, 0, 2, 64);
-    g.fillRect(55, 0, 2, 64);
-    g.fillStyle = "#6a1a52";
-    g.fillRect(14, 8, 36, 48);
-    g.fillStyle = "#ff2e8a";
-    g.fillRect(18, 28, 28, 3);
+    g.fillRect(44, 56, 40, 4);
+    g.fillStyle = "rgba(255,46,138,0.35)";
+    g.fillRect(44, 52, 40, 12);
+    g.fillStyle = "#37f2ff";
+    g.fillRect(48, 82, 32, 2);
+    g.fillRect(48, 90, 20, 2);
+    tiroGraos(g, r, 100, 0.2);
+    tiroEscurecerBordas(g);
     tiroTexturas[3] = c;
 
-    // 4 — metal com rebites
+    // 4 — chapas de metal escovado com rebites, arranhões e ferrugem
     c = tiroNovaTela(TIRO_TEXTURA, TIRO_TEXTURA);
     g = c.getContext("2d");
-    g.fillStyle = "#4b525e";
-    g.fillRect(0, 0, 64, 64);
-    g.fillStyle = "#6b7380";
-    g.fillRect(2, 2, 60, 28);
-    g.fillRect(2, 34, 60, 28);
-    g.fillStyle = "#c9d1dc";
+    r = tiroSorteio(44);
+    g.fillStyle = "#2c3038";
+    g.fillRect(0, 0, 128, 128);
 
-    for (const [rx, ry] of [[5, 5], [57, 5], [5, 57], [57, 57], [5, 37], [57, 37]]) g.fillRect(rx, ry, 2, 2);
+    for (const [py, ph] of [[3, 57], [68, 57]]) {
+      const chapa = g.createLinearGradient(0, py, 0, py + ph);
 
-    g.fillStyle = "#2f343c";
-    g.fillRect(0, 31, 64, 2);
+      chapa.addColorStop(0, "#8a93a2");
+      chapa.addColorStop(0.5, "#6a7280");
+      chapa.addColorStop(1, "#555c69");
+      g.fillStyle = chapa;
+      g.fillRect(3, py, 122, ph);
+      g.fillStyle = "rgba(255,255,255,0.3)";
+      g.fillRect(3, py, 122, 1.4);
+      g.fillStyle = "rgba(0,0,0,0.35)";
+      g.fillRect(3, py + ph - 1.4, 122, 1.4);
+
+      // escovado: linhas horizontais finas
+      for (let i = 0; i < 90; i++) {
+        g.fillStyle = r() > 0.5 ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.08)";
+        g.fillRect(3 + r() * 100, py + r() * ph, 8 + r() * 30, 1);
+      }
+
+      // ferrugem pingando perto dos rebites
+      const ferrugem = g.createLinearGradient(0, py, 0, py + ph);
+
+      ferrugem.addColorStop(0, "rgba(140,70,30,0.35)");
+      ferrugem.addColorStop(0.5, "rgba(140,70,30,0)");
+      g.fillStyle = ferrugem;
+      g.fillRect(14 + r() * 90, py, 10, ph);
+    }
+
+    for (const [rx, ry] of [[10, 10], [118, 10], [10, 55], [118, 55], [10, 75], [118, 75], [10, 120], [118, 120]]) {
+      const rb = g.createRadialGradient(rx - 0.8, ry - 0.8, 0.3, rx, ry, 3.2);
+
+      rb.addColorStop(0, "#f2f5fa");
+      rb.addColorStop(1, "#4a505b");
+      g.fillStyle = rb;
+      g.beginPath(); g.arc(rx, ry, 3.2, 0, Math.PI * 2); g.fill();
+    }
+
+    g.strokeStyle = "rgba(255,255,255,0.18)";
+    g.lineWidth = 0.8;
+
+    for (let i = 0; i < 6; i++) {
+      const sx = r() * 110;
+      const sy = r() * 120;
+
+      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 14 + r() * 16, sy + 4 + r() * 10); g.stroke();
+    }
+
+    tiroGraos(g, r, 260, 0.18);
+    tiroEscurecerBordas(g);
     tiroTexturas[4] = c;
   } catch (erro) {
     tiroTexturas = {};     // sem textura: o motor usa cor lisa
@@ -264,13 +431,74 @@ function tiroCriarTexturas() {
   return tiroTexturas;
 }
 
-// ----- Desenhos (sprites) dos inimigos e itens, 64 x 64, em cache -----
+// Piso (laje de concreto com juntas e manchas) e teto (placas com faixas de luz): lidos pixel a pixel pelo motor
+function tiroCriarTexturasDePiso() {
+  if (tiroTexturasDePiso) return tiroTexturasDePiso;
 
-const TIRO_SPRITE = 64;
+  tiroTexturasDePiso = {};
+
+  try {
+    let c = tiroNovaTela(TIRO_TEXTURA, TIRO_TEXTURA);
+    let g = c.getContext("2d");
+    let r = tiroSorteio(55);
+
+    g.fillStyle = "#3d414d";
+    g.fillRect(0, 0, 128, 128);
+    tiroGraos(g, r, 1400, 0.16);
+
+    for (let i = 0; i < 6; i++) {
+      const mancha = g.createRadialGradient(r() * 128, r() * 128, 2, r() * 128, r() * 128, 30);
+
+      mancha.addColorStop(0, "rgba(0,0,0,0.12)");
+      mancha.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = mancha;
+      g.fillRect(0, 0, 128, 128);
+    }
+
+    g.fillStyle = "rgba(0,0,0,0.65)";
+    g.fillRect(0, 0, 128, 2.5);
+    g.fillRect(0, 0, 2.5, 128);
+    g.fillStyle = "rgba(255,255,255,0.14)";
+    g.fillRect(0, 2.5, 128, 1.2);
+    g.fillRect(2.5, 0, 1.2, 128);
+    tiroTexturasDePiso.piso = g.getImageData(0, 0, 128, 128).data;
+
+    c = tiroNovaTela(TIRO_TEXTURA, TIRO_TEXTURA);
+    g = c.getContext("2d");
+    r = tiroSorteio(66);
+    g.fillStyle = "#1d2132";
+    g.fillRect(0, 0, 128, 128);
+    tiroGraos(g, r, 700, 0.12);
+    g.fillStyle = "rgba(0,0,0,0.7)";
+    g.fillRect(0, 0, 128, 2.5);
+    g.fillRect(0, 0, 2.5, 128);
+
+    // luminária: faixa clara no meio da placa
+    const luz = g.createLinearGradient(0, 40, 0, 88);
+
+    luz.addColorStop(0, "#9fb8d6");
+    luz.addColorStop(0.5, "#f2f8ff");
+    luz.addColorStop(1, "#9fb8d6");
+    g.fillStyle = luz;
+    g.fillRect(24, 48, 80, 32);
+    g.strokeStyle = "#0b0d16";
+    g.lineWidth = 2;
+    g.strokeRect(24, 48, 80, 32);
+    tiroTexturasDePiso.teto = g.getImageData(0, 0, 128, 128).data;
+  } catch (erro) {
+    tiroTexturasDePiso = {};    // sem textura: o motor usa o degradê simples
+  }
+
+  return tiroTexturasDePiso;
+}
+
+// ----- Desenhos (sprites) dos inimigos e itens: pintados em 64 x 64 e guardados em 128 x 128, em cache -----
+
+const TIRO_SPRITE = 128;
 const tiroCacheDeSprites = new Map();
 
-function tiroSprite(tipo, quadro, ferido) {
-  const chave = `${tipo}:${quadro}:${ferido ? 1 : 0}`;
+function tiroSprite(tipo, quadro, ferido, sombra = 0) {
+  const chave = `${tipo}:${quadro}:${ferido ? 1 : 0}:${sombra}`;
 
   if (tiroCacheDeSprites.has(chave)) return tiroCacheDeSprites.get(chave);
 
@@ -278,6 +506,8 @@ function tiroSprite(tipo, quadro, ferido) {
 
   try {
     const g = c.getContext("2d");
+
+    g.scale(TIRO_SPRITE / 64, TIRO_SPRITE / 64);
 
     if (tipo === "drone") tiroPintarDrone(g, quadro);
     else if (tipo === "atirador") tiroPintarAtirador(g, quadro);
@@ -287,6 +517,14 @@ function tiroSprite(tipo, quadro, ferido) {
     if (ferido) {
       g.globalCompositeOperation = "source-atop";
       g.fillStyle = "rgba(255,255,255,0.7)";
+      g.fillRect(0, 0, 64, 64);
+      g.globalCompositeOperation = "source-over";
+    }
+
+    // Longe = mais escuro, na mesma cor da névoa do cenário
+    if (sombra > 0) {
+      g.globalCompositeOperation = "source-atop";
+      g.fillStyle = `rgba(5,8,18,${(sombra * 0.2).toFixed(2)})`;
       g.fillRect(0, 0, 64, 64);
       g.globalCompositeOperation = "source-over";
     }

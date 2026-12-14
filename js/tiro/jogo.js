@@ -840,6 +840,14 @@ function tiroDesenharHud(ctx, cw, ch, jogo) {
 }
 
 function tiroDesenharEfeitos(ctx, cw, ch, jogo) {
+  // Vinheta suave de lente: escurece os cantos e dá foco ao centro
+  const vinheta = ctx.createRadialGradient(cw / 2, ch / 2, ch * 0.35, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
+
+  vinheta.addColorStop(0, "rgba(0,0,10,0)");
+  vinheta.addColorStop(1, "rgba(0,0,10,0.5)");
+  ctx.fillStyle = vinheta;
+  ctx.fillRect(0, 0, cw, ch);
+
   // Luz quente do tiro iluminando o cenário
   if (jogo.clarao > 0) {
     const luz = ctx.createRadialGradient(cw / 2, ch * 0.78, 10, cw / 2, ch * 0.78, ch * 0.75);
@@ -872,7 +880,6 @@ function tiroDesenharQuadro() {
   const ctx = canvas.getContext("2d");
   const { largura: W, altura: H } = tiroJogo;
 
-  ctx.imageSmoothingEnabled = false;
   tiroRenderizarMundo(ctx, W, H, tiroJogo);
 
   const camada = document.getElementById("tiroHudCanvas");

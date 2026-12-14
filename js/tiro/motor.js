@@ -17,10 +17,99 @@ function tiroPlano(jogo, largura, altura) {
   return { x: -Math.sin(jogo.ang) * comprimento, y: Math.cos(jogo.ang) * comprimento };
 }
 
-function tiroDesenharCenario(ctx, W, H, deslocamento) {
-  const meio = Math.round(H / 2 + deslocamento);
+// Cor da névoa (azul-noite): paredes, piso, teto e inimigos distantes se misturam com ela
+const TIRO_NEVOA = { r: 5, g: 8, b: 18 };
 
-  // Teto: escuro no alto, mais claro perto do horizonte
+let tiroBufferDePiso = null;
+
+// Piso e teto texturizados, em perspectiva (lançamento de raios por linha), na metade da resolução e depois
+// esticados e suavizados: barato e com visual de piso de verdade. Devolve false se o navegador não deixar.
+function tiroDesenharPisoETeto(ctx, W, H, jogo, deslocamento) {
+  const tex = tiroCriarTexturasDePiso();
+
+  if (!tex.piso || !tex.teto) return false;
+
+  const W2 = Math.ceil(W / 2);
+  const H2 = Math.ceil(H / 2);
+
+  if (!tiroBufferDePiso || tiroBufferDePiso.w !== W2 || tiroBufferDePiso.h !== H2) {
+    const tela = tiroNovaTela(W2, H2);
+    const c2 = tela.getContext("2d");
+    const img = c2 && c2.createImageData ? c2.createImageData(W2, H2) : null;
+
+    if (!img || !img.data) return false;
+
+    tiroBufferDePiso = { w: W2, h: H2, tela, c2, img };
+  }
+
+  const { img, c2, tela } = tiroBufferDePiso;
+  const d = img.data;
+  const dir = tiroDirecao(jogo);
+  const plano = tiroPlano(jogo, W, H);
+  const esqX = dir.x - plano.x;
+  const esqY = dir.y - plano.y;
+  const difX = (dir.x + plano.x) - esqX;
+  const difY = (dir.y + plano.y) - esqY;
+  const meio = H / 2 + deslocamento;
+  const flash = jogo.clarao > 0 ? (0.4 * jogo.clarao) / 0.07 : 0;
+  const T = TIRO_TEXTURA;
+
+  for (let y2 = 0; y2 < H2; y2++) {
+    const p = y2 * 2 + 1 - meio;
+    const ehPiso = p > 0;
+    const ap = Math.abs(p);
+    let desvio = y2 * W2 * 4;
+
+    if (ap < 1.5) {
+      for (let x2 = 0; x2 < W2; x2++, desvio += 4) {
+        d[desvio] = 8; d[desvio + 1] = 11; d[desvio + 2] = 24; d[desvio + 3] = 255;
+      }
+
+      continue;
+    }
+
+    const dist = (0.5 * H) / ap;
+    const passoX = (dist * difX) / W2;
+    const passoY = (dist * difY) / W2;
+    let fx = jogo.x + dist * esqX;
+    let fy = jogo.y + dist * esqY;
+    let luz = Math.max(0.05, 1 - dist / 15);
+
+    luz = Math.min(1, luz + flash / (1 + dist * 0.5));
+
+    if (!ehPiso) luz *= 0.92;
+
+    const fr = TIRO_NEVOA.r * (1 - luz);
+    const fg = TIRO_NEVOA.g * (1 - luz);
+    const fb = TIRO_NEVOA.b * (1 - luz);
+    const tabela = ehPiso ? tex.piso : tex.teto;
+
+    for (let x2 = 0; x2 < W2; x2++, desvio += 4) {
+      const tx = ((fx - Math.floor(fx)) * T) | 0;
+      const ty = ((fy - Math.floor(fy)) * T) | 0;
+      const i = (ty * T + tx) * 4;
+
+      d[desvio] = tabela[i] * luz + fr;
+      d[desvio + 1] = tabela[i + 1] * luz + fg;
+      d[desvio + 2] = tabela[i + 2] * luz + fb;
+      d[desvio + 3] = 255;
+      fx += passoX;
+      fy += passoY;
+    }
+  }
+
+  c2.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(tela, 0, 0, W2, H2, 0, 0, W, H);
+
+  return true;
+}
+
+function tiroDesenharCenario(ctx, W, H, jogo, deslocamento) {
+  if (tiroDesenharPisoETeto(ctx, W, H, jogo, deslocamento)) return;
+
+  // Sem permissão para ler pixels: teto e piso em degradê
+  const meio = Math.round(H / 2 + deslocamento);
   const teto = ctx.createLinearGradient(0, 0, 0, meio);
 
   teto.addColorStop(0, "#05060f");
@@ -28,8 +117,6 @@ function tiroDesenharCenario(ctx, W, H, deslocamento) {
   ctx.fillStyle = teto;
   ctx.fillRect(0, 0, W, meio);
 
-  // Piso: claro perto do horizonte (longe), escuro embaixo (perto)... visto de cima fica o contrário; aqui o
-  // degradê imita a luz do corredor
   const piso = ctx.createLinearGradient(0, meio, 0, H);
 
   piso.addColorStop(0, "#14152a");
@@ -42,7 +129,9 @@ function tiroDesenharParedes(ctx, W, H, jogo, deslocamento) {
   const dir = tiroDirecao(jogo);
   const plano = tiroPlano(jogo, W, H);
   const texturas = tiroCriarTexturas();
+  const flash = jogo.clarao > 0 ? (0.4 * jogo.clarao) / 0.07 : 0;
 
+  ctx.imageSmoothingEnabled = true;
   tiroProfundidade.length = W;
 
   for (let x = 0; x < W; x++) {
@@ -100,9 +189,11 @@ function tiroDesenharParedes(ctx, W, H, jogo, deslocamento) {
     }
 
     // Sombra: mais longe = mais escuro; as paredes de lado ficam um pouco mais escuras
-    const escuridao = Math.min(0.88, perpendicular / 15 + (lado ? 0.22 : 0));
+    let escuridao = Math.min(0.9, perpendicular / 15 + (lado ? 0.22 : 0));
 
-    ctx.fillStyle = `rgba(0,0,0,${escuridao.toFixed(3)})`;
+    if (flash) escuridao *= 1 - Math.min(0.6, flash / (1 + perpendicular * 0.5));
+
+    ctx.fillStyle = `rgba(${TIRO_NEVOA.r},${TIRO_NEVOA.g},${TIRO_NEVOA.b},${escuridao.toFixed(3)})`;
     ctx.fillRect(x, topo, 1, Math.ceil(altura));
   }
 }
@@ -174,7 +265,21 @@ function tiroDesenharSprites(ctx, W, H, jogo, deslocamento) {
 
     if (fim < inicio) continue;
 
-    const desenho = tiroSprite(s.tipo, s.quadro, s.ferido);
+    const sombra = Math.min(4, Math.round(s.transformY / 3.5));
+    const desenho = tiroSprite(s.tipo, s.quadro, s.ferido, sombra);
+
+    ctx.imageSmoothingEnabled = true;
+
+    // Sombra de contato no chão (só se o ponto dos pés não estiver atrás de uma parede)
+    const colunaCentral = Math.max(0, Math.min(W - 1, telaX));
+
+    if (s.transformY < tiroProfundidade[colunaCentral]) {
+      ctx.fillStyle = `rgba(0,0,0,${(0.38 * s.alfa).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.ellipse(telaX, chao - altura * 0.02, largura * 0.3, Math.max(1, altura * 0.045), 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.globalAlpha = s.alfa;
 
     for (let coluna = inicio; coluna <= fim; coluna++) {
@@ -193,7 +298,7 @@ function tiroRenderizarMundo(ctx, W, H, jogo) {
   // Balanço de quem anda: sobe e desce um pouco
   const deslocamento = Math.sin(jogo.passo * 9) * Math.min(1, jogo.andando) * (H / 90);
 
-  tiroDesenharCenario(ctx, W, H, deslocamento);
+  tiroDesenharCenario(ctx, W, H, jogo, deslocamento);
   tiroDesenharParedes(ctx, W, H, jogo, deslocamento);
   tiroDesenharSprites(ctx, W, H, jogo, deslocamento);
 }

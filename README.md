@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.17.1-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.18.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -62,7 +62,7 @@ A primeira tela (desde a 4.15.0) mostra **dois jogos**: a **corrida** (este jogo
 
 ### Jogo de tiro em primeira pessoa (desde a 4.16.0)
 
-Cartão **TIRO** da escolha de jogos: labirinto 3D estilo Wolfenstein (raycaster em Canvas 2D, texturas procedurais), com ondas de **capangas** (correm e batem) e **soldados** (atiram de longe), todos pessoas desenhadas de frente, caixas de munição e kits de vida, recorde salvo no aparelho. No PC: WASD anda, mouse ou setas giram, clique/ESPAÇO atira, R recarrega, ESC pausa. No celular: lado esquerdo anda, lado direito olha, botões FOGO e RECARGA. Abre em tela própria, por cima, sem tocar na corrida. **Armas (desde a 4.17.0):** pistola, escopeta (onda 2), submetralhadora (onda 3) e canhão de plasma (onda 5, atravessa inimigos); cada uma com pente, reserva, som e clarão próprios; a caixa de munição reabastece todas. Troca: teclas 1–4, F, roda do mouse ou botão ARMA. Código em `js/tiro/` (`dados`, `motor`, `inimigos`, `entrada`, `jogo`), 4º lote do envio ao GitHub.
+Cartão **TIRO** da escolha de jogos: labirinto 3D estilo Wolfenstein (raycaster em Canvas 2D, texturas procedurais), com ondas de **capangas** (correm e batem) e **soldados** (atiram de longe), todos pessoas desenhadas de frente, caixas de munição e kits de vida, recorde salvo no aparelho. No PC: WASD anda, mouse ou setas giram, clique/ESPAÇO atira, R recarrega, ESC pausa. No celular: lado esquerdo anda, lado direito olha, botões FOGO e RECARGA. Abre em tela própria, por cima, sem tocar na corrida. **Armas (desde a 4.17.0):** pistola, escopeta (onda 2), submetralhadora (onda 3) e canhão de plasma (onda 5, atravessa inimigos); cada uma com pente, reserva, som e clarão próprios; a caixa de munição reabastece todas. Troca: teclas 1–4, F, roda do mouse ou botão ARMA. **Visual (desde a 4.18.0):** imagem mais nítida e suavizada (340 linhas), piso e teto texturizados em perspectiva, paredes de 128 px com relevo e desgaste, névoa azul, luz do tiro iluminando o cenário, sombra no chão sob os inimigos e vinheta de lente. Código em `js/tiro/` (`dados`, `motor`, `inimigos`, `entrada`, `jogo`), 4º lote do envio ao GitHub.
 
 ### Dicas para pontuar
 
