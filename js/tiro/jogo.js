@@ -11,7 +11,7 @@ const tiroJogo = {
   inimigos: [], itens: [],
   passo: 0, andando: 0,
   tempoDeTiro: 0, recuo: 0, clarao: 0, recarregando: 0, semMunicao: 0,
-  piscaDeDano: 0, recorde: 0, largura: 320, altura: TIRO.alturaInterna,
+  piscaDeDano: 0, acerto: 0, acertoFatal: false, dpr: 1, recorde: 0, largura: 320, altura: TIRO.alturaInterna,
   quadroPedido: 0, ultimoInstante: 0,
 };
 
@@ -111,7 +111,7 @@ function tiroNovaPartida() {
     pontos: 0, abates: 0, onda: 0, paraNascer: 0, tempoParaNascer: 0, pausaDeOnda: 1.2, avisoDeOnda: 0,
     inimigos: [], itens: [],
     passo: 0, andando: 0,
-    tempoDeTiro: 0, recuo: 0, clarao: 0, recarregando: 0, semMunicao: 0, piscaDeDano: 0,
+    tempoDeTiro: 0, recuo: 0, clarao: 0, recarregando: 0, semMunicao: 0, piscaDeDano: 0, acerto: 0, acertoFatal: false,
     recorde: tiroLerRecorde(),
   });
 
@@ -185,7 +185,8 @@ function tiroAtirar(jogo) {
   const alvo = tiroAlvoDaMira(jogo);
 
   if (alvo) {
-    tiroDanoNoInimigo(jogo, alvo, TIRO.arma.dano);
+    jogo.acertoFatal = tiroDanoNoInimigo(jogo, alvo, TIRO.arma.dano);
+    jogo.acerto = 0.18;
     tiroSomDeAcerto();
   }
 }
@@ -226,6 +227,7 @@ function tiroAtualizarArma(jogo, dt) {
   jogo.tempoDeTiro = Math.max(0, jogo.tempoDeTiro - dt);
   jogo.recuo = Math.max(0, jogo.recuo - dt * 6);
   jogo.clarao = Math.max(0, jogo.clarao - dt);
+  jogo.acerto = Math.max(0, jogo.acerto - dt);
   jogo.semMunicao = Math.max(0, jogo.semMunicao - dt);
 
   if (jogo.recarregando > 0) {
@@ -260,81 +262,247 @@ function tiroAtualizar(jogo, dt) {
   if (jogo.vida <= 0) tiroTerminarPartida();
 }
 
-// ----- HUD -----
+// ----- HUD e arma: desenhados numa camada própria, em alta resolução (nítidos), por cima do mundo pixelado -----
 
-function tiroDesenharArma(ctx, W, H, jogo) {
-  const escala = H / 240;
-  const balanco = Math.sin(jogo.passo * 9) * 3 * escala * jogo.andando;
-  const recuo = jogo.recuo * 12 * escala;
-  const recarga = jogo.recarregando > 0 ? Math.sin((1 - jogo.recarregando / TIRO.arma.recarga) * Math.PI) * 40 * escala : 0;
-  const cx = W / 2 + 54 * escala + balanco;
-  const base = H + 4 * escala - recuo + recarga + Math.abs(balanco) * 0.6;
+function tiroTexto(ctx, texto, x, y, tamanho, cor, alinhar = "left", espaco = 0) {
+  ctx.font = `800 ${tamanho}px ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace`;
+  ctx.textAlign = alinhar;
+  ctx.textBaseline = "alphabetic";
+
+  if ("letterSpacing" in ctx) ctx.letterSpacing = `${espaco}px`;
+
+  ctx.lineJoin = "round";
+  ctx.lineWidth = Math.max(2, tamanho / 6);
+  ctx.strokeStyle = "rgba(0,0,0,0.65)";
+  ctx.strokeText(texto, x, y);
+  ctx.fillStyle = cor;
+  ctx.fillText(texto, x, y);
+
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+}
+
+function tiroPlaca(ctx, x, y, w, h, raio = 8) {
+  ctx.beginPath();
+  ctx.moveTo(x + raio, y);
+  ctx.arcTo(x + w, y, x + w, y + h, raio);
+  ctx.arcTo(x + w, y + h, x, y + h, raio);
+  ctx.arcTo(x, y + h, x, y, raio);
+  ctx.arcTo(x, y, x + w, y, raio);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(6,10,22,0.58)";
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(120,200,255,0.25)";
+  ctx.stroke();
+}
+
+function tiroDesenharArma(ctx, cw, ch, jogo) {
+  const k = (ch * 0.46) / 230;                       // 230 unidades = altura da arma
+  const balanco = Math.sin(jogo.passo * 9) * 5 * jogo.andando;
+  const sobe = Math.abs(Math.cos(jogo.passo * 9)) * 4 * jogo.andando;
+  const coice = jogo.recuo;                          // 1 → 0 depois de cada tiro
+  const recarga = jogo.recarregando > 0 ? Math.sin((1 - jogo.recarregando / TIRO.arma.recarga) * Math.PI) : 0;
 
   ctx.save();
-  ctx.translate(cx, base);
-  ctx.scale(escala, escala);
+  ctx.translate(cw * 0.5 + balanco, ch + 6 * k + sobe + coice * 22 * k + recarga * 120 * k);
+  ctx.rotate((coice * -0.045) + recarga * 0.35);
+  ctx.scale(k, k);
 
-  // cano e corpo
-  ctx.fillStyle = "#2a2f3a";
-  ctx.fillRect(-14, -118, 28, 70);
-  ctx.fillStyle = "#4d5667";
-  ctx.fillRect(-10, -118, 8, 70);
-  ctx.fillStyle = "#14171d";
-  ctx.fillRect(-14, -118, 28, 6);
+  // antebraço (manga)
+  let g = ctx.createLinearGradient(-80, 0, 80, 0);
 
-  // corpo
-  ctx.fillStyle = "#3a4150";
+  g.addColorStop(0, "#1a2130");
+  g.addColorStop(0.5, "#34415a");
+  g.addColorStop(1, "#1a2130");
+  ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.moveTo(-34, 0);
-  ctx.lineTo(-24, -58);
-  ctx.lineTo(24, -58);
-  ctx.lineTo(34, 0);
+  ctx.moveTo(-86, 4);
+  ctx.lineTo(-50, -70);
+  ctx.lineTo(50, -70);
+  ctx.lineTo(86, 4);
   ctx.closePath();
   ctx.fill();
   ctx.fillStyle = "#00e5ff";
-  ctx.fillRect(-4, -50, 8, 26);
-  ctx.fillStyle = "#1c2028";
-  ctx.fillRect(-34, -6, 68, 6);
+  ctx.fillRect(-52, -70, 104, 4);
 
-  // mão
-  ctx.fillStyle = "#c98a63";
-  ctx.fillRect(-22, -22, 44, 26);
+  // mão e empunhadura
+  g = ctx.createLinearGradient(-44, 0, 44, 0);
+  g.addColorStop(0, "#9a6444");
+  g.addColorStop(0.5, "#dba37c");
+  g.addColorStop(1, "#8d5a3c");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-46, -62);
+  ctx.lineTo(-34, -112);
+  ctx.lineTo(34, -112);
+  ctx.lineTo(46, -62);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(60,30,18,0.55)";
+  ctx.lineWidth = 2;
 
-  // clarão do tiro
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-40 + i * 3, -72 - i * 12);
+    ctx.lineTo(40 - i * 3, -72 - i * 12);
+    ctx.stroke();
+  }
+
+  // corpo da arma (parte de trás, mais perto de quem olha)
+  g = ctx.createLinearGradient(-36, 0, 36, 0);
+  g.addColorStop(0, "#232a38");
+  g.addColorStop(0.45, "#5b667c");
+  g.addColorStop(1, "#262d3b");
+  ctx.fillStyle = g;
+  ctx.fillRect(-36, -158, 72, 52);
+
+  // corrediça em perspectiva (afunila para a frente)
+  g = ctx.createLinearGradient(-26, 0, 26, 0);
+  g.addColorStop(0, "#313a4b");
+  g.addColorStop(0.5, "#8793aa");
+  g.addColorStop(1, "#343d4f");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-30, -158);
+  ctx.lineTo(30, -158);
+  ctx.lineTo(15, -214);
+  ctx.lineTo(-15, -214);
+  ctx.closePath();
+  ctx.fill();
+
+  // faixa de energia
+  ctx.fillStyle = "#00e5ff";
+  ctx.shadowColor = "#00e5ff";
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.moveTo(-3.5, -160);
+  ctx.lineTo(3.5, -160);
+  ctx.lineTo(1.6, -208);
+  ctx.lineTo(-1.6, -208);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // boca do cano
+  ctx.fillStyle = "#10141c";
+  ctx.beginPath();
+  ctx.ellipse(0, -216, 15, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#04060a";
+  ctx.beginPath();
+  ctx.ellipse(0, -216, 7, 2.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // alça de mira e massa de mira
+  ctx.fillStyle = "#0e1218";
+  ctx.fillRect(-26, -166, 10, 8);
+  ctx.fillRect(16, -166, 10, 8);
+  ctx.fillRect(-2.5, -222, 5, 8);
+
+  // brilho de borda
+  ctx.strokeStyle = "rgba(255,255,255,0.3)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-30, -158);
+  ctx.lineTo(-15, -214);
+  ctx.stroke();
+
+  // clarão do tiro: estrela + núcleo + feixe, na boca do cano
   if (jogo.clarao > 0) {
-    ctx.fillStyle = "#fff3a6";
+    const forca = Math.min(1, jogo.clarao / 0.07);
+    const raio = 32 * (0.7 + forca * 0.5);
+
+    ctx.save();
+    ctx.translate(0, -222);
+    ctx.globalCompositeOperation = "lighter";
+
+    const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, raio * 1.5);
+
+    halo.addColorStop(0, "rgba(255,240,180,0.95)");
+    halo.addColorStop(0.35, "rgba(255,150,40,0.55)");
+    halo.addColorStop(1, "rgba(255,80,0,0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(-raio * 1.5, -raio * 1.5, raio * 3, raio * 3);
+
+    ctx.fillStyle = "rgba(255,230,140,0.95)";
     ctx.beginPath();
-    ctx.arc(0, -126, 20, 0, Math.PI * 2);
+
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + 0.2;
+      const r = i % 2 === 0 ? raio : raio * 0.32;
+
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r * 1.25);
+    }
+
+    ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = "#ff9d2e";
+
+    ctx.fillStyle = "#ffffff";
     ctx.beginPath();
-    ctx.arc(0, -126, 11, 0, Math.PI * 2);
+    ctx.arc(0, 0, raio * 0.26, 0, Math.PI * 2);
     ctx.fill();
+
+    // feixe indo para a frente
+    ctx.fillStyle = "rgba(255,200,90,0.7)";
+    ctx.beginPath();
+    ctx.moveTo(-5, 0);
+    ctx.lineTo(5, 0);
+    ctx.lineTo(1.5, -raio * 1.6);
+    ctx.lineTo(-1.5, -raio * 1.6);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
   }
 
   ctx.restore();
 }
 
-function tiroDesenharMira(ctx, W, H) {
-  const cx = Math.round(W / 2);
-  const cy = Math.round(H / 2);
+function tiroDesenharMira(ctx, cw, ch, jogo) {
+  const cx = cw / 2;
+  const cy = ch / 2;
+  const abre = 6 + jogo.recuo * 7;
+  const cor = jogo.acerto > 0 ? "#ff4d6d" : "#ffffff";
 
-  ctx.fillStyle = "rgba(255,255,255,0.9)";
-  ctx.fillRect(cx - 1, cy - 6, 2, 4);
-  ctx.fillRect(cx - 1, cy + 3, 2, 4);
-  ctx.fillRect(cx - 6, cy - 1, 4, 2);
-  ctx.fillRect(cx + 3, cy - 1, 4, 2);
+  ctx.lineCap = "round";
+
+  for (const passo of [3.5, 1.4]) {
+    ctx.strokeStyle = passo > 2 ? "rgba(0,0,0,0.55)" : cor;
+    ctx.lineWidth = passo;
+    ctx.beginPath();
+    ctx.moveTo(cx - abre - 8, cy); ctx.lineTo(cx - abre, cy);
+    ctx.moveTo(cx + abre, cy); ctx.lineTo(cx + abre + 8, cy);
+    ctx.moveTo(cx, cy - abre - 8); ctx.lineTo(cx, cy - abre);
+    ctx.moveTo(cx, cy + abre); ctx.lineTo(cx, cy + abre + 8);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = cor;
+  ctx.fillRect(cx - 1, cy - 1, 2, 2);
+
+  // marcador de acerto (X)
+  if (jogo.acerto > 0) {
+    const d = 10 + (0.18 - jogo.acerto) * 40;
+
+    ctx.strokeStyle = jogo.acertoFatal ? "#ff2e63" : "#ffffff";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - d, cy - d); ctx.lineTo(cx - d * 0.45, cy - d * 0.45);
+    ctx.moveTo(cx + d, cy - d); ctx.lineTo(cx + d * 0.45, cy - d * 0.45);
+    ctx.moveTo(cx - d, cy + d); ctx.lineTo(cx - d * 0.45, cy + d * 0.45);
+    ctx.moveTo(cx + d, cy + d); ctx.lineTo(cx + d * 0.45, cy + d * 0.45);
+    ctx.stroke();
+  }
 }
 
-function tiroDesenharMinimapa(ctx, W, jogo) {
-  const celula = W >= 320 ? 3 : 2;
+function tiroDesenharMinimapa(ctx, cw, jogo) {
+  const celula = cw >= 520 ? 4 : 3;
   const largura = TIRO_MAPA[0].length * celula;
   const altura = TIRO_MAPA.length * celula;
-  const x0 = W - largura - 4;
-  const y0 = 4;
+  const x0 = cw - largura - 10;
+  const y0 = 10;
 
-  ctx.fillStyle = "rgba(4,8,16,0.55)";
-  ctx.fillRect(x0 - 1, y0 - 1, largura + 2, altura + 2);
+  tiroPlaca(ctx, x0 - 4, y0 - 4, largura + 8, altura + 8, 6);
 
   for (let y = 0; y < TIRO_MAPA.length; y++) {
     for (let x = 0; x < TIRO_MAPA[0].length; x++) {
@@ -350,82 +518,96 @@ function tiroDesenharMinimapa(ctx, W, jogo) {
   ctx.fillStyle = "#ff2e63";
 
   for (const e of jogo.inimigos) {
-    if (e.estado !== "morrendo") ctx.fillRect(x0 + e.x * celula - 1, y0 + e.y * celula - 1, 2, 2);
+    if (e.estado !== "morrendo") {
+      ctx.beginPath();
+      ctx.arc(x0 + e.x * celula, y0 + e.y * celula, celula * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
+  const px = x0 + jogo.x * celula;
+  const py = y0 + jogo.y * celula;
+
   ctx.fillStyle = "#00e5ff";
-  ctx.fillRect(x0 + jogo.x * celula - 1, y0 + jogo.y * celula - 1, 3, 3);
-  ctx.fillRect(x0 + (jogo.x + Math.cos(jogo.ang) * 1.6) * celula, y0 + (jogo.y + Math.sin(jogo.ang) * 1.6) * celula, 1, 1);
+  ctx.beginPath();
+  ctx.arc(px, py, celula * 0.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#00e5ff";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(px, py);
+  ctx.lineTo(px + Math.cos(jogo.ang) * celula * 2.6, py + Math.sin(jogo.ang) * celula * 2.6);
+  ctx.stroke();
 }
 
-function tiroDesenharHud(ctx, W, H, jogo) {
-  const fonte = Math.max(8, Math.round(Math.min(H / 20, W / 17)));
-  const margem = Math.round(H / 40) + 2;
+function tiroDesenharHud(ctx, cw, ch, jogo) {
+  const u = Math.max(0.85, Math.min(1.25, Math.min(cw, ch) / 440));
+  const m = 10;
 
-  ctx.font = `700 ${fonte}px monospace`;
-  ctx.textBaseline = "alphabetic";
+  // Placar e onda (alto, à esquerda)
+  const larg = 118 * u;
 
-  // Vida (barra embaixo à esquerda)
-  const larguraBarra = Math.round(W * 0.3);
-  const alturaBarra = Math.round(fonte * 0.7);
-  const yBarra = H - margem - alturaBarra;
-  const proporcao = Math.max(0, jogo.vida / TIRO.jogador.vidaMaxima);
+  tiroPlaca(ctx, m, m, larg, 50 * u);
+  tiroTexto(ctx, traduzir("tiro.placar"), m + 10, m + 16 * u, 10 * u, "rgba(180,210,255,0.85)", "left", 1.5);
+  tiroTexto(ctx, String(jogo.pontos), m + 10, m + 40 * u, 22 * u, "#ffffff");
+  tiroTexto(ctx, traduzir("tiro.onda", { n: Math.max(1, jogo.onda) }), m + larg - 8, m + 40 * u, 13 * u, "#37f2ff", "right");
 
-  ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(255,255,255,0.9)";
-  ctx.fillText(traduzir("tiro.vida"), margem, yBarra - 3);
-  ctx.fillStyle = "rgba(0,0,0,0.6)";
-  ctx.fillRect(margem, yBarra, larguraBarra, alturaBarra);
-  ctx.fillStyle = proporcao > 0.35 ? "#37f27a" : "#ff2e63";
-  ctx.fillRect(margem + 1, yBarra + 1, Math.max(0, Math.round((larguraBarra - 2) * proporcao)), alturaBarra - 2);
-
-  // Munição (embaixo à direita, acima dos botões de toque)
-  // Em tela estreita (celular em pé) vai para o alto, longe dos botões de toque
-  const estreita = W < 260;
-  const yMunicao = estreita ? margem + fonte : H - margem - 2;
-  const yRotulo = estreita ? margem + fonte * 2.1 : H - margem - fonte - 2;
-
-  ctx.textAlign = "right";
-  ctx.fillStyle = jogo.recarregando > 0 ? "#ffd23f" : "#ffffff";
-  ctx.fillText(jogo.recarregando > 0 ? traduzir("tiro.recarregando") : `${jogo.municao} / ${jogo.reserva}`, W - margem, yMunicao);
-  ctx.fillStyle = "rgba(255,255,255,0.7)";
-  ctx.fillText(traduzir("tiro.municao"), W - margem, yRotulo);
-
-  // Placar e onda (no alto, à esquerda)
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText(`${traduzir("tiro.placar")} ${jogo.pontos}`, margem, margem + fonte);
-  ctx.fillStyle = "#37f2ff";
-  ctx.fillText(traduzir("tiro.onda", { n: Math.max(1, jogo.onda) }), margem, margem + fonte * 2.1);
-
-  // Faixa de aviso de nova onda, no alto e pequena (não cobre o centro)
+  // Aviso de nova onda: pílula pequena no alto, no centro
   if (jogo.avisoDeOnda > 0 && jogo.onda > 1) {
     ctx.globalAlpha = Math.min(1, jogo.avisoDeOnda);
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#ffd23f";
-    ctx.fillText(traduzir("tiro.onda", { n: jogo.onda }), W / 2, margem + fonte * 1.6);
+    tiroTexto(ctx, traduzir("tiro.onda", { n: jogo.onda }), cw / 2, 40 * u, 20 * u, "#ffd23f", "center", 2);
     ctx.globalAlpha = 1;
   }
 
+  // Munição e vida (embaixo, à esquerda; os botões ficam à direita)
+  const barra = Math.min(150 * u, cw * 0.36);
+  const baixo = ch - m;
+  const pouca = jogo.municao <= 3 && jogo.reserva <= 12;
+  const texto = jogo.recarregando > 0 ? traduzir("tiro.recarregando") : `${jogo.municao} / ${jogo.reserva}`;
+
+  tiroPlaca(ctx, m, baixo - 74 * u, barra + 20, 74 * u);
+  tiroTexto(ctx, traduzir("tiro.municao"), m + 10, baixo - 56 * u, 10 * u, "rgba(180,210,255,0.85)", "left", 1.5);
+  tiroTexto(ctx, texto, m + 10, baixo - 36 * u, (jogo.recarregando > 0 ? 15 : 22) * u, jogo.recarregando > 0 ? "#ffd23f" : pouca ? "#ff4d6d" : "#ffffff");
+  tiroTexto(ctx, traduzir("tiro.vida"), m + 10, baixo - 20 * u, 10 * u, "rgba(180,210,255,0.85)", "left", 1.5);
+
+  const prop = Math.max(0, jogo.vida / TIRO.jogador.vidaMaxima);
+  const yBarra = baixo - 14 * u;
+
+  ctx.fillStyle = "rgba(0,0,0,0.6)";
+  ctx.fillRect(m + 10, yBarra, barra, 8 * u);
+  ctx.fillStyle = prop > 0.35 ? "#37f27a" : "#ff2e63";
+  ctx.fillRect(m + 10, yBarra, barra * prop, 8 * u);
+
   // Sem munição
-  if (jogo.municao <= 0 && jogo.reserva <= 0) {
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#ff2e63";
-    ctx.fillText(traduzir("tiro.vazio"), W / 2, H * 0.72);
+  if (jogo.municao <= 0 && jogo.reserva <= 0) tiroTexto(ctx, traduzir("tiro.vazio"), cw / 2, ch * 0.7, 18 * u, "#ff4d6d", "center", 1.5);
+
+  // Minimapa
+  if (cw >= 300) tiroDesenharMinimapa(ctx, cw, jogo);
+}
+
+function tiroDesenharEfeitos(ctx, cw, ch, jogo) {
+  // Luz quente do tiro iluminando o cenário
+  if (jogo.clarao > 0) {
+    const luz = ctx.createRadialGradient(cw / 2, ch * 0.78, 10, cw / 2, ch * 0.78, ch * 0.75);
+
+    luz.addColorStop(0, `rgba(255,190,90,${(0.22 * jogo.clarao / 0.07).toFixed(3)})`);
+    luz.addColorStop(1, "rgba(255,120,30,0)");
+    ctx.fillStyle = luz;
+    ctx.fillRect(0, 0, cw, ch);
   }
 
-  // Dano: borda vermelha
-  if (jogo.piscaDeDano > 0) {
-    const alfa = Math.min(0.55, jogo.piscaDeDano * 1.2);
-    const grad = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, H * 0.85);
+  // Dano e vida baixa: bordas vermelhas
+  const baixa = jogo.vida > 0 && jogo.vida < 30 ? 0.18 + Math.sin(jogo.passo * 0 + performance.now() / 220) * 0.06 : 0;
+  const alfa = Math.max(Math.min(0.6, jogo.piscaDeDano * 1.3), baixa);
+
+  if (alfa > 0) {
+    const grad = ctx.createRadialGradient(cw / 2, ch / 2, ch * 0.25, cw / 2, ch / 2, ch * 0.85);
 
     grad.addColorStop(0, "rgba(255,0,40,0)");
     grad.addColorStop(1, `rgba(255,0,40,${alfa.toFixed(3)})`);
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, cw, ch);
   }
-
-  if (W >= 200) tiroDesenharMinimapa(ctx, W, jogo);
 }
 
 function tiroDesenharQuadro() {
@@ -438,9 +620,22 @@ function tiroDesenharQuadro() {
 
   ctx.imageSmoothingEnabled = false;
   tiroRenderizarMundo(ctx, W, H, tiroJogo);
-  tiroDesenharArma(ctx, W, H, tiroJogo);
-  tiroDesenharMira(ctx, W, H);
-  tiroDesenharHud(ctx, W, H, tiroJogo);
+
+  const camada = document.getElementById("tiroHudCanvas");
+  const hud = camada && camada.getContext ? camada.getContext("2d") : null;
+
+  if (!hud) return;
+
+  const dpr = tiroJogo.dpr || 1;
+  const cw = camada.width / dpr;
+  const ch = camada.height / dpr;
+
+  hud.setTransform(dpr, 0, 0, dpr, 0, 0);
+  hud.clearRect(0, 0, cw, ch);
+  tiroDesenharEfeitos(hud, cw, ch, tiroJogo);
+  tiroDesenharArma(hud, cw, ch, tiroJogo);
+  tiroDesenharMira(hud, cw, ch, tiroJogo);
+  tiroDesenharHud(hud, cw, ch, tiroJogo);
 }
 
 // ----- Tamanho do desenho: altura fixa, largura segue a proporção da tela -----
@@ -459,6 +654,17 @@ function tiroAjustarTamanho() {
   tiroJogo.largura = Math.max(TIRO.larguraMinima, Math.min(TIRO.larguraMaxima, Math.round(TIRO.alturaInterna * proporcao)));
   canvas.width = tiroJogo.largura;
   canvas.height = tiroJogo.altura;
+
+  // Camada do HUD e da arma: resolução real da tela (texto e arma nítidos)
+  const camada = document.getElementById("tiroHudCanvas");
+  const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+
+  tiroJogo.dpr = dpr;
+
+  if (camada) {
+    camada.width = Math.round(larguraDaTela * dpr);
+    camada.height = Math.round(alturaDaTela * dpr);
+  }
 }
 
 // ----- Laço -----
