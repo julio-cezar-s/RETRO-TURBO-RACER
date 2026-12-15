@@ -7,6 +7,12 @@
 
 const defesaJogo = {
   estado: "parado", // parado | inicio | jogando | pausado | fim
+  fase: 0,
+  faseEscolhida: 0,
+  liberadas: 0,
+  vitoria: false,
+  objetivo: 10,
+  vidaFase: 1,
   emPe: false,
   colunas: DEFESA.colunas,
   linhas: DEFESA.linhas,
@@ -54,21 +60,41 @@ function defesaEhToque() {
   }
 }
 
-// ----- Recorde (só a melhor onda) -----
+// ----- Recorde por fase (a melhor onda) e fases liberadas -----
 
-function defesaLerRecorde() {
+function defesaChaveDoRecorde(fase) {
+  return fase === 0 ? DEFESA.recordeChave : `${DEFESA.recordeChave}${fase + 1}`;
+}
+
+function defesaLerRecorde(fase = 0) {
   try {
-    return Math.max(0, Number(localStorage.getItem(DEFESA.recordeChave)) || 0);
+    return Math.max(0, Number(localStorage.getItem(defesaChaveDoRecorde(fase))) || 0);
   } catch (erro) {
     return 0;
   }
 }
 
-function defesaGravarRecorde(onda) {
+function defesaGravarRecorde(onda, fase = 0) {
   try {
-    localStorage.setItem(DEFESA.recordeChave, String(onda));
+    localStorage.setItem(defesaChaveDoRecorde(fase), String(onda));
   } catch (erro) {
     // sem armazenamento: o recorde vale só nesta sessão
+  }
+}
+
+function defesaLerLiberadas() {
+  try {
+    return Math.max(0, Math.min(DEFESA_FASES.length - 1, Number(localStorage.getItem(DEFESA.fasesChave)) || 0));
+  } catch (erro) {
+    return 0;
+  }
+}
+
+function defesaGravarLiberadas(n) {
+  try {
+    localStorage.setItem(DEFESA.fasesChave, String(n));
+  } catch (erro) {
+    // sem armazenamento: vale só nesta sessão
   }
 }
 
@@ -134,8 +160,9 @@ function defesaSom(nome) {
 
 // ----- Partida -----
 
-function defesaNovaPartida() {
+function defesaNovaPartida(fase = defesaJogo.faseEscolhida) {
   const j = defesaJogo;
+  const cfg = DEFESA_FASES[Math.max(0, Math.min(DEFESA_FASES.length - 1, fase))];
   const largura = Number(window.innerWidth) || 0;
   const altura = Number(window.innerHeight) || 0;
 
@@ -143,7 +170,12 @@ function defesaNovaPartida() {
   j.colunas = j.emPe ? DEFESA.linhas : DEFESA.colunas;
   j.linhas = j.emPe ? DEFESA.colunas : DEFESA.linhas;
 
-  const pontos = defesaCaminhoPara(j.emPe);
+  j.fase = DEFESA_FASES.indexOf(cfg);
+  j.objetivo = cfg.objetivo;
+  j.vidaFase = cfg.vida;
+  j.vitoria = false;
+
+  const pontos = defesaCaminhoPara(j.emPe, j.fase);
 
   j.caminho = defesaMedirCaminho(pontos);
   j.celulasCaminho = defesaCelulasDoCaminho(pontos);
@@ -152,7 +184,7 @@ function defesaNovaPartida() {
   j.tiros = [];
   j.particulas = [];
   j.energia = DEFESA.energiaInicial;
-  j.sucata = DEFESA.sucataInicial;
+  j.sucata = cfg.sucata;
   j.onda = 0;
   j.ondaAtiva = false;
   j.auto = false;
@@ -165,7 +197,7 @@ function defesaNovaPartida() {
   j.aviso = "";
   j.avisoTempo = 0;
   j.novoRecorde = false;
-  j.recorde = defesaLerRecorde();
+  j.recorde = defesaLerRecorde(j.fase);
   j.cacheHud = {};
 }
 
@@ -267,7 +299,7 @@ function defesaIniciarOnda() {
 function defesaCriarRobo(tipo) {
   const j = defesaJogo;
   const modelo = DEFESA_ROBOS[tipo];
-  const vida = Math.round(modelo.vida * defesaVidaDaOnda(j.onda));
+  const vida = Math.round(modelo.vida * defesaVidaDaOnda(j.onda) * j.vidaFase);
   const p = defesaPontoNoCaminho(j.caminho, 0);
 
   j.robos.push({
@@ -458,26 +490,43 @@ function defesaPasso(dt) {
     defesaAvisar(traduzir("defesa.ondaVencida", { n: j.onda, bonus }));
     defesaSom("ondaVencida");
 
+    // Meta da fase cumprida: vitória
+    if (j.onda >= j.objetivo) {
+      defesaTerminar(true);
+      return;
+    }
+
     // Modo automático: a próxima onda já sai, sem pausa
     if (j.auto) defesaIniciarOnda();
   }
 }
 
-function defesaTerminar() {
+function defesaTerminar(venceu = false) {
   const j = defesaJogo;
 
   j.estado = "fim";
-  defesaSom("fim");
+  j.vitoria = venceu;
+  j.auto = false;
+  defesaSom(venceu ? "ondaVencida" : "fim");
 
-  // A onda em que caiu não conta como vencida
-  const alcancada = Math.max(0, j.onda - 1);
+  // Perdendo, a onda em que caiu não conta como vencida
+  const alcancada = venceu ? j.onda : Math.max(0, j.onda - 1);
 
   if (alcancada > j.recorde) {
     j.recorde = alcancada;
     j.novoRecorde = true;
-    defesaGravarRecorde(alcancada);
+    defesaGravarRecorde(alcancada, j.fase);
   }
 
+  j.faseNova = false;
+
+  if (venceu && j.fase < DEFESA_FASES.length - 1 && j.liberadas < j.fase + 1) {
+    j.liberadas = j.fase + 1;
+    j.faseNova = true;
+    defesaGravarLiberadas(j.liberadas);
+  }
+
+  j.faseEscolhida = j.fase;
   defesaMostrarPainel("fim");
 }
 
@@ -500,11 +549,122 @@ function defesaAjustarTamanho() {
   j.tam = { w, h, cel, ox: Math.floor((w - cel * j.colunas) / 2), oy: Math.floor((h - cel * j.linhas) / 2), dpr };
 }
 
-// Fundo realista: grama com textura, terra batida com trilhas, pedras e árvores. Pintado uma vez e guardado.
+// Ambientes (um por fase): cores do chão, das plataformas e do caminho, enfeites e efeito de clima
+const DEFESA_TEMAS = {
+  campo: {
+    chao: ["#27502f", "#173a25"], manchas: ["rgba(110,190,90,0.16)", "rgba(8,30,16,0.22)"],
+    folhas: ["rgba(120,200,95,0.35)", "rgba(30,85,45,0.45)", "rgba(180,220,110,0.28)"],
+    pedra: ["#6a7a72", "#46544f", "#2f3a38"], caminho: ["#2a2118", "#5b4731", "#7a6244", "#86704f"], trilha: "rgba(40,28,16,0.35)",
+    cascalho: ["rgba(255,235,200,0.22)", "rgba(30,20,10,0.3)"], decor: "arvore", vinheta: "rgba(0,0,10,0.5)", luz: "rgba(255,240,200,0.1)", clima: "nada",
+  },
+  deserto: {
+    chao: ["#dcb86e", "#b98a46"], manchas: ["rgba(255,228,160,0.28)", "rgba(120,70,20,0.2)"],
+    folhas: ["rgba(255,236,176,0.3)", "rgba(150,100,40,0.35)", "rgba(255,255,255,0.16)"],
+    pedra: ["#cdb088", "#a4855c", "#6e5538"], caminho: ["#3b2a18", "#6e5236", "#8a6a42", "#957550"], trilha: "rgba(50,32,14,0.3)",
+    cascalho: ["rgba(255,240,200,0.3)", "rgba(60,40,20,0.3)"], decor: "cacto", vinheta: "rgba(60,20,0,0.45)", luz: "rgba(255,220,150,0.16)", clima: "poeira", dunas: true,
+  },
+  neve: {
+    chao: ["#e8f1f8", "#bdd3e3"], manchas: ["rgba(255,255,255,0.45)", "rgba(110,150,195,0.22)"],
+    folhas: ["rgba(255,255,255,0.75)", "rgba(150,190,220,0.4)", "rgba(200,225,245,0.55)"],
+    pedra: ["#a6bccc", "#778fa4", "#52687b"], caminho: ["#33445a", "#62788f", "#8da3b9", "#a3b7ca"], trilha: "rgba(40,60,90,0.3)",
+    cascalho: ["rgba(255,255,255,0.45)", "rgba(40,60,90,0.3)"], decor: "pinheiro", vinheta: "rgba(0,25,60,0.42)", luz: "rgba(220,240,255,0.14)", clima: "neve", gelo: true,
+  },
+  vulcao: {
+    chao: ["#3d2622", "#1c1110"], manchas: ["rgba(170,70,30,0.22)", "rgba(0,0,0,0.38)"],
+    folhas: ["rgba(255,120,40,0.22)", "rgba(0,0,0,0.5)", "rgba(130,64,44,0.35)"],
+    pedra: ["#62504b", "#3f312e", "#261b19"], caminho: ["#150906", "#3a2018", "#5a372b", "#6c4234"], trilha: "rgba(10,4,2,0.4)",
+    cascalho: ["rgba(255,150,70,0.28)", "rgba(0,0,0,0.4)"], decor: "lava", vinheta: "rgba(40,0,0,0.58)", luz: "rgba(255,120,40,0.12)", clima: "brasa", rachaduras: true, brilhoCaminho: true,
+  },
+  fabrica: {
+    chao: ["#2d3342", "#1a1f2b"], manchas: ["rgba(120,140,180,0.12)", "rgba(0,0,0,0.3)"],
+    folhas: ["rgba(160,180,220,0.12)", "rgba(0,0,0,0.3)", "rgba(60,200,255,0.14)"],
+    pedra: ["#5d6879", "#404959", "#272d39"], caminho: ["#0c0f16", "#c9a227", "#394150", "#4b5668"], trilha: "rgba(80,220,255,0.28)",
+    cascalho: ["rgba(80,220,255,0.28)", "rgba(0,0,0,0.38)"], decor: "antena", vinheta: "rgba(0,0,25,0.52)", luz: "rgba(120,200,255,0.1)", clima: "faisca", placas: true,
+  },
+};
+
+function defesaTemaAtual() {
+  return DEFESA_TEMAS[DEFESA_FASES[defesaJogo.fase].tema];
+}
+
+// Enfeite de canto de célula, de acordo com o ambiente
+function defesaPintarEnfeite(c, tema, px, py, cel, rnd) {
+  const r = cel * (0.13 + rnd() * 0.07);
+
+  if (tema.decor === "arvore") {
+    if (rnd() > 0.45) {
+      defesaSombraSuave(c, px + r * 0.5, py + r * 0.7, r * 1.6, 0.45);
+
+      const copa = c.createRadialGradient(px - r * 0.3, py - r * 0.4, r * 0.1, px, py, r);
+
+      copa.addColorStop(0, "#5fae5a");
+      copa.addColorStop(0.6, "#2c7a3d");
+      copa.addColorStop(1, "#154a26");
+      c.fillStyle = copa;
+      c.beginPath();
+      c.arc(px, py, r, 0, Math.PI * 2);
+      c.fill();
+    } else {
+      defesaPintarRocha(c, px, py, cel * 0.07, "#c2c7c9", "#5d6366");
+    }
+  } else if (tema.decor === "cacto") {
+    if (rnd() > 0.4) {
+      defesaSombraSuave(c, px + 3, py + 4, cel * 0.12, 0.4);
+      defesaLinha(c, px, py - cel * 0.12, px, py + cel * 0.1, cel * 0.07, "#3f8a45");
+      defesaLinha(c, px, py - cel * 0.02, px + cel * 0.07, py - cel * 0.06, cel * 0.04, "#3f8a45");
+      defesaCirculo(c, px, py - cel * 0.13, cel * 0.04, "#e86a8a");
+    } else {
+      defesaPintarRocha(c, px, py, cel * 0.08, "#d9c09a", "#7e6244");
+    }
+  } else if (tema.decor === "pinheiro") {
+    if (rnd() > 0.4) {
+      defesaSombraSuave(c, px + 3, py + 4, cel * 0.14, 0.35);
+
+      for (let k = 0; k < 3; k += 1) {
+        const w = cel * (0.13 - k * 0.025);
+        const y = py + cel * 0.05 - k * cel * 0.07;
+
+        c.fillStyle = k === 2 ? "#e9f3fa" : "#245a43";
+        c.beginPath();
+        c.moveTo(px, y - cel * 0.1);
+        c.lineTo(px + w, y + cel * 0.04);
+        c.lineTo(px - w, y + cel * 0.04);
+        c.closePath();
+        c.fill();
+      }
+    } else {
+      defesaPintarRocha(c, px, py, cel * 0.07, "#eef5fa", "#7f95a8");
+    }
+  } else if (tema.decor === "lava") {
+    defesaPintarRocha(c, px, py, cel * (0.06 + rnd() * 0.04), "#6d5750", "#1d1411");
+    defesaBrilho(c, px, py, cel * 0.16, "#ff6a1e", 0.35);
+  } else {
+    // antena / luminária da fábrica
+    defesaCirculo(c, px, py, cel * 0.06, "#4d596d", "#10141c", 1);
+    defesaBrilho(c, px, py, cel * 0.14, rnd() > 0.5 ? "#38d9ff" : "#ff3fa4", 0.5);
+    defesaCirculo(c, px, py, cel * 0.025, "#ffffff");
+  }
+}
+
+function defesaPintarRocha(c, px, py, r, luz, sombra) {
+  defesaSombraSuave(c, px + 2, py + 3, r * 2, 0.4);
+
+  const rocha = c.createRadialGradient(px - r * 0.3, py - r * 0.3, 1, px, py, r);
+
+  rocha.addColorStop(0, luz);
+  rocha.addColorStop(1, sombra);
+  c.fillStyle = rocha;
+  c.beginPath();
+  c.arc(px, py, r, 0, Math.PI * 2);
+  c.fill();
+}
+
+// Fundo realista, de acordo com o ambiente da fase. Pintado uma vez e guardado.
 function defesaPintarFundo(c, cel, j) {
+  const tema = defesaTemaAtual();
   const W = cel * j.colunas;
   const H = cel * j.linhas;
-  let semente = 1234567;
+  let semente = 1234567 + j.fase * 7919;
   const rnd = () => {
     semente = (semente + 0x6d2b79f5) | 0;
     let t = Math.imul(semente ^ (semente >>> 15), 1 | semente);
@@ -516,25 +676,113 @@ function defesaPintarFundo(c, cel, j) {
 
   const base = c.createLinearGradient(0, 0, W, H);
 
-  base.addColorStop(0, "#27502f");
-  base.addColorStop(1, "#173a25");
+  base.addColorStop(0, tema.chao[0]);
+  base.addColorStop(1, tema.chao[1]);
   c.fillStyle = base;
   c.fillRect(0, 0, W, H);
 
-  // manchas grandes de grama clara e escura
+  // manchas grandes claras e escuras
   for (let i = 0; i < 40; i += 1) {
     const x = rnd() * W;
     const y = rnd() * H;
     const r = cel * (0.8 + rnd() * 1.6);
     const gg = c.createRadialGradient(x, y, 0, x, y, r);
 
-    gg.addColorStop(0, rnd() > 0.5 ? "rgba(110,190,90,0.16)" : "rgba(8,30,16,0.22)");
+    gg.addColorStop(0, rnd() > 0.5 ? tema.manchas[0] : tema.manchas[1]);
     gg.addColorStop(1, "rgba(0,0,0,0)");
     c.fillStyle = gg;
     c.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
-  // folhas de grama
+  // dunas de areia em ondas suaves
+  if (tema.dunas) {
+    for (let i = 0; i < 9; i += 1) {
+      const y = rnd() * H;
+
+      c.strokeStyle = i % 2 ? "rgba(255,240,190,0.22)" : "rgba(120,70,20,0.16)";
+      c.lineWidth = cel * 0.12;
+      c.beginPath();
+      c.moveTo(0, y);
+
+      for (let x = 0; x <= W; x += cel * 0.5) c.lineTo(x, y + Math.sin(x / (cel * 1.4) + i) * cel * 0.25);
+
+      c.stroke();
+    }
+  }
+
+  // placas de gelo
+  if (tema.gelo) {
+    for (let i = 0; i < 12; i += 1) {
+      const x = rnd() * W;
+      const y = rnd() * H;
+      const g = c.createRadialGradient(x, y, 0, x, y, cel * 0.8);
+
+      g.addColorStop(0, "rgba(150,210,255,0.35)");
+      g.addColorStop(1, "rgba(150,210,255,0)");
+      c.fillStyle = g;
+      c.beginPath();
+      c.ellipse(x, y, cel * 0.8, cel * 0.4, rnd() * 3, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
+  // piso de chapas metálicas
+  if (tema.placas) {
+    c.strokeStyle = "rgba(0,0,0,0.35)";
+    c.lineWidth = 1;
+
+    for (let x = 0; x <= W; x += cel / 2) {
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.lineTo(x, H);
+      c.stroke();
+    }
+
+    for (let y = 0; y <= H; y += cel / 2) {
+      c.beginPath();
+      c.moveTo(0, y);
+      c.lineTo(W, y);
+      c.stroke();
+    }
+
+    c.strokeStyle = "rgba(160,190,230,0.08)";
+
+    for (let x = 1; x <= W; x += cel / 2) {
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.lineTo(x, H);
+      c.stroke();
+    }
+
+    for (let i = 0; i < 160; i += 1) defesaCirculo(c, Math.round(rnd() * (W / (cel / 2))) * (cel / 2) + 3, Math.round(rnd() * (H / (cel / 2))) * (cel / 2) + 3, 1.2, "rgba(190,205,230,0.25)");
+  }
+
+  // rachaduras de lava brilhando
+  if (tema.rachaduras) {
+    for (let i = 0; i < 26; i += 1) {
+      let x = rnd() * W;
+      let y = rnd() * H;
+
+      c.strokeStyle = "rgba(255,110,30,0.55)";
+      c.lineWidth = 1.5 + rnd() * 1.5;
+      c.lineJoin = "round";
+      c.beginPath();
+      c.moveTo(x, y);
+
+      for (let k = 0; k < 5; k += 1) {
+        x += (rnd() - 0.5) * cel * 0.7;
+        y += (rnd() - 0.3) * cel * 0.6;
+        c.lineTo(x, y);
+      }
+
+      c.stroke();
+      c.strokeStyle = "rgba(255,230,120,0.5)";
+      c.lineWidth = 0.7;
+      c.stroke();
+    }
+  }
+
+  // detalhes do chão
   const folhas = Math.round((W * H) / 70);
 
   for (let i = 0; i < folhas; i += 1) {
@@ -542,7 +790,7 @@ function defesaPintarFundo(c, cel, j) {
     const y = rnd() * H;
     const tom = rnd();
 
-    c.strokeStyle = tom < 0.4 ? "rgba(120,200,95,0.35)" : tom < 0.8 ? "rgba(30,85,45,0.45)" : "rgba(180,220,110,0.28)";
+    c.strokeStyle = tom < 0.4 ? tema.folhas[0] : tom < 0.8 ? tema.folhas[1] : tema.folhas[2];
     c.lineWidth = 1;
     c.beginPath();
     c.moveTo(x, y);
@@ -550,7 +798,7 @@ function defesaPintarFundo(c, cel, j) {
     c.stroke();
   }
 
-  // bases de construção: plataformas de pedra em relevo
+  // bases de construção: plataformas em relevo
   for (let y = 0; y < j.linhas; y += 1) {
     for (let x = 0; x < j.colunas; x += 1) {
       if (j.celulasCaminho.has(`${x},${y}`)) continue;
@@ -569,9 +817,9 @@ function defesaPintarFundo(c, cel, j) {
 
       const pedra = c.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r);
 
-      pedra.addColorStop(0, "#6a7a72");
-      pedra.addColorStop(0.7, "#46544f");
-      pedra.addColorStop(1, "#2f3a38");
+      pedra.addColorStop(0, tema.pedra[0]);
+      pedra.addColorStop(0.7, tema.pedra[1]);
+      pedra.addColorStop(1, tema.pedra[2]);
       c.fillStyle = pedra;
       c.beginPath();
       c.arc(cx, cy, r, 0, Math.PI * 2);
@@ -586,7 +834,6 @@ function defesaPintarFundo(c, cel, j) {
       c.arc(cx, cy, r - 1, Math.PI * -0.05, Math.PI * 0.7);
       c.stroke();
 
-      // rachaduras e pontinhos de desgaste
       for (let k = 0; k < 6; k += 1) {
         const a = rnd() * Math.PI * 2;
         const d = rnd() * r * 0.8;
@@ -597,7 +844,7 @@ function defesaPintarFundo(c, cel, j) {
     }
   }
 
-  // caminho de terra batida
+  // caminho
   const { segs } = j.caminho;
   const traco = (largura, cor) => {
     c.strokeStyle = cor;
@@ -615,15 +862,17 @@ function defesaPintarFundo(c, cel, j) {
     c.stroke();
   };
 
-  traco(cel * 1.12, "rgba(0,0,0,0.3)");
-  traco(cel * 1.02, "#2a2118");
-  traco(cel * 0.94, "#5b4731");
-  traco(cel * 0.78, "#7a6244");
-  traco(cel * 0.5, "#86704f");
+  if (tema.brilhoCaminho) traco(cel * 1.35, "rgba(255,90,20,0.2)");
 
-  // trilhas de rodas e cascalho
+  traco(cel * 1.12, "rgba(0,0,0,0.3)");
+  traco(cel * 1.02, tema.caminho[0]);
+  traco(cel * 0.94, tema.caminho[1]);
+  traco(cel * 0.78, tema.caminho[2]);
+  traco(cel * 0.5, tema.caminho[3]);
+
+  // trilhas e cascalho
   for (const desvio of [-0.2, 0.2]) {
-    c.strokeStyle = "rgba(40,28,16,0.35)";
+    c.strokeStyle = tema.trilha;
     c.lineWidth = Math.max(1.5, cel * 0.07);
     c.beginPath();
 
@@ -648,67 +897,84 @@ function defesaPintarFundo(c, cel, j) {
       const px = (sg.x0 + (sg.x1 - sg.x0) * f) * cel - Math.sin(sg.ang) * off;
       const py = (sg.y0 + (sg.y1 - sg.y0) * f) * cel + Math.cos(sg.ang) * off;
 
-      c.fillStyle = rnd() > 0.5 ? "rgba(255,235,200,0.22)" : "rgba(30,20,10,0.3)";
+      c.fillStyle = rnd() > 0.5 ? tema.cascalho[0] : tema.cascalho[1];
       c.fillRect(px, py, 1 + rnd() * 1.5, 1 + rnd() * 1.5);
     }
   }
 
-  // árvores e pedras nos cantos que não encostam no caminho
+  // enfeites nos cantos que não encostam no caminho
   for (let y = 1; y < j.linhas; y += 1) {
     for (let x = 1; x < j.colunas; x += 1) {
       const ocupado = [[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]].some(([a, b]) => j.celulasCaminho.has(`${a},${b}`));
 
       if (ocupado || rnd() > 0.35) continue;
 
-      const px = x * cel;
-      const py = y * cel;
-
-      if (rnd() > 0.45) {
-        const r = cel * (0.13 + rnd() * 0.07);
-
-        defesaSombraSuave(c, px + r * 0.5, py + r * 0.7, r * 1.6, 0.45);
-
-        const copa = c.createRadialGradient(px - r * 0.3, py - r * 0.4, r * 0.1, px, py, r);
-
-        copa.addColorStop(0, "#5fae5a");
-        copa.addColorStop(0.6, "#2c7a3d");
-        copa.addColorStop(1, "#154a26");
-        c.fillStyle = copa;
-        c.beginPath();
-        c.arc(px, py, r, 0, Math.PI * 2);
-        c.fill();
-      } else {
-        const r = cel * 0.07;
-
-        defesaSombraSuave(c, px + 2, py + 3, r * 2, 0.4);
-
-        const rocha = c.createRadialGradient(px - r * 0.3, py - r * 0.3, 1, px, py, r);
-
-        rocha.addColorStop(0, "#c2c7c9");
-        rocha.addColorStop(1, "#5d6366");
-        c.fillStyle = rocha;
-        c.beginPath();
-        c.arc(px, py, r, 0, Math.PI * 2);
-        c.fill();
-      }
+      defesaPintarEnfeite(c, tema, x * cel, y * cel, cel, rnd);
     }
   }
 
-  // vinheta e luz vinda do canto superior esquerdo
+  // vinheta e luz do ambiente
   const vinheta = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
 
   vinheta.addColorStop(0, "rgba(0,0,0,0)");
-  vinheta.addColorStop(1, "rgba(0,0,10,0.5)");
+  vinheta.addColorStop(1, tema.vinheta);
   c.fillStyle = vinheta;
   c.fillRect(0, 0, W, H);
 
   const luz = c.createLinearGradient(0, 0, W, H);
 
-  luz.addColorStop(0, "rgba(255,240,200,0.1)");
-  luz.addColorStop(0.5, "rgba(255,240,200,0)");
+  luz.addColorStop(0, tema.luz);
+  luz.addColorStop(0.5, "rgba(255,255,255,0)");
   luz.addColorStop(1, "rgba(0,0,30,0.12)");
   c.fillStyle = luz;
   c.fillRect(0, 0, W, H);
+}
+
+// Clima animado do ambiente (neve, poeira, brasas, faíscas), calculado só pelo relógio
+function defesaDesenharClima(ctx) {
+  const j = defesaJogo;
+  const clima = defesaTemaAtual().clima;
+
+  if (clima === "nada") return;
+
+  const { cel, ox, oy } = j.tam;
+  const W = cel * j.colunas;
+  const H = cel * j.linhas;
+  const t = j.relogioVisual || 0;
+  const frac = (v) => v - Math.floor(v);
+
+  for (let i = 0; i < 70; i += 1) {
+    const a = frac(Math.sin(i * 12.9898) * 43758.5453);
+    const b = frac(Math.sin(i * 78.233) * 12345.6789);
+    const z = frac(Math.sin(i * 39.346) * 9876.5432);
+
+    if (clima === "neve") {
+      const x = frac(a + Math.sin(t * 0.7 + i) * 0.02) * W;
+      const y = frac(b + (t * (0.05 + z * 0.06))) * H;
+
+      ctx.fillStyle = `rgba(255,255,255,${0.45 + z * 0.4})`;
+      ctx.beginPath();
+      ctx.arc(ox + x, oy + y, 1 + z * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (clima === "brasa") {
+      const x = frac(a + Math.sin(t * 0.9 + i) * 0.03) * W;
+      const y = (1 - frac(b + t * (0.05 + z * 0.07))) * H;
+
+      defesaBrilho(ctx, ox + x, oy + y, 3 + z * 4, "#ff8a2a", 0.7 * (0.4 + z * 0.6));
+    } else if (clima === "poeira") {
+      const x = frac(a + t * (0.03 + z * 0.04)) * W;
+      const y = frac(b + Math.sin(t * 0.5 + i) * 0.03) * H;
+
+      ctx.fillStyle = `rgba(255,225,170,${0.12 + z * 0.14})`;
+      ctx.beginPath();
+      ctx.arc(ox + x, oy + y, 1 + z * 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (i < 30) {
+      const piscar = 0.5 + 0.5 * Math.sin(t * (1.5 + z * 3) + i);
+
+      defesaBrilho(ctx, ox + a * W, oy + b * H, 4 + z * 3, z > 0.5 ? "#38d9ff" : "#ff3fa4", 0.5 * piscar);
+    }
+  }
 }
 
 let defesaFundoCache = { chave: "", tela: null };
@@ -716,7 +982,7 @@ let defesaFundoCache = { chave: "", tela: null };
 function defesaFundo() {
   const j = defesaJogo;
   const { cel, dpr } = j.tam;
-  const chave = `${cel}|${j.colunas}|${j.linhas}|${dpr}`;
+  const chave = `${cel}|${j.colunas}|${j.linhas}|${dpr}|${j.fase}`;
 
   if (defesaFundoCache.chave === chave) return defesaFundoCache.tela;
 
@@ -1282,6 +1548,7 @@ function defesaDesenhar() {
   }
 
   ctx.globalAlpha = 1;
+  defesaDesenharClima(ctx);
 
   // Fantasma da torre que está sendo comprada (mouse)
   if (j.compra && j.hover) {
@@ -1331,7 +1598,7 @@ function defesaAtualizarHud() {
 
   defesaDefinirTexto("defesaEnergia", String(j.energia));
   defesaDefinirTexto("defesaSucata", String(Math.floor(j.sucata)));
-  defesaDefinirTexto("defesaOnda", String(j.onda));
+  defesaDefinirTexto("defesaOnda", `${j.onda}/${j.objetivo}`);
   defesaDefinirTexto("defesaVelBtn", `x${j.velocidade}`);
   defesaDefinirTexto(
     "defesaOndaBtn",
@@ -1420,7 +1687,9 @@ function defesaMostrarPainel(modo) {
   const subtitulo = document.getElementById("defesaSubtitulo");
   const resultado = document.getElementById("defesaResultado");
 
-  if (titulo) titulo.textContent = modo === "fim" ? traduzir("defesa.fim") : modo === "pausa" ? traduzir("defesa.pausado") : traduzir("defesa.titulo");
+  if (titulo) {
+    titulo.textContent = modo === "fim" ? (j.vitoria ? traduzir("defesa.venceu") : traduzir("defesa.fim")) : modo === "pausa" ? traduzir("defesa.pausado") : traduzir("defesa.titulo");
+  }
   if (subtitulo) subtitulo.classList.toggle("hidden", modo !== "inicio");
 
   if (resultado) {
@@ -1429,9 +1698,10 @@ function defesaMostrarPainel(modo) {
     let texto = "";
 
     if (modo === "fim") {
-      texto = traduzir("defesa.resultado", { onda: alcancada, abates: j.abates });
+      texto = j.vitoria ? traduzir("defesa.resultadoVenceu", { n: j.onda, abates: j.abates }) : traduzir("defesa.resultado", { onda: alcancada, abates: j.abates });
       texto += `\n${traduzir("defesa.recorde", { n: j.recorde })}`;
       if (j.novoRecorde) texto += `\n${traduzir("defesa.novoRecorde")}`;
+      if (j.faseNova) texto += `\n${traduzir("defesa.faseLiberada")}`;
     } else if (j.recorde > 0) {
       texto = traduzir("defesa.recorde", { n: j.recorde });
     }
@@ -1447,10 +1717,70 @@ function defesaMostrarPainel(modo) {
     controles.classList.toggle("hidden", modo !== "inicio");
   }
 
+  const objetivo = document.getElementById("defesaObjetivo");
+
+  if (objetivo) {
+    objetivo.textContent = traduzir("defesa.objetivo", { n: DEFESA_FASES[j.faseEscolhida].objetivo });
+    objetivo.classList.toggle("hidden", modo !== "inicio");
+  }
+
+  mostrar("defesaFases", modo === "inicio" || modo === "fim");
+  defesaAtualizarFases();
+  mostrar("defesaProximaBtn", modo === "fim" && j.vitoria && j.fase < DEFESA_FASES.length - 1);
   mostrar("defesaComecarBtn", modo === "inicio");
   mostrar("defesaRetomarBtn", modo === "pausa");
   mostrar("defesaNovaBtn", modo === "pausa" || modo === "fim");
   mostrar("defesaSairBtn", true);
+}
+
+function defesaNomeDaFase(i) {
+  return [
+    traduzir("defesa.faseCampo"),
+    traduzir("defesa.faseDeserto"),
+    traduzir("defesa.faseNeve"),
+    traduzir("defesa.faseVulcao"),
+    traduzir("defesa.faseFabrica"),
+  ][i];
+}
+
+function defesaAtualizarFases() {
+  const j = defesaJogo;
+
+  document.querySelectorAll("[data-fase]").forEach((botao) => {
+    const i = Number(botao.getAttribute("data-fase"));
+    const bloqueada = i > j.liberadas;
+
+    botao.disabled = bloqueada;
+    botao.classList.toggle("bloqueada", bloqueada);
+    botao.classList.toggle("escolhida", i === j.faseEscolhida);
+
+    const num = typeof botao.querySelector === "function" ? botao.querySelector(".defesa-fase-num") : null;
+
+    if (num) num.textContent = String(i + 1);
+  });
+}
+
+// Escolher fase: só as liberadas; no início mostra o ambiente escolhido atrás do painel
+function defesaEscolherFase(i) {
+  const j = defesaJogo;
+
+  if (!(i >= 0 && i <= j.liberadas) || i >= DEFESA_FASES.length) return false;
+  if (j.estado !== "inicio" && j.estado !== "fim") return false;
+
+  j.faseEscolhida = i;
+
+  if (j.estado === "inicio") {
+    defesaNovaPartida(i);
+    defesaAjustarTamanho();
+    defesaDesenhar();
+    defesaMostrarPainel("inicio");
+  } else {
+    defesaAtualizarFases();
+  }
+
+  defesaSom("escolher");
+
+  return true;
 }
 
 function defesaComecar() {
@@ -1499,6 +1829,7 @@ function defesaQuadro(agora) {
   const real = j.ultimoTempo ? Math.min(0.1, (agora - j.ultimoTempo) / 1000) : 0;
 
   j.ultimoTempo = agora;
+  j.relogioVisual = (j.relogioVisual || 0) + real;
 
   if (j.estado === "jogando") {
     const total = real * j.velocidade;
@@ -1699,6 +2030,8 @@ function abrirDefesa() {
   defesaLigarEntrada();
   defesaPreencherLoja();
   tela.classList.remove("hidden");
+  defesaJogo.liberadas = defesaLerLiberadas();
+  defesaJogo.faseEscolhida = Math.min(defesaJogo.faseEscolhida, defesaJogo.liberadas);
   defesaNovaPartida();
   defesaAjustarTamanho();
   defesaJogo.estado = "inicio";
@@ -1727,6 +2060,14 @@ function iniciarDefesa() {
   ligar("defesaRetomarBtn", defesaRetomar);
   ligar("defesaNovaBtn", defesaComecar);
   ligar("defesaSairBtn", fecharDefesa);
+  ligar("defesaProximaBtn", () => {
+    defesaJogo.faseEscolhida = Math.min(DEFESA_FASES.length - 1, defesaJogo.fase + 1);
+    defesaComecar();
+  });
+
+  document.querySelectorAll("[data-fase]").forEach((botao) => {
+    botao.addEventListener("click", () => defesaEscolherFase(Number(botao.getAttribute("data-fase"))));
+  });
   ligar("defesaPausaBtn", defesaPausar);
   ligar("defesaVelBtn", defesaAlternarVelocidade);
   ligar("defesaOndaBtn", () => {

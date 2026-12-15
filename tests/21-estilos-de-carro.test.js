@@ -1117,3 +1117,52 @@ test("tiro — todos os sons existem e não quebram (armas, passos, morte, onda,
     tiroSomVazio(); tiroSomDePasso(0); tiroSomDePasso(1); tiroSomDeOnda(); tiroSomDeFim();
   })()`));
 });
+
+test("defesa — 5 fases com ambientes e caminhos válidos nas duas orientações", () => {
+  const j = carregarJogo();
+
+  assert.equal(j.avaliar("DEFESA_FASES.length"), 5);
+
+  for (let fase = 0; fase < 5; fase++) {
+    for (const emPe of [false, true]) {
+      const ok = j.avaliar(`(() => {
+        const p = defesaCaminhoPara(${emPe}, ${fase});
+        const C = ${emPe} ? 8 : 12, L = ${emPe} ? 12 : 8;
+        const cel = [...defesaCelulasDoCaminho(p)].map((q) => q.split(",").map(Number)).filter(([x, y]) => x >= 0 && y >= 0);
+        const fim = p[p.length - 1];
+        const retos = p.every((q, i) => i === 0 || q[0] === p[i - 1][0] || q[1] === p[i - 1][1]);
+        return retos && fim[0] >= 0 && fim[0] < C && fim[1] >= 0 && fim[1] < L && cel.every(([x, y]) => x < C && y < L) && Boolean(DEFESA_TEMAS[DEFESA_FASES[${fase}].tema]);
+      })()`);
+
+      assert.equal(ok, true, `fase ${fase + 1} (${emPe ? "em pé" : "deitado"})`);
+    }
+  }
+});
+
+test("defesa — fases bloqueadas até vencer a anterior; vitória libera a próxima e a escolha vale", () => {
+  const j = carregarJogo();
+
+  j.disparar(j.elementos.hubDefesaBtn, "click", {});
+  assert.equal(j.avaliar("defesaEscolherFase(1)"), false, "fase 2 bloqueada");
+  assert.equal(j.avaliar("defesaJogo.faseEscolhida"), 0);
+
+  j.disparar(j.elementos.defesaComecarBtn, "click", {});
+  j.avaliar("defesaJogo.onda = defesaJogo.objetivo - 1; defesaIniciarOnda(); defesaJogo.fila = []; defesaJogo.robos = []; defesaPasso(0.01)");
+  assert.equal(j.avaliar("defesaJogo.estado"), "fim");
+  assert.equal(j.avaliar("defesaJogo.vitoria"), true);
+  assert.equal(j.avaliar("defesaJogo.liberadas"), 1);
+  assert.equal(j.elementos.defesaProximaBtn.classList.contains("hidden"), false);
+
+  // próxima fase: outro ambiente, outro caminho, robôs mais fortes
+  j.disparar(j.elementos.defesaProximaBtn, "click", {});
+  assert.equal(j.avaliar("defesaJogo.fase"), 1);
+  assert.equal(j.avaliar("defesaJogo.objetivo"), 12);
+  assert.equal(j.avaliar("defesaJogo.estado"), "jogando");
+  assert.equal(j.avaliar("defesaCelulaLivre(3, 6)"), false, "caminho da fase 2");
+  assert.ok(j.avaliar("defesaJogo.vidaFase") > 1);
+  assert.doesNotThrow(() => j.avaliar("defesaDesenhar()"));
+
+  // derrota não libera
+  j.avaliar("defesaJogo.energia = 0; defesaTerminar(false)");
+  assert.equal(j.avaliar("defesaJogo.liberadas"), 1);
+});

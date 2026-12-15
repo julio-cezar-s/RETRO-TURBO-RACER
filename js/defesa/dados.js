@@ -11,12 +11,18 @@ const DEFESA = {
   sucataInicial: 150,
   venda: 0.7,
   recordeChave: "retroTurboRacerDefesaRecorde",
+  fasesChave: "retroTurboRacerDefesaFases",
   velocidades: [1, 2, 3],
 };
 
-// Pontos do caminho (em células, na horizontal 12x8). Começa fora da tela à esquerda e sai pela direita.
-const DEFESA_CAMINHO_BASE = [
-  [-1, 1], [2, 1], [2, 5], [5, 5], [5, 2], [8, 2], [8, 6], [11, 6],
+// Fases: cada uma tem seu ambiente (tema visual), seu caminho (em células, na horizontal 12x8: começa fora da
+// tela à esquerda e termina na base), a meta de ondas, a força dos robôs e a sucata inicial.
+const DEFESA_FASES = [
+  { id: "campo", tema: "campo", objetivo: 10, vida: 1.0, sucata: 150, caminho: [[-1, 1], [2, 1], [2, 5], [5, 5], [5, 2], [8, 2], [8, 6], [11, 6]] },
+  { id: "deserto", tema: "deserto", objetivo: 12, vida: 1.25, sucata: 170, caminho: [[-1, 6], [3, 6], [3, 1], [6, 1], [6, 5], [9, 5], [9, 2], [11, 2]] },
+  { id: "neve", tema: "neve", objetivo: 14, vida: 1.5, sucata: 190, caminho: [[-1, 0], [10, 0], [10, 3], [1, 3], [1, 6], [11, 6]] },
+  { id: "vulcao", tema: "vulcao", objetivo: 16, vida: 1.8, sucata: 210, caminho: [[-1, 2], [2, 2], [2, 6], [4, 6], [4, 1], [7, 1], [7, 6], [9, 6], [9, 3], [11, 3]] },
+  { id: "fabrica", tema: "fabrica", objetivo: 20, vida: 2.2, sucata: 240, caminho: [[-1, 4], [1, 4], [1, 1], [5, 1], [5, 6], [8, 6], [8, 1], [11, 1], [11, 5]] },
 ];
 
 // nivel 1: valores base; cada nível acima aumenta dano e alcance e acelera o tiro
@@ -92,8 +98,10 @@ function defesaMontarOnda(onda) {
 }
 
 // Caminho em células, já na orientação certa (em pé: troca colunas e linhas)
-function defesaCaminhoPara(emPe) {
-  return DEFESA_CAMINHO_BASE.map(([x, y]) => (emPe ? [y, x] : [x, y]));
+function defesaCaminhoPara(emPe, fase = 0) {
+  const cfg = DEFESA_FASES[Math.max(0, Math.min(DEFESA_FASES.length - 1, fase))];
+
+  return cfg.caminho.map(([x, y]) => (emPe ? [y, x] : [x, y]));
 }
 
 // Células ocupadas pelo caminho, como conjunto de "x,y"
