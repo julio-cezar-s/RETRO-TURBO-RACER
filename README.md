@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.24.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.25.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -261,3 +261,6 @@ Sons do tiro (desde a 4.23.1): estampido próprio de cada arma (com a bombeada d
 
 
 **Fases da defesa (desde a 4.24.0):** 5 ambientes, cada um com caminho, visual, clima e dificuldade próprios: 1 CAMPO (10 ondas), 2 DESERTO (12, dunas, cactos e poeira), 3 NEVE (14, gelo, pinheiros e neve caindo), 4 VULCÃO (16, rachaduras de lava e brasas) e 5 FÁBRICA (20, piso metálico, esteira com faixas de alerta e faíscas de neon). Cumprir a meta de ondas salva a base e libera a fase seguinte (o progresso e a melhor onda de cada fase ficam salvos no aparelho). Robôs ficam mais fortes a cada fase. A escolha da fase está na tela inicial da defesa; vence-se ao cumprir o objetivo, com o botão PRÓXIMA FASE.
+
+
+**Sons mais naturais (desde a 4.25.0):** os efeitos dos jogos de tiro e de defesa deixaram de ser bipes de onda quadrada. Agora são camadas de ruído filtrado (estalo, corpo do tiro, explosão), batidas graves, vozes com formantes (gemido dos inimigos e do jogador), sinos suaves nas confirmações, eco de sala e um compressor para não estourar. As funções novas (`sonRuido`, `sonTom`, `sonVoz`, `sonSino`, `sonTiro`, `sonExplosao`) estão em `js/audio/sintetizador.js`; os sons da corrida não mudaram.
