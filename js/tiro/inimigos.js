@@ -168,6 +168,7 @@ function tiroAtualizarInimigo(e, jogo, dt) {
       e.tempoDeMiraOuGolpe = 0.25;
       e.espera = p.recargaDoGolpe;
       tiroDanoNoJogador(jogo, p.dano);
+      tiroSomDeGolpe();
 
       return;
     }
@@ -195,7 +196,7 @@ function tiroAtualizarInimigo(e, jogo, dt) {
           tiroDanoNoJogador(jogo, p.dano);
         }
 
-        tiroSomDeTiroInimigo();
+        tiroSomDeTiroInimigo(distancia);
       }
 
       return;
@@ -272,6 +273,7 @@ function tiroDanoNoInimigo(jogo, e, dano) {
 
   e.estado = "morrendo";
   e.tempoDeMorte = 0;
+  tiroSomDeMorte(e.tipo);
   jogo.pontos += TIRO.inimigos[e.tipo].pontos + jogo.onda * 10;
   jogo.abates += 1;
 
@@ -371,6 +373,7 @@ function tiroIniciarOnda(jogo) {
   jogo.paraNascer = tiroTamanhoDaOnda(jogo.onda);
   jogo.tempoParaNascer = 0.6;
   jogo.avisoDeOnda = 2.4;
+  tiroSomDeOnda();
   tiroLiberarArmas(jogo);
 }
 

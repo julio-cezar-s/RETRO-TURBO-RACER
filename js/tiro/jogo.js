@@ -70,50 +70,111 @@ function tiroRuido(duracao, volume, filtro) {
   }
 }
 
+function tiroNota(opcoes) {
+  if (typeof tocarNota === "function") tocarNota(opcoes);
+}
+
+// Cada arma tem seu estampido: ruído (a pólvora) + um corpo grave + detalhes (bomba da escopeta, estalo, zumbido do plasma)
 function tiroSomDeTiro(id = "pistola") {
   if (id === "escopeta") {
-    tiroRuido(0.28, 0.4, 1800);
-    tocarNota({ freq: 140, freqFinal: 45, duracao: 0.22, tipo: "sawtooth", volume: 0.16 });
+    tiroRuido(0.34, 0.5, 1600);
+    tiroRuido(0.12, 0.35, 5000);
+    tiroNota({ freq: 120, freqFinal: 38, duracao: 0.3, tipo: "sawtooth", volume: 0.2 });
+    // bombeada: duas batidas metálicas depois do tiro
+    tiroNota({ freq: 700, freqFinal: 400, atraso: 0.42, duracao: 0.04, tipo: "square", volume: 0.06 });
+    tiroNota({ freq: 520, freqFinal: 300, atraso: 0.55, duracao: 0.05, tipo: "square", volume: 0.07 });
   } else if (id === "submetralhadora") {
-    tiroRuido(0.09, 0.2, 3400);
-    tocarNota({ freq: 320, freqFinal: 120, duracao: 0.07, tipo: "square", volume: 0.07 });
+    tiroRuido(0.1, 0.26, 3600);
+    tiroNota({ freq: 300, freqFinal: 100, duracao: 0.07, tipo: "square", volume: 0.08 });
+    tiroNota({ freq: 1800, freqFinal: 900, duracao: 0.025, tipo: "square", volume: 0.03 });
   } else if (id === "plasma") {
-    tocarNota({ freq: 1100, freqFinal: 140, duracao: 0.32, tipo: "sawtooth", volume: 0.12 });
-    tocarNota({ freq: 300, freqFinal: 900, atraso: 0.02, duracao: 0.2, tipo: "triangle", volume: 0.08 });
+    tiroNota({ freq: 1200, freqFinal: 120, duracao: 0.38, tipo: "sawtooth", volume: 0.13 });
+    tiroNota({ freq: 280, freqFinal: 1000, atraso: 0.02, duracao: 0.24, tipo: "triangle", volume: 0.09 });
+    tiroNota({ freq: 80, freqFinal: 50, duracao: 0.4, tipo: "sine", volume: 0.16 });
+    tiroRuido(0.2, 0.1, 6000);
   } else {
-    tiroRuido(0.16, 0.28, 2600);
-    tocarNota({ freq: 220, freqFinal: 70, duracao: 0.14, tipo: "square", volume: 0.12 });
+    tiroRuido(0.18, 0.34, 2800);
+    tiroRuido(0.06, 0.2, 6000);
+    tiroNota({ freq: 210, freqFinal: 65, duracao: 0.16, tipo: "square", volume: 0.13 });
   }
 }
 
 function tiroSomDeTroca() {
-  tocarNota({ freq: 260, freqFinal: 380, duracao: 0.07, tipo: "square", volume: 0.05 });
+  tiroRuido(0.05, 0.12, 2500);
+  tiroNota({ freq: 260, freqFinal: 380, duracao: 0.07, tipo: "square", volume: 0.05 });
+  tiroNota({ freq: 400, freqFinal: 520, atraso: 0.09, duracao: 0.05, tipo: "square", volume: 0.05 });
 }
 
-function tiroSomDeTiroInimigo() {
-  tocarNota({ freq: 520, freqFinal: 180, duracao: 0.16, tipo: "sawtooth", volume: 0.07 });
+// Tiro de inimigo: mais baixo e abafado quanto mais longe ele está
+function tiroSomDeTiroInimigo(distancia = 4) {
+  const f = 1 / (1 + distancia * 0.35);
+
+  tiroRuido(0.14, 0.3 * f, 1800);
+  tiroNota({ freq: 520, freqFinal: 160, duracao: 0.16, tipo: "sawtooth", volume: 0.09 * f });
 }
 
 function tiroSomDeDano() {
-  tocarNota({ freq: 150, freqFinal: 60, duracao: 0.22, tipo: "sawtooth", volume: 0.14 });
+  tiroRuido(0.12, 0.3, 700);
+  tiroNota({ freq: 150, freqFinal: 55, duracao: 0.26, tipo: "sawtooth", volume: 0.16 });
+  tiroNota({ freq: 70, freqFinal: 45, duracao: 0.3, tipo: "sine", volume: 0.18 });
 }
 
 function tiroSomDeAcerto() {
-  tocarNota({ freq: 880, freqFinal: 500, duracao: 0.07, tipo: "square", volume: 0.06 });
+  tiroRuido(0.05, 0.18, 1400);
+  tiroNota({ freq: 880, freqFinal: 500, duracao: 0.07, tipo: "square", volume: 0.06 });
+}
+
+// Inimigo derrubado: grunhido curto que cai e uma batida no chão
+function tiroSomDeMorte(tipo) {
+  const grave = tipo === "drone" ? 1 : 1.25;
+
+  tiroNota({ freq: 260 * grave, freqFinal: 70, duracao: 0.4, tipo: "sawtooth", volume: 0.1 });
+  tiroRuido(0.14, 0.25, 900);
+  tiroNota({ freq: 90, freqFinal: 45, atraso: 0.28, duracao: 0.18, tipo: "sine", volume: 0.15 });
+  tiroRuido(0.1, 0.22, 500);
+}
+
+function tiroSomDeGolpe() {
+  tiroRuido(0.1, 0.3, 600);
+  tiroNota({ freq: 130, freqFinal: 60, duracao: 0.14, tipo: "square", volume: 0.1 });
 }
 
 function tiroSomDeItem() {
-  tocarNota({ freq: 520, duracao: 0.09, tipo: "triangle", volume: 0.1 });
-  tocarNota({ freq: 780, atraso: 0.08, duracao: 0.12, tipo: "triangle", volume: 0.1 });
+  tiroNota({ freq: 520, duracao: 0.09, tipo: "triangle", volume: 0.1 });
+  tiroNota({ freq: 780, atraso: 0.08, duracao: 0.12, tipo: "triangle", volume: 0.1 });
+  tiroNota({ freq: 1040, atraso: 0.16, duracao: 0.14, tipo: "triangle", volume: 0.08 });
 }
 
+// Recarga em três tempos: tira o pente, coloca outro, puxa o ferrolho
 function tiroSomDeRecarga() {
-  tocarNota({ freq: 300, freqFinal: 420, duracao: 0.08, tipo: "square", volume: 0.07 });
-  tocarNota({ freq: 420, freqFinal: 300, atraso: 0.7, duracao: 0.08, tipo: "square", volume: 0.07 });
+  const total = tiroArmaAtual().recarga || 1;
+
+  tiroRuido(0.06, 0.2, 2200);
+  tiroNota({ freq: 300, freqFinal: 200, duracao: 0.06, tipo: "square", volume: 0.07 });
+  tiroNota({ freq: 420, freqFinal: 520, atraso: total * 0.45, duracao: 0.07, tipo: "square", volume: 0.08 });
+  tiroRuido(0.05, 0.2, 2600);
+  tiroNota({ freq: 600, freqFinal: 330, atraso: total * 0.85, duracao: 0.06, tipo: "square", volume: 0.08 });
 }
 
 function tiroSomVazio() {
-  tocarNota({ freq: 180, duracao: 0.04, tipo: "square", volume: 0.05 });
+  tiroRuido(0.03, 0.12, 3000);
+  tiroNota({ freq: 180, duracao: 0.04, tipo: "square", volume: 0.05 });
+}
+
+// Passo do jogador: baque surdo curto, alternando o tom entre os pés
+function tiroSomDePasso(lado) {
+  tiroRuido(0.05, 0.09, lado ? 420 : 520);
+  tiroNota({ freq: lado ? 75 : 90, freqFinal: 45, duracao: 0.06, tipo: "sine", volume: 0.07 });
+}
+
+function tiroSomDeOnda() {
+  tiroNota({ freq: 98, freqFinal: 110, duracao: 0.7, tipo: "sawtooth", volume: 0.1 });
+  tiroNota({ freq: 147, freqFinal: 165, duracao: 0.7, tipo: "sawtooth", volume: 0.07 });
+  tiroNota({ freq: 196, atraso: 0.35, duracao: 0.5, tipo: "triangle", volume: 0.06 });
+}
+
+function tiroSomDeFim() {
+  [330, 262, 220, 165].forEach((f, i) => tiroNota({ freq: f, freqFinal: f * 0.9, atraso: i * 0.3, duracao: 0.45, tipo: "sawtooth", volume: 0.09 }));
 }
 
 // ----- Partida -----
@@ -338,6 +399,13 @@ function tiroAtualizarJogador(jogo, dt) {
 
   jogo.andando = Math.min(1, tamanho);
   jogo.passo += dt * jogo.andando;
+
+  // um passo a cada vez que o pé "bate" (mesmo ritmo do balanço da arma)
+  const pe = Math.floor((jogo.passo * 9) / Math.PI);
+
+  if (jogo.andando > 0.2 && pe !== jogo.ultimoPe) tiroSomDePasso(pe % 2);
+
+  jogo.ultimoPe = pe;
 }
 
 function tiroAtualizarArma(jogo, dt) {
@@ -1102,6 +1170,7 @@ function tiroRetomar() {
 
 function tiroTerminarPartida() {
   tiroJogo.estado = "fim";
+  tiroSomDeFim();
   tiroLimparEntrada();
 
   try {

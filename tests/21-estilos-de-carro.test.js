@@ -1105,3 +1105,15 @@ test("defesa — todos os efeitos sonoros existem, não quebram e têm intervalo
   j.avaliar("defesaJogo.sucata = 900; defesaColocar(3, 2, 'metralhadora'); defesaColocar(4, 4, 'canhao'); defesaIniciarOnda()");
   assert.doesNotThrow(() => { for (let i = 0; i < 300; i++) j.avaliar("defesaPasso(0.05)"); });
 });
+
+test("tiro — todos os sons existem e não quebram (armas, passos, morte, onda, fim)", () => {
+  const j = carregarJogo();
+
+  j.disparar(j.elementos.hubTiroBtn, "click", {});
+  assert.doesNotThrow(() => j.avaliar(`(() => {
+    for (const a of ["pistola", "escopeta", "submetralhadora", "plasma"]) tiroSomDeTiro(a);
+    tiroSomDeTroca(); tiroSomDeTiroInimigo(2); tiroSomDeTiroInimigo(20); tiroSomDeDano(); tiroSomDeAcerto();
+    tiroSomDeMorte("drone"); tiroSomDeMorte("atirador"); tiroSomDeGolpe(); tiroSomDeItem(); tiroSomDeRecarga();
+    tiroSomVazio(); tiroSomDePasso(0); tiroSomDePasso(1); tiroSomDeOnda(); tiroSomDeFim();
+  })()`));
+});
