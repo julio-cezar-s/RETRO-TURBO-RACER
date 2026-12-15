@@ -975,3 +975,74 @@ test("tiro — esquiva e agachar: só reage a tiro perto da mira, com cooldown, 
   assert.ok(j.avaliar('tiroSprite("atirador", 4, false)'));
   assert.doesNotThrow(() => j.avaliar('tiroJogo.inimigos[0].agachado = 1; tiroDesenharQuadro()'));
 });
+
+test("hub — o cartão da DEFESA abre a tela da defesa de torres e volta à escolha", () => {
+  const j = carregarJogo();
+
+  assert.equal(j.elementos.defesaScreen.classList.contains("hidden"), true);
+  j.disparar(j.elementos.hubDefesaBtn, "click", {});
+  assert.equal(j.elementos.defesaScreen.classList.contains("hidden"), false);
+  assert.equal(j.avaliar("defesaJogo.estado"), "inicio");
+
+  j.disparar(j.elementos.defesaComecarBtn, "click", {});
+  assert.equal(j.avaliar("defesaJogo.estado"), "jogando");
+  assert.equal(j.elementos.defesaPainel.classList.contains("hidden"), true);
+
+  j.disparar(j.elementos.defesaSairBtn, "click", {});
+  assert.equal(j.elementos.defesaScreen.classList.contains("hidden"), true);
+  assert.equal(j.elementos.hubScreen.classList.contains("hidden"), false);
+});
+
+test("defesa — construir só em terreno livre e com sucata; melhorar e vender", () => {
+  const j = carregarJogo();
+
+  j.disparar(j.elementos.hubDefesaBtn, "click", {});
+  j.disparar(j.elementos.defesaComecarBtn, "click", {});
+
+  assert.equal(j.avaliar("defesaColocar(2, 1, 'atiradora')"), false, "caminho não recebe torre");
+  assert.equal(j.avaliar("defesaColocar(0, 0, 'atiradora')"), true);
+  assert.equal(j.avaliar("defesaColocar(0, 0, 'atiradora')"), false, "célula ocupada");
+  assert.equal(j.avaliar("defesaJogo.sucata"), 100);
+  assert.equal(j.avaliar("defesaColocar(0, 3, 'sniper')"), false, "sucata insuficiente");
+
+  j.avaliar("defesaJogo.sucata = 500");
+  assert.equal(j.avaliar("defesaMelhorar(defesaJogo.torres[0])"), true);
+  assert.equal(j.avaliar("defesaJogo.torres[0].nivel"), 2);
+  const antes = j.avaliar("defesaJogo.sucata");
+  assert.equal(j.avaliar("defesaVender(defesaJogo.torres[0])"), true);
+  assert.ok(j.avaliar("defesaJogo.sucata") > antes);
+  assert.equal(j.avaliar("defesaJogo.torres.length"), 0);
+});
+
+test("defesa — a onda nasce, a torre abate robôs, o vazamento tira energia e a base cai", () => {
+  const j = carregarJogo();
+
+  j.disparar(j.elementos.hubDefesaBtn, "click", {});
+  j.disparar(j.elementos.defesaComecarBtn, "click", {});
+  j.avaliar("defesaColocar(3, 2, 'metralhadora'); defesaColocar(1, 2, 'atiradora')");
+  assert.equal(j.avaliar("defesaIniciarOnda()"), true);
+  for (let i = 0; i < 400; i++) j.avaliar("defesaPasso(0.05)");
+  assert.ok(j.avaliar("defesaJogo.abates") > 0, "torres abateram robôs");
+  assert.doesNotThrow(() => j.avaliar("defesaDesenhar()"));
+
+  // sem torres, tudo vaza até destruir a base
+  j.avaliar("defesaJogo.torres = []; defesaJogo.sucata = 0");
+  for (let i = 0; i < 3000 && j.avaliar("defesaJogo.estado") === "jogando"; i++) {
+    if (!j.avaliar("defesaJogo.ondaAtiva")) j.avaliar("defesaIniciarOnda()");
+    j.avaliar("defesaPasso(0.1)");
+  }
+  assert.equal(j.avaliar("defesaJogo.estado"), "fim");
+  assert.equal(j.elementos.defesaNovaBtn.classList.contains("hidden"), false);
+});
+
+test("defesa — o caminho vira de pé no celular e nenhum caminho passa por fora do tabuleiro", () => {
+  const j = carregarJogo();
+
+  for (const emPe of [false, true]) {
+    const ok = j.avaliar(`(() => { const p = defesaCaminhoPara(${emPe});
+      const cs = [...defesaCelulasDoCaminho(p)].map((s) => s.split(",").map(Number));
+      const C = ${emPe} ? 8 : 12, L = ${emPe} ? 12 : 8;
+      return cs.filter(([x, y]) => x >= 0 && y >= 0).every(([x, y]) => x < C && y < L); })()`);
+    assert.equal(ok, true);
+  }
+});

@@ -50,6 +50,11 @@ function tratarCliqueNoTiro() {
   if (typeof abrirTiro === "function") abrirTiro();
 }
 
+function tratarCliqueNaDefesa() {
+  // A defesa de torres também abre numa tela própria, por cima (js/defesa/jogo.js)
+  if (typeof abrirDefesa === "function") abrirDefesa();
+}
+
 function iniciarHub() {
   const corrida = elementoDoHub("hubCorridaBtn");
   const tiro = elementoDoHub("hubTiroBtn");
@@ -59,6 +64,7 @@ function iniciarHub() {
 
   corrida.addEventListener("click", escolherCorrida);
   tiro.addEventListener("click", tratarCliqueNoTiro);
+  elementoDoHub("hubDefesaBtn")?.addEventListener("click", tratarCliqueNaDefesa);
 
   if (voltar) {
     voltar.classList.remove("hidden");

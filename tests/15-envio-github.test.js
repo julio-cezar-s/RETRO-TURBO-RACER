@@ -65,7 +65,7 @@ test("plano — cada arquivo do projeto está em exatamente um lote e nenhum lot
   }
 });
 
-test("plano — são 4 lotes lógicos (base+testes, motor do jogo, sistemas e interface, jogo de tiro) e não há lote extra", () => {
+test("plano — são 5 lotes lógicos (base+testes, motor do jogo, sistemas e interface, jogo de tiro, defesa de torres) e não há lote extra", () => {
   const plano = planejar();
 
   assert.equal(plano.lotes.length, LOTES.length);
@@ -74,6 +74,7 @@ test("plano — são 4 lotes lógicos (base+testes, motor do jogo, sistemas e in
   assert.match(plano.lotes[1].nome, /Motor/);
   assert.match(plano.lotes[2].nome, /interface/);
   assert.match(plano.lotes[3].nome, /tiro/);
+  assert.match(plano.lotes[4].nome, /defesa/);
   for (const l of plano.lotes) assert.ok(l.arquivos.length <= 60, `lote ${l.numero} com folga: ${l.arquivos.length}`);
 });
 
@@ -96,16 +97,17 @@ test("plano — a organização é lógica: cada pasta fica INTEIRA em um único
   }
 });
 
-test("plano — js/ é dividida por assunto em três lotes (o tiro tem o seu); os arquivos de js/ raiz e a documentação vão com o motor", () => {
+test("plano — js/ é dividida por assunto em quatro lotes (o tiro e a defesa têm o seu); os arquivos de js/ raiz e a documentação vão com o motor", () => {
   const plano = planejar();
   const lotesDeJs = plano.lotes.filter((l) => l.arquivos.some((a) => a.startsWith("js/")));
 
-  assert.equal(lotesDeJs.length, 3);
+  assert.equal(lotesDeJs.length, 4);
   assert.ok(lotesDeJs[0].arquivos.includes("js/config.js") && lotesDeJs[0].arquivos.includes("js/LEIA-ME.md"));
   assert.ok(lotesDeJs[0].arquivos.some((a) => a.startsWith("js/pista/")) && lotesDeJs[0].arquivos.some((a) => a.startsWith("js/game/")));
   assert.ok(lotesDeJs[1].arquivos.some((a) => a.startsWith("js/recompensas/")) && lotesDeJs[1].arquivos.some((a) => a.startsWith("js/idiomas/")));
   assert.ok(lotesDeJs[2].arquivos.every((a) => a.startsWith("js/tiro/")));
-  assert.equal(lotesDeJs[0].arquivos.length + lotesDeJs[1].arquivos.length + lotesDeJs[2].arquivos.length, listarArquivosDoProjeto().filter((a) => a.startsWith("js/")).length);
+  assert.ok(lotesDeJs[3].arquivos.every((a) => a.startsWith("js/defesa/")));
+  assert.equal(lotesDeJs[0].arquivos.length + lotesDeJs[1].arquivos.length + lotesDeJs[2].arquivos.length + lotesDeJs[3].arquivos.length, listarArquivosDoProjeto().filter((a) => a.startsWith("js/")).length);
 });
 
 test("plano — o lote 1 leva o que o Capacitor e o npm precisam (package.json, capacitor.config.json, .gitignore, scripts/)", () => {
@@ -260,11 +262,11 @@ test("scripts npm, Capacitor, testes e documentação continuam no projeto", () 
   assert.ok(testes.length >= 15);
 });
 
-test("a versão web continua intacta: o jogo carrega sem erro e a versão segue 4.20.0", () => {
+test("a versão web continua intacta: o jogo carrega sem erro e a versão segue 4.21.0", () => {
   const j = carregarJogo();
   assert.equal(j.avaliar("falhasDoJogo.length"), 0);
-  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.20.0");
-  assert.equal(JSON.parse(ler("package.json")).version, "4.20.0");
+  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.21.0");
+  assert.equal(JSON.parse(ler("package.json")).version, "4.21.0");
   assert.equal(j.avaliar("obterProvedorDeAnuncios().nome"), "simulado");
 });
 

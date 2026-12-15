@@ -164,7 +164,7 @@ function carregarJogo(opcoes = {}) {
       el.clientWidth = tela.largura;
       el.clientHeight = tela.altura;
     }
-    if (id === "tiroCanvas" || id === "tiroHudCanvas") el.__ctx = criarContexto2D();
+    if (id === "tiroCanvas" || id === "tiroHudCanvas" || id === "defesaCanvas") el.__ctx = criarContexto2D();
     return registrar(el);
   };
 
