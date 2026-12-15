@@ -10,6 +10,7 @@ const DEFESA = {
   energiaInicial: 20,
   sucataInicial: 150,
   venda: 0.7,
+  focoCusto: 80, // sucata para liberar o modo "foco em grandes" numa torre
   recordeChave: "retroTurboRacerDefesaRecorde",
   fasesChave: "retroTurboRacerDefesaFases",
   velocidades: [1, 2, 3],
@@ -42,8 +43,8 @@ const DEFESA_ROBOS = {
   batedor: { vida: 30, vel: 1.7, premio: 6, dano: 1, raio: 0.26, cor: "#7dffb0", voa: true },
   zangao: { vida: 110, vel: 1.25, premio: 12, dano: 1, raio: 0.3, cor: "#ffcf4a", voa: true },
   soldado: { vida: 75, vel: 1.05, premio: 9, dano: 1, raio: 0.3, cor: "#ff9f43" },
-  tanque: { vida: 240, vel: 0.62, premio: 18, dano: 2, raio: 0.38, cor: "#ff5470" },
-  chefe: { vida: 1400, vel: 0.45, premio: 140, dano: 5, raio: 0.48, cor: "#c77dff" },
+  tanque: { vida: 240, vel: 0.62, premio: 18, dano: 2, raio: 0.38, cor: "#ff5470", grande: true },
+  chefe: { vida: 1400, vel: 0.45, premio: 140, dano: 5, raio: 0.48, cor: "#c77dff", grande: true },
 };
 
 function defesaCustoDeMelhoria(tipo, nivel) {

@@ -1166,3 +1166,45 @@ test("defesa — fases bloqueadas até vencer a anterior; vitória libera a pró
   j.avaliar("defesaJogo.energia = 0; defesaTerminar(false)");
   assert.equal(j.avaliar("defesaJogo.liberadas"), 1);
 });
+
+test("defesa — foco em grandes: custa sucata uma vez, prioriza tanque e chefe e cai nos pequenos se não houver", () => {
+  const j = carregarJogo();
+
+  j.disparar(j.elementos.hubDefesaBtn, "click", {});
+  j.disparar(j.elementos.defesaComecarBtn, "click", {});
+  j.avaliar("defesaJogo.sucata = 1000; defesaColocar(3, 2, 'atiradora'); defesaJogo.onda = 1");
+
+  const torre = "defesaJogo.torres[0]";
+
+  j.avaliar("defesaCriarRobo('batedor'); defesaCriarRobo('tanque'); defesaJogo.robos[0].d = 4; defesaJogo.robos[1].d = 3");
+  j.avaliar("defesaJogo.robos.forEach((r) => { const p = defesaPontoNoCaminho(defesaJogo.caminho, r.d); r.x = p.x; r.y = p.y; })");
+
+  // sem foco: o mais adiantado
+  assert.equal(j.avaliar(`defesaEscolherAlvo(${torre}, 20).tipo`), "batedor");
+
+  // comprar o foco custa a sucata certa, uma vez só
+  const antes = j.avaliar("defesaJogo.sucata");
+
+  assert.equal(j.avaliar(`defesaFoco(${torre})`), true);
+  assert.equal(j.avaliar("defesaJogo.sucata"), antes - j.avaliar("DEFESA.focoCusto"));
+  assert.equal(j.avaliar(`defesaEscolherAlvo(${torre}, 20).tipo`), "tanque");
+
+  // desligar e ligar de novo é de graça
+  const meio = j.avaliar("defesaJogo.sucata");
+
+  j.avaliar(`defesaFoco(${torre})`);
+  assert.equal(j.avaliar(`${torre}.foco`), false);
+  assert.equal(j.avaliar(`defesaEscolherAlvo(${torre}, 20).tipo`), "batedor");
+  j.avaliar(`defesaFoco(${torre})`);
+  assert.equal(j.avaliar("defesaJogo.sucata"), meio);
+
+  // sem grandes no alcance, ataca os pequenos
+  j.avaliar("defesaJogo.robos = defesaJogo.robos.filter((r) => r.tipo === 'batedor')");
+  assert.equal(j.avaliar(`defesaEscolherAlvo(${torre}, 20).tipo`), "batedor");
+
+  // sucata insuficiente não compra
+  j.avaliar("defesaColocar(4, 4, 'metralhadora'); defesaJogo.sucata = 10");
+  assert.equal(j.avaliar("defesaFoco(defesaJogo.torres[1])"), false);
+  assert.equal(j.avaliar("defesaJogo.torres[1].focoComprado"), false);
+  assert.doesNotThrow(() => j.avaliar("defesaDesenhar(); defesaAtualizarHud()"));
+});

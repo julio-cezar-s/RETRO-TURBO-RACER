@@ -226,7 +226,7 @@ function defesaColocar(col, linha, tipo) {
     return false;
   }
 
-  const torre = { tipo, col, linha, x: col + 0.5, y: linha + 0.5, nivel: 1, recarga: 0.2, ang: -Math.PI / 2, investido: dados.custo };
+  const torre = { tipo, col, linha, x: col + 0.5, y: linha + 0.5, nivel: 1, recarga: 0.2, ang: -Math.PI / 2, investido: dados.custo, focoComprado: false, foco: false };
 
   j.sucata -= dados.custo;
   j.torres.push(torre);
@@ -253,6 +253,36 @@ function defesaMelhorar(torre) {
   j.sucata -= custo;
   torre.nivel += 1;
   torre.investido += custo;
+  defesaSom("melhorar");
+
+  return true;
+}
+
+// Modo "foco em grandes": paga-se uma vez por torre; depois liga e desliga de graça.
+// Ligado, a torre mira primeiro os robôs grandes (tanque e chefe) e, se não houver nenhum no alcance, atira nos pequenos.
+function defesaFoco(torre) {
+  const j = defesaJogo;
+
+  if (!torre || !j.torres.includes(torre)) return false;
+
+  if (torre.focoComprado) {
+    torre.foco = !torre.foco;
+    defesaSom("escolher");
+
+    return true;
+  }
+
+  if (j.sucata < DEFESA.focoCusto) {
+    defesaAvisar(traduzir("defesa.semSucata"));
+    defesaSom("semSucata");
+
+    return false;
+  }
+
+  j.sucata -= DEFESA.focoCusto;
+  torre.investido += DEFESA.focoCusto;
+  torre.focoComprado = true;
+  torre.foco = true;
   defesaSom("melhorar");
 
   return true;
@@ -330,14 +360,16 @@ function defesaDanificar(robo, dano) {
 // O alvo é o robô mais adiantado no caminho (o mais perigoso) dentro do alcance
 function defesaEscolherAlvo(torre, alcance) {
   let melhor = null;
+  let melhorGrande = null;
 
   for (const r of defesaJogo.robos) {
     if (r.morto) continue;
     if (Math.hypot(r.x - torre.x, r.y - torre.y) > alcance) continue;
     if (!melhor || r.d > melhor.d) melhor = r;
+    if (torre.foco && DEFESA_ROBOS[r.tipo].grande && (!melhorGrande || r.d > melhorGrande.d)) melhorGrande = r;
   }
 
-  return melhor;
+  return melhorGrande || melhor;
 }
 
 function defesaDisparar(torre, alvo, atr) {
@@ -1295,6 +1327,18 @@ function defesaDesenharTorre(ctx, t, x, y, cel, alpha = 1) {
     defesaCirculo(ctx, x, y, cel * 0.06, n >= 3 ? ouro : "#e8f0ff");
   }
 
+  if (t.foco) {
+    // mira vermelha em volta da torre: está priorizando os robôs grandes
+    ctx.strokeStyle = "rgba(255,70,90,0.9)";
+    ctx.lineWidth = Math.max(1.5, cel * 0.04);
+    ctx.setLineDash([cel * 0.1, cel * 0.08]);
+    ctx.beginPath();
+    ctx.arc(x, y, cel * 0.46, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    defesaCirculo(ctx, x + cel * 0.32, y - cel * 0.32, cel * 0.07, "#ff465a");
+  }
+
   ctx.globalAlpha = 1;
 }
 
@@ -1648,6 +1692,15 @@ function defesaAtualizarSelecao() {
     melhorar.classList.toggle("sem-sucata", t.nivel < DEFESA_NIVEL_MAX && j.sucata < custo);
   }
 
+  const foco = document.getElementById("defesaFocoBtn");
+
+  defesaDefinirTexto("defesaFocoBtn", !t.focoComprado ? traduzir("defesa.foco", { custo: DEFESA.focoCusto }) : t.foco ? traduzir("defesa.focoLigado") : traduzir("defesa.focoDesligado"));
+
+  if (foco) {
+    foco.classList.toggle("ativo", Boolean(t.foco));
+    foco.classList.toggle("sem-sucata", !t.focoComprado && j.sucata < DEFESA.focoCusto);
+  }
+
   defesaDefinirTexto("defesaVenderBtn", traduzir("defesa.vender", { valor: Math.floor(t.investido * DEFESA.venda) }));
 }
 
@@ -1973,6 +2026,7 @@ function defesaTecla(evento) {
   if (tipo) defesaEscolherTorre(tipo);
   else if (tecla === " " || tecla === "Enter") defesaIniciarOnda();
   else if (tecla === "u" || tecla === "U") defesaMelhorar(j.selecionada);
+  else if (tecla === "g" || tecla === "G") defesaFoco(j.selecionada);
   else if (tecla === "Delete" || tecla === "Backspace") defesaVender(j.selecionada);
   else if (tecla === "f" || tecla === "F") defesaAlternarVelocidade();
   else if (tecla === "a" || tecla === "A") (j.auto ? defesaDesligarAuto() : defesaLigarAuto());
@@ -2106,6 +2160,7 @@ function iniciarDefesa() {
     });
   }
   ligar("defesaMelhorarBtn", () => defesaMelhorar(defesaJogo.selecionada));
+  ligar("defesaFocoBtn", () => defesaFoco(defesaJogo.selecionada));
   ligar("defesaVenderBtn", () => defesaVender(defesaJogo.selecionada));
 
   document.querySelectorAll("[data-torre]").forEach((botao) => {

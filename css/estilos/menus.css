@@ -1258,3 +1258,19 @@
 .defesa-objetivo.hidden {
   display: none;
 }
+
+/* Foco em grandes: botão da torre selecionada */
+.defesa-selecao {
+  flex-wrap: wrap;
+}
+
+.defesa-acao.defesa-foco {
+  border-color: #ff465a;
+  background: rgba(90, 20, 36, 0.8);
+}
+
+.defesa-acao.defesa-foco.ativo {
+  background: #ff465a;
+  color: #1a0408;
+  box-shadow: 0 0 10px rgba(255, 70, 90, 0.6);
+}

@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.25.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.26.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -264,3 +264,5 @@ Sons do tiro (desde a 4.23.1): estampido próprio de cada arma (com a bombeada d
 
 
 **Sons mais naturais (desde a 4.25.0):** os efeitos dos jogos de tiro e de defesa deixaram de ser bipes de onda quadrada. Agora são camadas de ruído filtrado (estalo, corpo do tiro, explosão), batidas graves, vozes com formantes (gemido dos inimigos e do jogador), sinos suaves nas confirmações, eco de sala e um compressor para não estourar. As funções novas (`sonRuido`, `sonTom`, `sonVoz`, `sonSino`, `sonTiro`, `sonExplosao`) estão em `js/audio/sintetizador.js`; os sons da corrida não mudaram.
+
+**Foco em grandes (desde a 4.26.0):** na barra da torre selecionada, o botão FOCO EM GRANDES custa 80 de sucata (uma vez por torre, vale também depois de melhorar, e entra no valor de venda). Ligado, a torre mira primeiro os robôs grandes (tanque e chefe) e, se não houver nenhum no alcance, atira nos pequenos; depois de comprado, liga e desliga de graça (tecla G). A torre com foco ligado ganha uma mira vermelha em volta.
