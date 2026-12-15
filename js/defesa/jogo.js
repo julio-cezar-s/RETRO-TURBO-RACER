@@ -436,185 +436,394 @@ function defesaAjustarTamanho() {
 function defesaDesenharCenario(ctx) {
   const j = defesaJogo;
   const { cel, ox, oy } = j.tam;
+  const { segs } = j.caminho;
 
+  ctx.fillStyle = "#183324";
+  ctx.fillRect(ox, oy, cel * j.colunas, cel * j.linhas);
+
+  // Terrenos livres: base redonda de construção e um pouco de mato
   for (let y = 0; y < j.linhas; y += 1) {
     for (let x = 0; x < j.colunas; x += 1) {
-      const caminho = j.celulasCaminho.has(`${x},${y}`);
-      const ruido = (x * 7 + y * 13 + x * y) % 3;
+      if (j.celulasCaminho.has(`${x},${y}`)) continue;
 
-      ctx.fillStyle = caminho ? "#2b3448" : ["#1d3b2a", "#1f4030", "#1a3626"][ruido];
-      ctx.fillRect(ox + x * cel, oy + y * cel, cel, cel);
+      const cx = ox + (x + 0.5) * cel;
+      const cy = oy + (y + 0.5) * cel;
+      const ruido = (x * 7 + y * 13 + x * y) % 4;
 
-      if (caminho) {
-        ctx.fillStyle = "rgba(255,255,255,0.05)";
-        ctx.fillRect(ox + x * cel + 2, oy + y * cel + 2, cel - 4, cel - 4);
-      } else if (ruido === 0) {
-        ctx.fillStyle = "rgba(120,220,140,0.12)";
-        ctx.fillRect(ox + x * cel + cel * 0.2, oy + y * cel + cel * 0.6, cel * 0.12, cel * 0.12);
+      ctx.fillStyle = ruido % 2 ? "rgba(70,140,90,0.14)" : "rgba(30,80,50,0.25)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, cel * 0.46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(160,255,190,0.07)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      if (ruido === 0) {
+        ctx.fillStyle = "rgba(95,190,115,0.5)";
+        ctx.beginPath();
+        ctx.arc(cx - cel * 0.3, cy + cel * 0.3, cel * 0.07, 0, Math.PI * 2);
+        ctx.arc(cx + cel * 0.32, cy - cel * 0.28, cel * 0.05, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
   }
 
-  // Linha tracejada no meio do caminho
-  const { segs } = j.caminho;
+  // Caminho: faixa larga de bordas arredondadas
+  const traco = (largura, cor) => {
+    ctx.strokeStyle = cor;
+    ctx.lineWidth = largura;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.beginPath();
 
-  ctx.strokeStyle = "rgba(255,210,63,0.35)";
-  ctx.lineWidth = Math.max(1, cel * 0.05);
-  ctx.setLineDash([cel * 0.2, cel * 0.2]);
-  ctx.beginPath();
+    segs.forEach((sg, i) => {
+      if (i === 0) ctx.moveTo(ox + sg.x0 * cel, oy + sg.y0 * cel);
 
-  segs.forEach((s, i) => {
-    if (i === 0) ctx.moveTo(ox + s.x0 * cel, oy + s.y0 * cel);
+      ctx.lineTo(ox + sg.x1 * cel, oy + sg.y1 * cel);
+    });
 
-    ctx.lineTo(ox + s.x1 * cel, oy + s.y1 * cel);
-  });
+    ctx.stroke();
+  };
 
-  ctx.stroke();
+  traco(cel * 1.0, "#10182a");
+  traco(cel * 0.88, "#2d3750");
+  traco(cel * 0.7, "#364260");
+  ctx.setLineDash([cel * 0.18, cel * 0.22]);
+  traco(Math.max(1, cel * 0.05), "rgba(255,210,63,0.4)");
   ctx.setLineDash([]);
+  ctx.lineCap = "butt";
 
-  // Base: no fim do caminho
+  // Base: cúpula com brilho pulsante
   const fim = segs[segs.length - 1];
   const bx = ox + fim.x1 * cel;
   const by = oy + fim.y1 * cel;
   const pulso = 0.5 + 0.5 * Math.sin(j.relogio * 3);
 
+  ctx.fillStyle = `rgba(55,242,255,${0.1 + pulso * 0.12})`;
+  ctx.beginPath();
+  ctx.arc(bx, by, cel * (0.62 + pulso * 0.06), 0, Math.PI * 2);
+  ctx.fill();
   ctx.fillStyle = "#0e1424";
-  ctx.fillRect(bx - cel * 0.42, by - cel * 0.42, cel * 0.84, cel * 0.84);
+  ctx.beginPath();
+  ctx.arc(bx, by, cel * 0.42, 0, Math.PI * 2);
+  ctx.fill();
   ctx.strokeStyle = "#37f2ff";
-  ctx.lineWidth = Math.max(2, cel * 0.07);
-  ctx.strokeRect(bx - cel * 0.42, by - cel * 0.42, cel * 0.84, cel * 0.84);
-  ctx.fillStyle = `rgba(55,242,255,${0.5 + pulso * 0.4})`;
+  ctx.lineWidth = Math.max(2, cel * 0.06);
+  ctx.stroke();
+  ctx.fillStyle = `rgba(55,242,255,${0.55 + pulso * 0.4})`;
   ctx.beginPath();
   ctx.arc(bx, by, cel * 0.2, 0, Math.PI * 2);
   ctx.fill();
 
-  // Entrada: seta onde os robôs surgem
+  // Entrada: seta vermelha onde os robôs surgem
   const ini = segs[0];
-  ctx.fillStyle = "rgba(255,84,112,0.55)";
-  ctx.beginPath();
-
   const sx = ox + (ini.x0 + Math.cos(ini.ang) * 1.5) * cel;
   const sy = oy + (ini.y0 + Math.sin(ini.ang) * 1.5) * cel;
-  const a = ini.ang;
+  const ang = ini.ang;
 
-  ctx.moveTo(sx + Math.cos(a) * cel * 0.3, sy + Math.sin(a) * cel * 0.3);
-  ctx.lineTo(sx + Math.cos(a + 2.4) * cel * 0.3, sy + Math.sin(a + 2.4) * cel * 0.3);
-  ctx.lineTo(sx + Math.cos(a - 2.4) * cel * 0.3, sy + Math.sin(a - 2.4) * cel * 0.3);
+  ctx.fillStyle = "rgba(255,84,112,0.6)";
+  ctx.beginPath();
+  ctx.moveTo(sx + Math.cos(ang) * cel * 0.3, sy + Math.sin(ang) * cel * 0.3);
+  ctx.lineTo(sx + Math.cos(ang + 2.4) * cel * 0.3, sy + Math.sin(ang + 2.4) * cel * 0.3);
+  ctx.lineTo(sx + Math.cos(ang - 2.4) * cel * 0.3, sy + Math.sin(ang - 2.4) * cel * 0.3);
   ctx.closePath();
   ctx.fill();
 }
 
+function defesaCirculo(ctx, x, y, r, cor, contorno = null, largura = 1) {
+  ctx.fillStyle = cor;
+  ctx.beginPath();
+  ctx.arc(x, y, Math.max(0.1, r), 0, Math.PI * 2);
+  ctx.fill();
+
+  if (contorno) {
+    ctx.strokeStyle = contorno;
+    ctx.lineWidth = largura;
+    ctx.stroke();
+  }
+}
+
+function defesaLinha(ctx, x0, y0, x1, y1, largura, cor) {
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = largura;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+  ctx.lineCap = "butt";
+}
+
+// Cano arredondado a partir do centro, na direção atual (já rotacionada)
+function defesaCano(ctx, desloc, comp, largura, cor, recuo) {
+  defesaLinha(ctx, -recuo, desloc, comp - recuo, desloc, largura, cor);
+}
+
+// A torre muda de aparência a cada nível: 1 simples, 2 blindada com cano reforçado, 3 dourada com brilho
 function defesaDesenharTorre(ctx, t, x, y, cel, alpha = 1) {
   const dados = DEFESA_TORRES[t.tipo];
-  const lado = cel * 0.78;
-  const coice = (t.coice || 0) * cel * 0.6;
+  const n = t.nivel || 1;
+  const tempo = defesaJogo.relogio;
+  const recuo = (t.coice || 0) * cel * 0.6;
+  const cor = dados.cor;
+  const ouro = "#ffd23f";
 
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = "#151c2e";
-  ctx.fillRect(x - lado / 2, y - lado / 2, lado, lado);
-  ctx.strokeStyle = dados.cor;
-  ctx.lineWidth = Math.max(1.5, cel * 0.05);
-  ctx.strokeRect(x - lado / 2, y - lado / 2, lado, lado);
+
+  // sombra e aura do nível 3
+  defesaCirculo(ctx, x + cel * 0.05, y + cel * 0.08, cel * 0.4, "rgba(0,0,0,0.3)");
+
+  if (n >= 3) {
+    defesaCirculo(ctx, x, y, cel * (0.5 + 0.03 * Math.sin(tempo * 4)), "rgba(255,210,63,0.16)");
+  }
+
+  // base redonda
+  defesaCirculo(ctx, x, y, cel * 0.38, n >= 3 ? "#2a2540" : "#1a2238", n >= 3 ? ouro : cor, Math.max(1.5, cel * 0.05));
+
+  if (n >= 2) {
+    // anel de blindagem com parafusos
+    defesaCirculo(ctx, x, y, cel * 0.3, "rgba(255,255,255,0.06)", n >= 3 ? ouro : "#9fb4d8", 1.5);
+
+    const parafusos = n >= 3 ? 8 : 4;
+
+    for (let i = 0; i < parafusos; i += 1) {
+      const a = (i / parafusos) * Math.PI * 2 + Math.PI / 4;
+
+      defesaCirculo(ctx, x + Math.cos(a) * cel * 0.34, y + Math.sin(a) * cel * 0.34, cel * 0.035, n >= 3 ? ouro : "#cfd8ee");
+    }
+  }
 
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(t.ang);
-  ctx.fillStyle = dados.cor;
 
   if (t.tipo === "atiradora") {
-    ctx.fillRect(-coice, -cel * 0.06, cel * 0.38, cel * 0.12);
+    const larg = cel * (0.1 + 0.02 * n);
+
+    defesaCano(ctx, 0, cel * (0.34 + 0.05 * n), larg, cor, recuo);
+
+    if (n >= 2) {
+      defesaCano(ctx, -cel * 0.12, cel * 0.26, larg * 0.6, "#cfd8ee", recuo);
+      defesaCano(ctx, cel * 0.12, cel * 0.26, larg * 0.6, "#cfd8ee", recuo);
+    }
+
+    if (n >= 3) defesaCirculo(ctx, cel * 0.42 - recuo, 0, cel * 0.07, ouro);
+    defesaCirculo(ctx, 0, 0, cel * 0.15, "#0b1020", cor, 1.5);
   } else if (t.tipo === "metralhadora") {
-    ctx.fillRect(-coice, -cel * 0.13, cel * 0.34, cel * 0.07);
-    ctx.fillRect(-coice, cel * 0.06, cel * 0.34, cel * 0.07);
+    const canos = n + 1;
+
+    for (let i = 0; i < canos; i += 1) defesaCano(ctx, (i - (canos - 1) / 2) * cel * 0.1, cel * 0.34, cel * 0.06, i % 2 ? "#cfd8ee" : cor, recuo);
+
+    defesaCirculo(ctx, -cel * 0.05, 0, cel * (0.14 + 0.02 * n), "#0b1020", cor, 1.5);
+
+    if (n >= 2) defesaCirculo(ctx, -cel * 0.16, cel * 0.12, cel * 0.07, "#cfd8ee");
+    if (n >= 3) defesaCirculo(ctx, -cel * 0.16, -cel * 0.12, cel * 0.07, ouro);
   } else if (t.tipo === "canhao") {
-    ctx.fillRect(-coice, -cel * 0.12, cel * 0.36, cel * 0.24);
+    defesaCano(ctx, 0, cel * (0.3 + 0.04 * n), cel * (0.2 + 0.02 * n), cor, recuo);
+    defesaCirculo(ctx, cel * (0.3 + 0.04 * n) - recuo, 0, cel * 0.12, "#2a1608", "#ffb27a", 1.5);
+
+    if (n >= 2) defesaCirculo(ctx, cel * 0.1 - recuo, 0, cel * 0.13, "rgba(255,255,255,0.15)", "#cfd8ee", 2);
+    if (n >= 3) {
+      defesaCano(ctx, -cel * 0.2, cel * 0.2, cel * 0.1, ouro, recuo);
+      defesaCano(ctx, cel * 0.2, cel * 0.2, cel * 0.1, ouro, recuo);
+    }
+
+    defesaCirculo(ctx, -cel * 0.04, 0, cel * 0.16, "#0b1020", cor, 1.5);
   } else if (t.tipo === "sniper") {
-    ctx.fillRect(-coice, -cel * 0.04, cel * 0.5, cel * 0.08);
+    defesaCano(ctx, 0, cel * (0.46 + 0.06 * n), cel * 0.07, cor, recuo);
+    defesaCirculo(ctx, cel * 0.1, -cel * 0.1, cel * 0.06, "#0b1020", "#cfd8ee", 1.5);
+
+    if (n >= 2) defesaLinha(ctx, cel * 0.2, 0, cel * 0.05, cel * 0.2, 2, "#cfd8ee");
+    if (n >= 2) defesaLinha(ctx, cel * 0.2, 0, cel * 0.05, -cel * 0.2, 2, "#cfd8ee");
+
+    if (n >= 3) {
+      ctx.strokeStyle = "rgba(255,60,60,0.35)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cel * 0.6, 0);
+      ctx.lineTo(cel * 1.8, 0);
+      ctx.stroke();
+    }
+
+    defesaCirculo(ctx, -cel * 0.04, 0, cel * 0.14, "#0b1020", cor, 1.5);
   }
 
   ctx.restore();
 
-  ctx.fillStyle = t.tipo === "gelo" ? "#d9f6ff" : "#0b1020";
-  ctx.beginPath();
-
   if (t.tipo === "gelo") {
-    ctx.moveTo(x, y - cel * 0.2);
-    ctx.lineTo(x + cel * 0.16, y);
-    ctx.lineTo(x, y + cel * 0.2);
-    ctx.lineTo(x - cel * 0.16, y);
+    // cristal de gelo: cresce e ganha estilhaços que giram em volta
+    const h = cel * (0.2 + 0.04 * n);
+
+    ctx.fillStyle = "#d9f6ff";
+    ctx.beginPath();
+    ctx.moveTo(x, y - h);
+    ctx.lineTo(x + h * 0.55, y);
+    ctx.lineTo(x, y + h);
+    ctx.lineTo(x - h * 0.55, y);
     ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = cor;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const cacos = n === 1 ? 0 : n === 2 ? 3 : 5;
+
+    for (let i = 0; i < cacos; i += 1) {
+      const a = tempo * (n >= 3 ? 1.6 : 0.8) + (i / cacos) * Math.PI * 2;
+
+      defesaCirculo(ctx, x + Math.cos(a) * cel * 0.3, y + Math.sin(a) * cel * 0.3, cel * 0.05, n >= 3 ? "#ffffff" : cor);
+    }
   } else {
-    ctx.arc(x, y, cel * 0.14, 0, Math.PI * 2);
+    defesaCirculo(ctx, x, y, cel * 0.06, n >= 3 ? ouro : "#e8f0ff");
   }
-
-  ctx.fill();
-
-  // Pontos de nível
-  ctx.fillStyle = "#ffd23f";
-
-  for (let i = 0; i < t.nivel; i += 1) ctx.fillRect(x - lado / 2 + 2 + i * cel * 0.12, y + lado / 2 - cel * 0.12, cel * 0.08, cel * 0.08);
 
   ctx.globalAlpha = 1;
 }
 
+// Perna articulada: do quadril ao pé, com o joelho dobrado para o lado
+function defesaPerna(ctx, x0, y0, x1, y1, dobra, largura, cor) {
+  const mx = (x0 + x1) / 2;
+  const my = (y0 + y1) / 2;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const comp = Math.hypot(dx, dy) || 1;
+  const jx = mx - (dy / comp) * dobra;
+  const jy = my + (dx / comp) * dobra;
+
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = largura;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(jx, jy);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+  ctx.lineCap = "butt";
+  defesaCirculo(ctx, x1, y1, largura * 0.7, cor);
+}
+
 function defesaDesenharRobo(ctx, r, cel, ox, oy) {
   const modelo = DEFESA_ROBOS[r.tipo];
+  const t = defesaJogo.relogio;
   const x = ox + r.x * cel;
   const y = oy + r.y * cel;
   const rad = modelo.raio * cel;
-  const bal = Math.sin(defesaJogo.relogio * 10 + r.fase) * rad * 0.06;
+  const frio = r.lentoTempo > 0;
+  const cor = modelo.cor;
+  const olho = frio ? "#bff0ff" : "#ff2e63";
+  const passo = r.d * 3.2 + r.fase;
 
-  ctx.fillStyle = "rgba(0,0,0,0.3)";
-  ctx.beginPath();
-  ctx.arc(x + rad * 0.2, y + rad * 0.3, rad * 1.05, 0, Math.PI * 2);
-  ctx.fill();
+  // sombra no chão (mais afastada e pequena para quem voa)
+  if (modelo.voa) defesaCirculo(ctx, x + rad * 0.5, y + rad * 1.2, rad * 0.7, "rgba(0,0,0,0.22)");
+  else defesaCirculo(ctx, x + rad * 0.15, y + rad * 0.25, rad * 1.05, "rgba(0,0,0,0.3)");
 
   ctx.save();
-  ctx.translate(x, y + bal);
+  ctx.translate(x, y + (modelo.voa ? -rad * 0.5 + Math.sin(t * 5 + r.fase) * rad * 0.15 : 0));
   ctx.rotate(r.ang);
 
-  ctx.fillStyle = "#1a2133";
-  ctx.fillRect(-rad, -rad * 1.05, rad * 2, rad * 0.4);
-  ctx.fillRect(-rad, rad * 0.65, rad * 2, rad * 0.4);
-  ctx.fillStyle = modelo.cor;
-  ctx.fillRect(-rad * 0.85, -rad * 0.7, rad * 1.7, rad * 1.4);
-  ctx.fillStyle = "rgba(0,0,0,0.25)";
-  ctx.fillRect(-rad * 0.85, rad * 0.1, rad * 1.7, rad * 0.6);
-  ctx.fillStyle = r.lentoTempo > 0 ? "#bff0ff" : "#ff2e63";
-  ctx.fillRect(rad * 0.2, -rad * 0.35, rad * 0.5, rad * 0.7);
+  if (r.tipo === "batedor") {
+    // drone: quatro hélices girando em volta de um corpo redondo
+    for (const [px, py] of [[0.8, 0.8], [0.8, -0.8], [-0.8, 0.8], [-0.8, -0.8]]) {
+      defesaLinha(ctx, 0, 0, px * rad, py * rad, rad * 0.14, "#2a3350");
+      defesaCirculo(ctx, px * rad, py * rad, rad * 0.45, "rgba(180,210,255,0.18)");
 
-  if (r.tipo === "tanque" || r.tipo === "chefe") {
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
+      const a = t * 30 + px * 3 + py;
+
+      defesaLinha(ctx, px * rad - Math.cos(a) * rad * 0.45, py * rad - Math.sin(a) * rad * 0.45, px * rad + Math.cos(a) * rad * 0.45, py * rad + Math.sin(a) * rad * 0.45, 1.5, "rgba(230,240,255,0.85)");
+    }
+
+    defesaCirculo(ctx, 0, 0, rad * 0.62, cor, "#14301f", 1.5);
+    defesaCirculo(ctx, rad * 0.3, 0, rad * 0.22, olho);
+  } else if (r.tipo === "zangao") {
+    // voador blindado: asas batendo e corpo em gota
+    const bate = Math.sin(t * 22 + r.fase);
+
+    ctx.fillStyle = "rgba(190,220,255,0.45)";
+    for (const lado of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(-rad * 0.1, lado * rad * (0.95 + 0.15 * bate), rad * 0.95, rad * 0.38, lado * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = cor;
     ctx.beginPath();
-    ctx.arc(-rad * 0.2, 0, rad * 0.45, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, rad * 1.0, rad * 0.62, 0, 0, Math.PI * 2);
     ctx.fill();
-  }
+    ctx.strokeStyle = "#3a2410";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    defesaCirculo(ctx, rad * 0.55, 0, rad * 0.3, "#2a3350");
+    defesaCirculo(ctx, rad * 0.62, 0, rad * 0.16, olho);
+    defesaLinha(ctx, -rad * 0.9, 0, -rad * 1.3, 0, rad * 0.16, "#2a3350");
+  } else if (r.tipo === "soldado") {
+    // bípede: pernas alternando, tronco redondo, cabeça com visor e braço armado
+    const s = Math.sin(passo);
 
-  if (r.tipo === "chefe") {
-    ctx.fillStyle = modelo.cor;
-    for (let i = -1; i <= 1; i += 1) ctx.fillRect(-rad * 1.1, i * rad * 0.5 - rad * 0.08, rad * 0.3, rad * 0.16);
-  } else if (r.tipo === "batedor") {
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(-rad * 0.6, -rad * 0.95, rad * 0.1, rad * 0.35);
+    defesaPerna(ctx, 0, -rad * 0.35, s * rad * 0.9, -rad * 0.55, -rad * 0.3, rad * 0.2, "#2a3350");
+    defesaPerna(ctx, 0, rad * 0.35, -s * rad * 0.9, rad * 0.55, rad * 0.3, rad * 0.2, "#2a3350");
+    defesaLinha(ctx, rad * 0.1, rad * 0.45, rad * 0.9, rad * 0.5, rad * 0.16, "#3a4566");
+    defesaLinha(ctx, rad * 0.5, rad * 0.5, rad * 1.05, rad * 0.5, rad * 0.1, "#cfd8ee");
+    defesaCirculo(ctx, -rad * 0.05, 0, rad * 0.72, cor, "#4a2a0c", 1.5);
+    defesaCirculo(ctx, rad * 0.1, 0, rad * 0.4, "#c97a2e");
+    defesaCirculo(ctx, rad * 0.32, 0, rad * 0.2, olho);
+  } else if (r.tipo === "tanque") {
+    // aranha pesada: quatro pernas de cada lado, corpo oval e torre
+    for (let i = 0; i < 4; i += 1) {
+      const fase = Math.sin(passo * 0.9 + i * 1.6);
+      const px = (i - 1.5) * rad * 0.55;
+
+      defesaPerna(ctx, px, -rad * 0.4, px + fase * rad * 0.35, -rad * 1.2, -rad * 0.35, rad * 0.14, "#4a1520");
+      defesaPerna(ctx, px, rad * 0.4, px - fase * rad * 0.35, rad * 1.2, rad * 0.35, rad * 0.14, "#4a1520");
+    }
+
+    ctx.fillStyle = cor;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rad * 1.0, rad * 0.75, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#4a1520";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    defesaCirculo(ctx, -rad * 0.1, 0, rad * 0.42, "#7a2335", "#2a0c14", 1.5);
+    defesaLinha(ctx, rad * 0.1, 0, rad * 0.95, 0, rad * 0.16, "#cfd8ee");
+    defesaCirculo(ctx, rad * 0.6, 0, rad * 0.14, olho);
+  } else {
+    // chefe: mecha com seis patas, placas de blindagem, canhões nos ombros e núcleo brilhante
+    for (let i = 0; i < 3; i += 1) {
+      const fase = Math.sin(passo * 0.7 + i * 2.1);
+      const px = (i - 1) * rad * 0.7;
+
+      defesaPerna(ctx, px, -rad * 0.5, px + fase * rad * 0.4, -rad * 1.3, -rad * 0.4, rad * 0.2, "#3a2060");
+      defesaPerna(ctx, px, rad * 0.5, px - fase * rad * 0.4, rad * 1.3, rad * 0.4, rad * 0.2, "#3a2060");
+    }
+
+    defesaLinha(ctx, rad * 0.1, -rad * 0.6, rad * 1.2, -rad * 0.6, rad * 0.22, "#cfd8ee");
+    defesaLinha(ctx, rad * 0.1, rad * 0.6, rad * 1.2, rad * 0.6, rad * 0.22, "#cfd8ee");
+    defesaCirculo(ctx, 0, 0, rad * 0.95, cor, "#2a1450", 2.5);
+    defesaCirculo(ctx, -rad * 0.15, 0, rad * 0.62, "#8a4ad0", "#2a1450", 2);
+    defesaCirculo(ctx, -rad * 0.15, 0, rad * (0.3 + 0.05 * Math.sin(t * 6)), frio ? "#bff0ff" : "#ff5a7a");
+    defesaCirculo(ctx, rad * 0.62, 0, rad * 0.2, "#1a1030");
+    defesaCirculo(ctx, rad * 0.66, 0, rad * 0.1, olho);
   }
 
   ctx.restore();
 
-  if (r.lentoTempo > 0) {
+  if (frio) {
     ctx.strokeStyle = "rgba(143,217,255,0.9)";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(x, y, rad * 1.15, 0, Math.PI * 2);
+    ctx.arc(x, y + (modelo.voa ? -rad * 0.5 : 0), rad * 1.25, 0, Math.PI * 2);
     ctx.stroke();
   }
 
   if (r.vida < r.vidaMax) {
     const larg = Math.max(rad * 2, cel * 0.5);
+    const topo = y - rad * (modelo.voa ? 2.1 : 1.6);
 
     ctx.fillStyle = "rgba(0,0,0,0.6)";
-    ctx.fillRect(x - larg / 2, y - rad * 1.5, larg, 4);
+    ctx.fillRect(x - larg / 2, topo, larg, 4);
     ctx.fillStyle = r.vida / r.vidaMax > 0.4 ? "#7dffb0" : "#ff5470";
-    ctx.fillRect(x - larg / 2, y - rad * 1.5, larg * Math.max(0, r.vida / r.vidaMax), 4);
+    ctx.fillRect(x - larg / 2, topo, larg * Math.max(0, r.vida / r.vidaMax), 4);
   }
 }
 
@@ -651,7 +860,9 @@ function defesaDesenhar() {
   if (j.selecionada) {
     ctx.strokeStyle = "#ffd23f";
     ctx.lineWidth = 2;
-    ctx.strokeRect(ox + j.selecionada.col * cel + 1, oy + j.selecionada.linha * cel + 1, cel - 2, cel - 2);
+    ctx.beginPath();
+    ctx.arc(ox + j.selecionada.x * cel, oy + j.selecionada.y * cel, cel * 0.46, 0, Math.PI * 2);
+    ctx.stroke();
   }
 
   for (const r of j.robos) defesaDesenharRobo(ctx, r, cel, ox, oy);

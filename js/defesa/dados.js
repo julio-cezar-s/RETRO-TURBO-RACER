@@ -33,7 +33,8 @@ const DEFESA_NIVEL_MAX = 3;
 
 // vel em células por segundo; vida = energia perdida se chegar à base; premio = sucata ao destruir
 const DEFESA_ROBOS = {
-  batedor: { vida: 30, vel: 1.7, premio: 6, dano: 1, raio: 0.26, cor: "#7dffb0" },
+  batedor: { vida: 30, vel: 1.7, premio: 6, dano: 1, raio: 0.26, cor: "#7dffb0", voa: true },
+  zangao: { vida: 110, vel: 1.25, premio: 12, dano: 1, raio: 0.3, cor: "#ffcf4a", voa: true },
   soldado: { vida: 75, vel: 1.05, premio: 9, dano: 1, raio: 0.3, cor: "#ff9f43" },
   tanque: { vida: 240, vel: 0.62, premio: 18, dano: 2, raio: 0.38, cor: "#ff5470" },
   chefe: { vida: 1400, vel: 0.45, premio: 140, dano: 5, raio: 0.48, cor: "#c77dff" },
@@ -77,6 +78,7 @@ function defesaMontarOnda(onda) {
     let tipo = "batedor";
 
     if (onda >= 2 && i % 3 === 1) tipo = "soldado";
+    if (onda >= 3 && i % 4 === 2) tipo = "zangao";
     if (onda >= 4 && i % 5 === 4) tipo = "tanque";
     if (onda >= 7 && i % 4 === 3) tipo = "tanque";
 
