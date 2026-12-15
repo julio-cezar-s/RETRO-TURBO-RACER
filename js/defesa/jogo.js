@@ -1532,6 +1532,32 @@ function defesaToqueNoBotaoDeOnda() {
   else defesaIniciarOnda();
 }
 
+// Letreiro LED com seta para cima, enquanto o botão da onda está pressionado: ensina o arrasto
+function defesaMostrarDicaAuto(mostrar) {
+  const dica = document.getElementById("defesaDicaAuto");
+  const botao = document.getElementById("defesaOndaBtn");
+
+  if (!dica) return;
+
+  if (mostrar) dica.classList.remove("hidden");
+
+  if (mostrar && botao && typeof botao.getBoundingClientRect === "function" && dica.style) {
+    const caixa = botao.getBoundingClientRect();
+
+    // sem esconder o letreiro nas bordas da tela: centraliza no botão e encosta nas laterais se preciso
+    const metade = (dica.offsetWidth || 130) / 2 + 8;
+    const largura = Number(window.innerWidth) || 0;
+    let centro = caixa.left + caixa.width / 2;
+
+    if (largura > metade * 2) centro = Math.max(metade, Math.min(largura - metade, centro));
+
+    dica.style.left = `${centro}px`;
+    dica.style.bottom = `${(Number(window.innerHeight) || 0) - caixa.top + 10}px`;
+  }
+
+  dica.classList.toggle("hidden", !mostrar);
+}
+
 function defesaAlternarVelocidade() {
   const j = defesaJogo;
   const i = DEFESA.velocidades.indexOf(j.velocidade);
@@ -1657,6 +1683,7 @@ function iniciarDefesa() {
     ondaBtn.addEventListener("pointerdown", (evento) => {
       inicioY = evento.clientY;
       defesaJogo.arrastouParaCima = false;
+      defesaMostrarDicaAuto(!defesaJogo.auto && defesaJogo.estado === "jogando");
 
       try {
         if (ondaBtn.setPointerCapture) ondaBtn.setPointerCapture(evento.pointerId);
@@ -1666,6 +1693,8 @@ function iniciarDefesa() {
     });
 
     ondaBtn.addEventListener("pointerup", (evento) => {
+      defesaMostrarDicaAuto(false);
+
       if (inicioY !== null && inicioY - evento.clientY > 36 && !defesaJogo.auto) {
         defesaJogo.arrastouParaCima = defesaLigarAuto();
       }
@@ -1674,6 +1703,7 @@ function iniciarDefesa() {
     });
 
     ondaBtn.addEventListener("pointercancel", () => {
+      defesaMostrarDicaAuto(false);
       inicioY = null;
     });
   }

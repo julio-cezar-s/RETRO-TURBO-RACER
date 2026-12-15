@@ -1161,3 +1161,43 @@
   .defesa-dado b { font-size: 0.85rem; }
   .defesa-torre { font-size: 0.48rem; }
 }
+
+/* Letreiro LED da dica do modo automático (aparece só enquanto o botão da onda está pressionado) */
+.defesa-dica-auto {
+  position: fixed;
+  z-index: 5;
+  transform: translateX(-50%);
+  padding: 6px 14px 6px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+  border: 2px solid #3cff8f;
+  background: rgba(2, 18, 10, 0.92);
+  color: #3cff8f;
+  font: 800 1.1rem "Courier New", monospace;
+  letter-spacing: 0.3em;
+  text-shadow: 0 0 6px #3cff8f, 0 0 14px rgba(60, 255, 143, 0.7);
+  box-shadow: 0 0 14px rgba(60, 255, 143, 0.45), inset 0 0 8px rgba(60, 255, 143, 0.2);
+  pointer-events: none;
+}
+
+.defesa-dica-auto.hidden {
+  display: none;
+}
+
+.defesa-dica-seta {
+  width: 0;
+  height: 0;
+  border-left: 11px solid transparent;
+  border-right: 11px solid transparent;
+  border-bottom: 16px solid #3cff8f;
+  filter: drop-shadow(0 0 5px #3cff8f);
+  animation: defesa-seta-sobe 0.8s ease-in-out infinite;
+}
+
+@keyframes defesa-seta-sobe {
+  0%, 100% { transform: translateY(3px); opacity: 0.55; }
+  50% { transform: translateY(-4px); opacity: 1; }
+}
