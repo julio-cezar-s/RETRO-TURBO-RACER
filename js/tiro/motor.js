@@ -212,6 +212,7 @@ function tiroListaDeSprites(jogo) {
 
     if (morrendo) quadro = 3;
     else if (e.estado === "golpe" || e.estado === "mirando") quadro = 2;
+    else if (e.agachado > 0) quadro = 4;
 
     lista.push({
       x: e.x,

@@ -231,8 +231,9 @@ function tiroAcertosNoRaio(jogo, desvio = 0, alcance = Infinity, perfura = false
     const parametros = TIRO.inimigos[e.tipo];
     const pe = -0.5 + parametros.elevacao;
     const altura = inclina * t;
+    const corpo = parametros.escala * (e.agachado > 0 ? 0.62 : 1);      // agachado: mais baixo
 
-    if (altura < pe - 0.05 || altura > pe + parametros.escala + 0.05) continue;
+    if (altura < pe - 0.05 || altura > pe + corpo + 0.05) continue;
 
     lista.push({ e, t });
   }
@@ -269,6 +270,7 @@ function tiroAtirar(jogo) {
   jogo.tempoDeTiro = arma.cadencia;
   jogo.recuo = arma.coice;
   jogo.clarao = 0.07;
+  jogo.disparouAgora = true;      // os inimigos perto da mira percebem o tiro e podem reagir
   tiroSomDeTiro(arma.id);
 
   let acertou = false;
@@ -378,6 +380,7 @@ function tiroAtualizar(jogo, dt) {
   tiroAtualizarInimigos(jogo, dt);
   tiroAtualizarItens(jogo);
   tiroAtualizarOndas(jogo, dt);
+  jogo.disparouAgora = false;
 
   jogo.piscaDeDano = Math.max(0, jogo.piscaDeDano - dt);
   jogo.avisoDeOnda = Math.max(0, jogo.avisoDeOnda - dt);

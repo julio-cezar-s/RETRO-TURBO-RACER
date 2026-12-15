@@ -260,11 +260,11 @@ test("scripts npm, Capacitor, testes e documentação continuam no projeto", () 
   assert.ok(testes.length >= 15);
 });
 
-test("a versão web continua intacta: o jogo carrega sem erro e a versão segue 4.19.0", () => {
+test("a versão web continua intacta: o jogo carrega sem erro e a versão segue 4.20.0", () => {
   const j = carregarJogo();
   assert.equal(j.avaliar("falhasDoJogo.length"), 0);
-  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.19.0");
-  assert.equal(JSON.parse(ler("package.json")).version, "4.19.0");
+  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.20.0");
+  assert.equal(JSON.parse(ler("package.json")).version, "4.20.0");
   assert.equal(j.avaliar("obterProvedorDeAnuncios().nome"), "simulado");
 });
 

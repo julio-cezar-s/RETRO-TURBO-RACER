@@ -513,10 +513,21 @@ function tiroSprite(tipo, quadro, ferido, sombra = 0) {
 
     g.scale(TIRO_SPRITE / 64, TIRO_SPRITE / 64);
 
-    if (tipo === "drone") tiroPintarDrone(g, quadro);
-    else if (tipo === "atirador") tiroPintarAtirador(g, quadro);
+    // Quadro 4 = agachado: a mesma pessoa, mais baixa e um pouco mais larga, com os pés no chão
+    const agachado = quadro === 4;
+
+    if (agachado) {
+      g.save();
+      g.translate(-2, 64 * 0.36);
+      g.scale(1.07, 0.64);
+    }
+
+    if (tipo === "drone") tiroPintarDrone(g, agachado ? 0 : quadro);
+    else if (tipo === "atirador") tiroPintarAtirador(g, agachado ? 0 : quadro);
     else if (tipo === "municao") tiroPintarCaixaDeMunicao(g);
     else if (tipo === "vida") tiroPintarKitDeVida(g);
+
+    if (agachado) g.restore();
 
     if (ferido) {
       g.globalCompositeOperation = "source-atop";
