@@ -90,6 +90,8 @@ registrarIdioma({
       sucata: "CHATARRA",
       onda: "OLA",
       iniciarOnda: "INICIAR OLA {n}",
+      auto: "AUTO ({n})",
+      dicaAuto: "Arrastra el botón de la ola hacia arriba para activar el modo automático (olas sin parar); tócalo para desactivarlo.",
       emAndamento: "OLA EN CURSO",
       ondaVencida: "¡Ola {n} superada! +{bonus} de chatarra",
       velocidadeRotulo: "Velocidad del juego",

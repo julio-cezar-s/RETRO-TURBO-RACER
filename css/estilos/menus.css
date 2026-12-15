@@ -1137,8 +1137,18 @@
   font: 800 0.7rem monospace;
 }
 
-.defesa-onda-btn:disabled {
+.defesa-onda-btn {
+  touch-action: none;
+}
+
+.defesa-onda-btn.em-curso {
   opacity: 0.5;
+}
+
+.defesa-onda-btn.auto {
+  background: #7dffb0;
+  border-color: #7dffb0;
+  box-shadow: 0 0 12px rgba(125, 255, 176, 0.6);
 }
 
 .defesa-resultado {

@@ -1046,3 +1046,36 @@ test("defesa — o caminho vira de pé no celular e nenhum caminho passa por for
     assert.equal(ok, true);
   }
 });
+
+test("defesa — arrastar o botão da onda para cima liga o automático; tocar de novo desliga", () => {
+  const j = carregarJogo();
+
+  j.disparar(j.elementos.hubDefesaBtn, "click", {});
+  j.disparar(j.elementos.defesaComecarBtn, "click", {});
+
+  const b = j.elementos.defesaOndaBtn;
+
+  j.disparar(b, "pointerdown", { clientY: 500, pointerId: 1 });
+  j.disparar(b, "pointerup", { clientY: 420, pointerId: 1 });
+  j.disparar(b, "click", {});
+  assert.equal(j.avaliar("defesaJogo.auto"), true);
+  assert.equal(j.avaliar("defesaJogo.ondaAtiva"), true);
+
+  // a onda acaba e a seguinte sai sozinha
+  j.avaliar("defesaJogo.fila = []; defesaJogo.robos = []; defesaPasso(0.01)");
+  assert.equal(j.avaliar("defesaJogo.onda"), 2);
+  assert.equal(j.avaliar("defesaJogo.ondaAtiva"), true);
+
+  // toque simples desliga
+  j.disparar(b, "pointerdown", { clientY: 500, pointerId: 1 });
+  j.disparar(b, "pointerup", { clientY: 498, pointerId: 1 });
+  j.disparar(b, "click", {});
+  assert.equal(j.avaliar("defesaJogo.auto"), false);
+  j.avaliar("defesaJogo.fila = []; defesaJogo.robos = []; defesaPasso(0.01)");
+  assert.equal(j.avaliar("defesaJogo.ondaAtiva"), false, "sem automático, espera o jogador");
+
+  // arrasto curto não liga
+  j.disparar(b, "pointerdown", { clientY: 500, pointerId: 1 });
+  j.disparar(b, "pointerup", { clientY: 490, pointerId: 1 });
+  assert.equal(j.avaliar("defesaJogo.auto"), false);
+});

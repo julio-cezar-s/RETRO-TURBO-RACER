@@ -90,6 +90,8 @@ registrarIdioma({
       sucata: "SCRAP",
       onda: "WAVE",
       iniciarOnda: "START WAVE {n}",
+      auto: "AUTO ({n})",
+      dicaAuto: "Drag the wave button upward to turn on auto mode (non-stop waves); tap it to turn it off.",
       emAndamento: "WAVE RUNNING",
       ondaVencida: "Wave {n} cleared! +{bonus} scrap",
       velocidadeRotulo: "Game speed",

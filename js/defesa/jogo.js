@@ -20,6 +20,7 @@ const defesaJogo = {
   sucata: DEFESA.sucataInicial,
   onda: 0,
   ondaAtiva: false,
+  auto: false,
   fila: [],
   tempoOnda: 0,
   abates: 0,
@@ -106,6 +107,7 @@ function defesaNovaPartida() {
   j.sucata = DEFESA.sucataInicial;
   j.onda = 0;
   j.ondaAtiva = false;
+  j.auto = false;
   j.fila = [];
   j.tempoOnda = 0;
   j.abates = 0;
@@ -399,6 +401,9 @@ function defesaPasso(dt) {
     j.sucata += bonus;
     defesaAvisar(traduzir("defesa.ondaVencida", { n: j.onda, bonus }));
     defesaSom(660, 0.2, "triangle", 0.06, 880);
+
+    // Modo automático: a próxima onda já sai, sem pausa
+    if (j.auto) defesaIniciarOnda();
   }
 }
 
@@ -1271,11 +1276,17 @@ function defesaAtualizarHud() {
   defesaDefinirTexto("defesaSucata", String(Math.floor(j.sucata)));
   defesaDefinirTexto("defesaOnda", String(j.onda));
   defesaDefinirTexto("defesaVelBtn", `x${j.velocidade}`);
-  defesaDefinirTexto("defesaOndaBtn", j.ondaAtiva ? traduzir("defesa.emAndamento") : traduzir("defesa.iniciarOnda", { n: j.onda + 1 }));
+  defesaDefinirTexto(
+    "defesaOndaBtn",
+    j.auto ? traduzir("defesa.auto", { n: j.onda }) : j.ondaAtiva ? traduzir("defesa.emAndamento") : traduzir("defesa.iniciarOnda", { n: j.onda + 1 }),
+  );
 
   const ondaBtn = document.getElementById("defesaOndaBtn");
 
-  if (ondaBtn) ondaBtn.disabled = j.ondaAtiva || j.estado !== "jogando";
+  if (ondaBtn) {
+    ondaBtn.classList.toggle("em-curso", j.ondaAtiva && !j.auto);
+    ondaBtn.classList.toggle("auto", j.auto);
+  }
 
   document.querySelectorAll("[data-torre]").forEach((botao) => {
     const tipo = botao.getAttribute("data-torre");
@@ -1375,7 +1386,7 @@ function defesaMostrarPainel(modo) {
   const controles = document.getElementById("defesaControles");
 
   if (controles) {
-    controles.textContent = defesaEhToque() ? traduzir("defesa.controlesToque") : traduzir("defesa.controlesTeclado");
+    controles.textContent = `${defesaEhToque() ? traduzir("defesa.controlesToque") : traduzir("defesa.controlesTeclado")} ${traduzir("defesa.dicaAuto")}`;
     controles.classList.toggle("hidden", modo !== "inicio");
   }
 
@@ -1499,6 +1510,28 @@ function defesaEscolherTorre(tipo) {
   j.selecionada = null;
 }
 
+// Modo automático: as ondas se encadeiam sem parar até o jogador tocar no botão de novo
+function defesaLigarAuto() {
+  const j = defesaJogo;
+
+  if (j.estado !== "jogando") return false;
+
+  j.auto = true;
+  defesaIniciarOnda();
+
+  return true;
+}
+
+function defesaDesligarAuto() {
+  defesaJogo.auto = false;
+}
+
+// Toque simples no botão: inicia a onda, ou desliga o automático se estiver ligado
+function defesaToqueNoBotaoDeOnda() {
+  if (defesaJogo.auto) defesaDesligarAuto();
+  else defesaIniciarOnda();
+}
+
 function defesaAlternarVelocidade() {
   const j = defesaJogo;
   const i = DEFESA.velocidades.indexOf(j.velocidade);
@@ -1528,6 +1561,7 @@ function defesaTecla(evento) {
   else if (tecla === "u" || tecla === "U") defesaMelhorar(j.selecionada);
   else if (tecla === "Delete" || tecla === "Backspace") defesaVender(j.selecionada);
   else if (tecla === "f" || tecla === "F") defesaAlternarVelocidade();
+  else if (tecla === "a" || tecla === "A") (j.auto ? defesaDesligarAuto() : defesaLigarAuto());
   else return;
 
   if (evento.preventDefault) evento.preventDefault();
@@ -1605,7 +1639,44 @@ function iniciarDefesa() {
   ligar("defesaSairBtn", fecharDefesa);
   ligar("defesaPausaBtn", defesaPausar);
   ligar("defesaVelBtn", defesaAlternarVelocidade);
-  ligar("defesaOndaBtn", defesaIniciarOnda);
+  ligar("defesaOndaBtn", () => {
+    // O clique que termina um arrasto para cima já ligou o automático: não conta como toque
+    if (defesaJogo.arrastouParaCima) {
+      defesaJogo.arrastouParaCima = false;
+      return;
+    }
+
+    defesaToqueNoBotaoDeOnda();
+  });
+
+  const ondaBtn = document.getElementById("defesaOndaBtn");
+
+  if (ondaBtn) {
+    let inicioY = null;
+
+    ondaBtn.addEventListener("pointerdown", (evento) => {
+      inicioY = evento.clientY;
+      defesaJogo.arrastouParaCima = false;
+
+      try {
+        if (ondaBtn.setPointerCapture) ondaBtn.setPointerCapture(evento.pointerId);
+      } catch (erro) {
+        // sem captura: o arrasto ainda funciona dentro do botão
+      }
+    });
+
+    ondaBtn.addEventListener("pointerup", (evento) => {
+      if (inicioY !== null && inicioY - evento.clientY > 36 && !defesaJogo.auto) {
+        defesaJogo.arrastouParaCima = defesaLigarAuto();
+      }
+
+      inicioY = null;
+    });
+
+    ondaBtn.addEventListener("pointercancel", () => {
+      inicioY = null;
+    });
+  }
   ligar("defesaMelhorarBtn", () => defesaMelhorar(defesaJogo.selecionada));
   ligar("defesaVenderBtn", () => defesaVender(defesaJogo.selecionada));
 

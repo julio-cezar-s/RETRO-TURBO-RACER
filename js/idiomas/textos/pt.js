@@ -91,6 +91,8 @@ registrarIdioma({
       sucata: "SUCATA",
       onda: "ONDA",
       iniciarOnda: "INICIAR ONDA {n}",
+      auto: "AUTOMÁTICO ({n})",
+      dicaAuto: "Arraste o botão da onda para cima para ligar o modo automático (ondas sem parar); toque nele para desligar.",
       emAndamento: "ONDA EM CURSO",
       ondaVencida: "Onda {n} vencida! +{bonus} de sucata",
       velocidadeRotulo: "Velocidade do jogo",
