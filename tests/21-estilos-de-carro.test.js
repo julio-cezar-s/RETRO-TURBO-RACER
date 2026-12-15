@@ -1079,3 +1079,29 @@ test("defesa — arrastar o botão da onda para cima liga o automático; tocar d
   j.disparar(b, "pointerup", { clientY: 490, pointerId: 1 });
   assert.equal(j.avaliar("defesaJogo.auto"), false);
 });
+
+test("defesa — todos os efeitos sonoros existem, não quebram e têm intervalo mínimo", () => {
+  const j = carregarJogo();
+
+  j.disparar(j.elementos.hubDefesaBtn, "click", {});
+  j.disparar(j.elementos.defesaComecarBtn, "click", {});
+
+  const nomes = j.avaliar("Object.keys(DEFESA_SONS)");
+
+  for (const n of ["atiradora", "metralhadora", "canhao", "gelo", "sniper", "explosao", "vazamento", "ondaVencida", "construir", "fim"]) {
+    assert.ok(nomes.includes(n), `efeito ${n}`);
+  }
+
+  assert.doesNotThrow(() => j.avaliar("Object.keys(DEFESA_SONS).forEach((n) => { defesaUltimoSom[n] = 0; defesaSom(n); }); defesaSom('inexistente')"));
+
+  // intervalo mínimo: a segunda chamada imediata é ignorada
+  j.avaliar("defesaUltimoSom.metralhadora = 0; defesaSom('metralhadora')");
+  const t = j.avaliar("defesaUltimoSom.metralhadora");
+
+  j.avaliar("defesaSom('metralhadora')");
+  assert.equal(j.avaliar("defesaUltimoSom.metralhadora"), t);
+
+  // jogar uma onda inteira com torres emitindo som não gera erro
+  j.avaliar("defesaJogo.sucata = 900; defesaColocar(3, 2, 'metralhadora'); defesaColocar(4, 4, 'canhao'); defesaIniciarOnda()");
+  assert.doesNotThrow(() => { for (let i = 0; i < 300; i++) j.avaliar("defesaPasso(0.05)"); });
+});
