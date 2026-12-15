@@ -240,6 +240,7 @@ function defesaDanificar(robo, dano) {
     j.sucata += DEFESA_ROBOS[robo.tipo].premio;
     j.abates += 1;
     defesaEfeito(robo.x, robo.y, DEFESA_ROBOS[robo.tipo].cor, 10, 2.2);
+    j.particulas.push({ x: robo.x, y: robo.y, vx: 0, vy: 0, vida: 0.45, total: 0.45, cor: "#ffd9a0", anel: 0.9 });
     defesaSom(180, 0.09, "square", 0.04, 90);
   }
 }
@@ -283,6 +284,7 @@ function defesaAcertar(tiro) {
     }
 
     defesaEfeito(tiro.x, tiro.y, tiro.cor, 14, 3);
+    j.particulas.push({ x: tiro.x, y: tiro.y, vx: 0, vy: 0, vida: 0.4, total: 0.4, cor: tiro.cor, anel: tiro.raio });
     return;
   }
 
@@ -368,8 +370,10 @@ function defesaPasso(dt) {
       tiro.fim = true;
       defesaAcertar(tiro);
     } else {
-      tiro.x += (dx / dist) * andar;
-      tiro.y += (dy / dist) * andar;
+      tiro.dirx = dx / dist;
+      tiro.diry = dy / dist;
+      tiro.x += tiro.dirx * andar;
+      tiro.y += tiro.diry * andar;
     }
   }
 
@@ -423,7 +427,8 @@ function defesaAjustarTamanho() {
   if (!canvas) return;
 
   const j = defesaJogo;
-  const dpr = Math.min(2, Number(window.devicePixelRatio) || 1);
+  // supersampling: no mínimo 2x (imagem mais nítida e suave), até 3x em telas muito densas
+  const dpr = Math.max(2, Math.min(3, Number(window.devicePixelRatio) || 1));
   const w = canvas.clientWidth || 640;
   const h = canvas.clientHeight || 360;
   const cel = Math.max(8, Math.floor(Math.min(w / j.colunas, h / j.linhas)));
@@ -433,87 +438,274 @@ function defesaAjustarTamanho() {
   j.tam = { w, h, cel, ox: Math.floor((w - cel * j.colunas) / 2), oy: Math.floor((h - cel * j.linhas) / 2), dpr };
 }
 
-function defesaDesenharCenario(ctx) {
-  const j = defesaJogo;
-  const { cel, ox, oy } = j.tam;
-  const { segs } = j.caminho;
+// Fundo realista: grama com textura, terra batida com trilhas, pedras e árvores. Pintado uma vez e guardado.
+function defesaPintarFundo(c, cel, j) {
+  const W = cel * j.colunas;
+  const H = cel * j.linhas;
+  let semente = 1234567;
+  const rnd = () => {
+    semente = (semente + 0x6d2b79f5) | 0;
+    let t = Math.imul(semente ^ (semente >>> 15), 1 | semente);
 
-  ctx.fillStyle = "#183324";
-  ctx.fillRect(ox, oy, cel * j.colunas, cel * j.linhas);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
 
-  // Terrenos livres: base redonda de construção e um pouco de mato
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  const base = c.createLinearGradient(0, 0, W, H);
+
+  base.addColorStop(0, "#27502f");
+  base.addColorStop(1, "#173a25");
+  c.fillStyle = base;
+  c.fillRect(0, 0, W, H);
+
+  // manchas grandes de grama clara e escura
+  for (let i = 0; i < 40; i += 1) {
+    const x = rnd() * W;
+    const y = rnd() * H;
+    const r = cel * (0.8 + rnd() * 1.6);
+    const gg = c.createRadialGradient(x, y, 0, x, y, r);
+
+    gg.addColorStop(0, rnd() > 0.5 ? "rgba(110,190,90,0.16)" : "rgba(8,30,16,0.22)");
+    gg.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = gg;
+    c.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // folhas de grama
+  const folhas = Math.round((W * H) / 70);
+
+  for (let i = 0; i < folhas; i += 1) {
+    const x = rnd() * W;
+    const y = rnd() * H;
+    const tom = rnd();
+
+    c.strokeStyle = tom < 0.4 ? "rgba(120,200,95,0.35)" : tom < 0.8 ? "rgba(30,85,45,0.45)" : "rgba(180,220,110,0.28)";
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + (rnd() - 0.5) * 3, y - 2 - rnd() * 4);
+    c.stroke();
+  }
+
+  // bases de construção: plataformas de pedra em relevo
   for (let y = 0; y < j.linhas; y += 1) {
     for (let x = 0; x < j.colunas; x += 1) {
       if (j.celulasCaminho.has(`${x},${y}`)) continue;
 
-      const cx = ox + (x + 0.5) * cel;
-      const cy = oy + (y + 0.5) * cel;
-      const ruido = (x * 7 + y * 13 + x * y) % 4;
+      const cx = (x + 0.5) * cel;
+      const cy = (y + 0.5) * cel;
+      const r = cel * 0.43;
+      const sombra = c.createRadialGradient(cx + 2, cy + 3, r * 0.6, cx + 2, cy + 3, r * 1.15);
 
-      ctx.fillStyle = ruido % 2 ? "rgba(70,140,90,0.14)" : "rgba(30,80,50,0.25)";
-      ctx.beginPath();
-      ctx.arc(cx, cy, cel * 0.46, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(160,255,190,0.07)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      sombra.addColorStop(0, "rgba(0,0,0,0.4)");
+      sombra.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = sombra;
+      c.beginPath();
+      c.arc(cx + 2, cy + 3, r * 1.15, 0, Math.PI * 2);
+      c.fill();
 
-      if (ruido === 0) {
-        ctx.fillStyle = "rgba(95,190,115,0.5)";
-        ctx.beginPath();
-        ctx.arc(cx - cel * 0.3, cy + cel * 0.3, cel * 0.07, 0, Math.PI * 2);
-        ctx.arc(cx + cel * 0.32, cy - cel * 0.28, cel * 0.05, 0, Math.PI * 2);
-        ctx.fill();
+      const pedra = c.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r);
+
+      pedra.addColorStop(0, "#6a7a72");
+      pedra.addColorStop(0.7, "#46544f");
+      pedra.addColorStop(1, "#2f3a38");
+      c.fillStyle = pedra;
+      c.beginPath();
+      c.arc(cx, cy, r, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = "rgba(255,255,255,0.18)";
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.arc(cx, cy, r - 1, Math.PI * 0.95, Math.PI * 1.7);
+      c.stroke();
+      c.strokeStyle = "rgba(0,0,0,0.4)";
+      c.beginPath();
+      c.arc(cx, cy, r - 1, Math.PI * -0.05, Math.PI * 0.7);
+      c.stroke();
+
+      // rachaduras e pontinhos de desgaste
+      for (let k = 0; k < 6; k += 1) {
+        const a = rnd() * Math.PI * 2;
+        const d = rnd() * r * 0.8;
+
+        c.fillStyle = rnd() > 0.5 ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.18)";
+        c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 1.5, 1.5);
       }
     }
   }
 
-  // Caminho: faixa larga de bordas arredondadas
+  // caminho de terra batida
+  const { segs } = j.caminho;
   const traco = (largura, cor) => {
-    ctx.strokeStyle = cor;
-    ctx.lineWidth = largura;
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-    ctx.beginPath();
+    c.strokeStyle = cor;
+    c.lineWidth = largura;
+    c.lineJoin = "round";
+    c.lineCap = "round";
+    c.beginPath();
 
     segs.forEach((sg, i) => {
-      if (i === 0) ctx.moveTo(ox + sg.x0 * cel, oy + sg.y0 * cel);
+      if (i === 0) c.moveTo(sg.x0 * cel, sg.y0 * cel);
 
-      ctx.lineTo(ox + sg.x1 * cel, oy + sg.y1 * cel);
+      c.lineTo(sg.x1 * cel, sg.y1 * cel);
     });
 
-    ctx.stroke();
+    c.stroke();
   };
 
-  traco(cel * 1.0, "#10182a");
-  traco(cel * 0.88, "#2d3750");
-  traco(cel * 0.7, "#364260");
-  ctx.setLineDash([cel * 0.18, cel * 0.22]);
-  traco(Math.max(1, cel * 0.05), "rgba(255,210,63,0.4)");
-  ctx.setLineDash([]);
-  ctx.lineCap = "butt";
+  traco(cel * 1.12, "rgba(0,0,0,0.3)");
+  traco(cel * 1.02, "#2a2118");
+  traco(cel * 0.94, "#5b4731");
+  traco(cel * 0.78, "#7a6244");
+  traco(cel * 0.5, "#86704f");
 
-  // Base: cúpula com brilho pulsante
+  // trilhas de rodas e cascalho
+  for (const desvio of [-0.2, 0.2]) {
+    c.strokeStyle = "rgba(40,28,16,0.35)";
+    c.lineWidth = Math.max(1.5, cel * 0.07);
+    c.beginPath();
+
+    segs.forEach((sg, i) => {
+      const nx = -Math.sin(sg.ang) * desvio * cel;
+      const ny = Math.cos(sg.ang) * desvio * cel;
+
+      if (i === 0) c.moveTo(sg.x0 * cel + nx, sg.y0 * cel + ny);
+
+      c.lineTo(sg.x1 * cel + nx, sg.y1 * cel + ny);
+    });
+
+    c.stroke();
+  }
+
+  for (const sg of segs) {
+    const n = Math.round(sg.comp * cel * 0.9);
+
+    for (let i = 0; i < n; i += 1) {
+      const f = rnd();
+      const off = (rnd() - 0.5) * cel * 0.9;
+      const px = (sg.x0 + (sg.x1 - sg.x0) * f) * cel - Math.sin(sg.ang) * off;
+      const py = (sg.y0 + (sg.y1 - sg.y0) * f) * cel + Math.cos(sg.ang) * off;
+
+      c.fillStyle = rnd() > 0.5 ? "rgba(255,235,200,0.22)" : "rgba(30,20,10,0.3)";
+      c.fillRect(px, py, 1 + rnd() * 1.5, 1 + rnd() * 1.5);
+    }
+  }
+
+  // árvores e pedras nos cantos que não encostam no caminho
+  for (let y = 1; y < j.linhas; y += 1) {
+    for (let x = 1; x < j.colunas; x += 1) {
+      const ocupado = [[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]].some(([a, b]) => j.celulasCaminho.has(`${a},${b}`));
+
+      if (ocupado || rnd() > 0.35) continue;
+
+      const px = x * cel;
+      const py = y * cel;
+
+      if (rnd() > 0.45) {
+        const r = cel * (0.13 + rnd() * 0.07);
+
+        defesaSombraSuave(c, px + r * 0.5, py + r * 0.7, r * 1.6, 0.45);
+
+        const copa = c.createRadialGradient(px - r * 0.3, py - r * 0.4, r * 0.1, px, py, r);
+
+        copa.addColorStop(0, "#5fae5a");
+        copa.addColorStop(0.6, "#2c7a3d");
+        copa.addColorStop(1, "#154a26");
+        c.fillStyle = copa;
+        c.beginPath();
+        c.arc(px, py, r, 0, Math.PI * 2);
+        c.fill();
+      } else {
+        const r = cel * 0.07;
+
+        defesaSombraSuave(c, px + 2, py + 3, r * 2, 0.4);
+
+        const rocha = c.createRadialGradient(px - r * 0.3, py - r * 0.3, 1, px, py, r);
+
+        rocha.addColorStop(0, "#c2c7c9");
+        rocha.addColorStop(1, "#5d6366");
+        c.fillStyle = rocha;
+        c.beginPath();
+        c.arc(px, py, r, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+  }
+
+  // vinheta e luz vinda do canto superior esquerdo
+  const vinheta = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+
+  vinheta.addColorStop(0, "rgba(0,0,0,0)");
+  vinheta.addColorStop(1, "rgba(0,0,10,0.5)");
+  c.fillStyle = vinheta;
+  c.fillRect(0, 0, W, H);
+
+  const luz = c.createLinearGradient(0, 0, W, H);
+
+  luz.addColorStop(0, "rgba(255,240,200,0.1)");
+  luz.addColorStop(0.5, "rgba(255,240,200,0)");
+  luz.addColorStop(1, "rgba(0,0,30,0.12)");
+  c.fillStyle = luz;
+  c.fillRect(0, 0, W, H);
+}
+
+let defesaFundoCache = { chave: "", tela: null };
+
+function defesaFundo() {
+  const j = defesaJogo;
+  const { cel, dpr } = j.tam;
+  const chave = `${cel}|${j.colunas}|${j.linhas}|${dpr}`;
+
+  if (defesaFundoCache.chave === chave) return defesaFundoCache.tela;
+
+  let tela = null;
+
+  try {
+    tela = document.createElement("canvas");
+    tela.width = Math.round(cel * j.colunas * dpr);
+    tela.height = Math.round(cel * j.linhas * dpr);
+
+    const c = tela.getContext("2d");
+
+    if (!c) {
+      tela = null;
+    } else {
+      c.scale(dpr, dpr);
+      defesaPintarFundo(c, cel, j);
+    }
+  } catch (erro) {
+    tela = null;
+  }
+
+  defesaFundoCache = { chave, tela };
+
+  return tela;
+}
+
+function defesaDesenharCenario(ctx) {
+  const j = defesaJogo;
+  const { cel, ox, oy } = j.tam;
+  const { segs } = j.caminho;
+  const fundo = defesaFundo();
+
+  if (fundo) {
+    ctx.drawImage(fundo, ox, oy, cel * j.colunas, cel * j.linhas);
+  } else {
+    ctx.fillStyle = "#183324";
+    ctx.fillRect(ox, oy, cel * j.colunas, cel * j.linhas);
+  }
+
+  // Base: cúpula de energia com brilho pulsante
   const fim = segs[segs.length - 1];
   const bx = ox + fim.x1 * cel;
   const by = oy + fim.y1 * cel;
   const pulso = 0.5 + 0.5 * Math.sin(j.relogio * 3);
 
-  ctx.fillStyle = `rgba(55,242,255,${0.1 + pulso * 0.12})`;
-  ctx.beginPath();
-  ctx.arc(bx, by, cel * (0.62 + pulso * 0.06), 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#0e1424";
-  ctx.beginPath();
-  ctx.arc(bx, by, cel * 0.42, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#37f2ff";
-  ctx.lineWidth = Math.max(2, cel * 0.06);
-  ctx.stroke();
-  ctx.fillStyle = `rgba(55,242,255,${0.55 + pulso * 0.4})`;
-  ctx.beginPath();
-  ctx.arc(bx, by, cel * 0.2, 0, Math.PI * 2);
-  ctx.fill();
+  defesaSombraSuave(ctx, bx + 3, by + 4, cel * 0.6, 0.5);
+  defesaCirculo(ctx, bx, by, cel * 0.42, "#2a3350", "#9fb4d8", Math.max(2, cel * 0.05));
+  defesaCirculo(ctx, bx, by, cel * 0.3, "#0e1424", "#37f2ff", Math.max(1.5, cel * 0.04));
+  defesaBrilho(ctx, bx, by, cel * (0.75 + pulso * 0.1), "#37f2ff", 0.35 + pulso * 0.25);
+  defesaCirculo(ctx, bx, by, cel * 0.16, "#37f2ff");
 
   // Entrada: seta vermelha onde os robôs surgem
   const ini = segs[0];
@@ -521,7 +713,7 @@ function defesaDesenharCenario(ctx) {
   const sy = oy + (ini.y0 + Math.sin(ini.ang) * 1.5) * cel;
   const ang = ini.ang;
 
-  ctx.fillStyle = "rgba(255,84,112,0.6)";
+  ctx.fillStyle = `rgba(255,84,112,${0.5 + pulso * 0.3})`;
   ctx.beginPath();
   ctx.moveTo(sx + Math.cos(ang) * cel * 0.3, sy + Math.sin(ang) * cel * 0.3);
   ctx.lineTo(sx + Math.cos(ang + 2.4) * cel * 0.3, sy + Math.sin(ang + 2.4) * cel * 0.3);
@@ -530,10 +722,46 @@ function defesaDesenharCenario(ctx) {
   ctx.fill();
 }
 
+// Rotação atual do desenho (para a luz vir sempre do canto superior esquerdo, mesmo em peças giradas)
+let defesaRotacao = 0;
+
+function defesaMisturar(hex, alvo, f) {
+  const lerHex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const c = lerHex(hex);
+  const d = lerHex(alvo);
+  const m = c.map((v, i) => Math.round(v + (d[i] - v) * f));
+
+  return `rgb(${m[0]},${m[1]},${m[2]})`;
+}
+
+function defesaRgba(hex, alfa) {
+  return `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${alfa})`;
+}
+
+// Esfera metálica: brilho no canto da luz e sombra do lado oposto
+function defesaGradienteEsfera(ctx, x, y, r, cor) {
+  const c = Math.cos(defesaRotacao);
+  const sn = Math.sin(defesaRotacao);
+  const ox = -0.35 * r;
+  const oy = -0.4 * r;
+  const lx = ox * c + oy * sn;
+  const ly = -ox * sn + oy * c;
+  const g = ctx.createRadialGradient(x + lx, y + ly, r * 0.08, x, y, r);
+
+  g.addColorStop(0, defesaMisturar(cor, "#ffffff", 0.5));
+  g.addColorStop(0.5, cor);
+  g.addColorStop(1, defesaMisturar(cor, "#000000", 0.5));
+
+  return g;
+}
+
 function defesaCirculo(ctx, x, y, r, cor, contorno = null, largura = 1) {
-  ctx.fillStyle = cor;
+  const raio = Math.max(0.1, r);
+  const sombreavel = raio > 2.5 && typeof cor === "string" && /^#[0-9a-f]{6}$/i.test(cor);
+
+  ctx.fillStyle = sombreavel ? defesaGradienteEsfera(ctx, x, y, raio, cor) : cor;
   ctx.beginPath();
-  ctx.arc(x, y, Math.max(0.1, r), 0, Math.PI * 2);
+  ctx.arc(x, y, raio, 0, Math.PI * 2);
   ctx.fill();
 
   if (contorno) {
@@ -543,14 +771,74 @@ function defesaCirculo(ctx, x, y, r, cor, contorno = null, largura = 1) {
   }
 }
 
-function defesaLinha(ctx, x0, y0, x1, y1, largura, cor) {
-  ctx.strokeStyle = cor;
-  ctx.lineWidth = largura;
-  ctx.lineCap = "round";
+// Brilho suave aditivo (olhos, tiros, clarões)
+function defesaBrilho(ctx, x, y, r, hex, alfa = 0.8) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+
+  g.addColorStop(0, defesaRgba(hex, alfa));
+  g.addColorStop(1, defesaRgba(hex, 0));
+
+  const antes = ctx.globalCompositeOperation;
+
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.lineTo(x1, y1);
-  ctx.stroke();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalCompositeOperation = antes || "source-over";
+}
+
+function defesaOlho(ctx, x, y, r, cor) {
+  const hex = /^#[0-9a-f]{6}$/i.test(cor) ? cor : "#ff2e63";
+
+  defesaBrilho(ctx, x, y, r * 3, hex, 0.55);
+  defesaCirculo(ctx, x, y, r, cor);
+  defesaCirculo(ctx, x - r * 0.3, y - r * 0.3, r * 0.3, "#ffffff");
+}
+
+function defesaSombraSuave(ctx, x, y, r, alfa) {
+  const g = ctx.createRadialGradient(x, y, r * 0.2, x, y, r);
+
+  g.addColorStop(0, `rgba(0,0,0,${alfa})`);
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// Tubo metálico: contorno escuro, cor e um fio de luz por cima
+function defesaLinha(ctx, x0, y0, x1, y1, largura, cor) {
+  ctx.lineCap = "round";
+
+  if (largura >= 3 && typeof cor === "string" && /^#[0-9a-f]{6}$/i.test(cor)) {
+    ctx.strokeStyle = "rgba(5,8,16,0.85)";
+    ctx.lineWidth = largura + 2;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    ctx.strokeStyle = cor;
+    ctx.lineWidth = largura;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    ctx.strokeStyle = defesaMisturar(cor, "#ffffff", 0.55);
+    ctx.lineWidth = Math.max(1, largura * 0.22);
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 - largura * 0.22);
+    ctx.lineTo(x1, y1 - largura * 0.22);
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = cor;
+    ctx.lineWidth = largura;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  }
+
   ctx.lineCap = "butt";
 }
 
@@ -571,7 +859,7 @@ function defesaDesenharTorre(ctx, t, x, y, cel, alpha = 1) {
   ctx.globalAlpha = alpha;
 
   // sombra e aura do nível 3
-  defesaCirculo(ctx, x + cel * 0.05, y + cel * 0.08, cel * 0.4, "rgba(0,0,0,0.3)");
+  defesaSombraSuave(ctx, x + cel * 0.06, y + cel * 0.1, cel * 0.5, 0.55);
 
   if (n >= 3) {
     defesaCirculo(ctx, x, y, cel * (0.5 + 0.03 * Math.sin(tempo * 4)), "rgba(255,210,63,0.16)");
@@ -596,6 +884,7 @@ function defesaDesenharTorre(ctx, t, x, y, cel, alpha = 1) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(t.ang);
+  defesaRotacao = t.ang;
 
   if (t.tipo === "atiradora") {
     const larg = cel * (0.1 + 0.02 * n);
@@ -649,6 +938,14 @@ function defesaDesenharTorre(ctx, t, x, y, cel, alpha = 1) {
   }
 
   ctx.restore();
+  defesaRotacao = 0;
+
+  // clarão na boca do cano logo depois do tiro
+  if (t.coice > 0 && t.tipo !== "gelo") {
+    const f = Math.min(1, t.coice / 0.12);
+
+    defesaBrilho(ctx, x + Math.cos(t.ang) * cel * 0.55, y + Math.sin(t.ang) * cel * 0.55, cel * (0.18 + 0.22 * f), "#ffe9a8", 0.9 * f);
+  }
 
   if (t.tipo === "gelo") {
     // cristal de gelo: cresce e ganha estilhaços que giram em volta
@@ -690,17 +987,22 @@ function defesaPerna(ctx, x0, y0, x1, y1, dobra, largura, cor) {
   const jx = mx - (dy / comp) * dobra;
   const jy = my + (dx / comp) * dobra;
 
-  ctx.strokeStyle = cor;
-  ctx.lineWidth = largura;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.lineTo(jx, jy);
-  ctx.lineTo(x1, y1);
-  ctx.stroke();
+
+  for (const [w, c] of [[largura + 2, "rgba(5,8,16,0.8)"], [largura, cor], [Math.max(1, largura * 0.25), "rgba(255,255,255,0.28)"]]) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(jx, jy);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  }
+
   ctx.lineCap = "butt";
-  defesaCirculo(ctx, x1, y1, largura * 0.7, cor);
+  defesaCirculo(ctx, x1, y1, largura * 0.75, cor);
+  defesaCirculo(ctx, x0, y0, largura * 0.8, cor);
 }
 
 function defesaDesenharRobo(ctx, r, cel, ox, oy) {
@@ -715,12 +1017,13 @@ function defesaDesenharRobo(ctx, r, cel, ox, oy) {
   const passo = r.d * 3.2 + r.fase;
 
   // sombra no chão (mais afastada e pequena para quem voa)
-  if (modelo.voa) defesaCirculo(ctx, x + rad * 0.5, y + rad * 1.2, rad * 0.7, "rgba(0,0,0,0.22)");
-  else defesaCirculo(ctx, x + rad * 0.15, y + rad * 0.25, rad * 1.05, "rgba(0,0,0,0.3)");
+  if (modelo.voa) defesaSombraSuave(ctx, x + rad * 0.5, y + rad * 1.2, rad * 0.9, 0.3);
+  else defesaSombraSuave(ctx, x + rad * 0.15, y + rad * 0.25, rad * 1.5, 0.5);
 
   ctx.save();
   ctx.translate(x, y + (modelo.voa ? -rad * 0.5 + Math.sin(t * 5 + r.fase) * rad * 0.15 : 0));
   ctx.rotate(r.ang);
+  defesaRotacao = r.ang;
 
   if (r.tipo === "batedor") {
     // drone: quatro hélices girando em volta de um corpo redondo
@@ -734,7 +1037,7 @@ function defesaDesenharRobo(ctx, r, cel, ox, oy) {
     }
 
     defesaCirculo(ctx, 0, 0, rad * 0.62, cor, "#14301f", 1.5);
-    defesaCirculo(ctx, rad * 0.3, 0, rad * 0.22, olho);
+    defesaOlho(ctx, rad * 0.3, 0, rad * 0.22, olho);
   } else if (r.tipo === "zangao") {
     // voador blindado: asas batendo e corpo em gota
     const bate = Math.sin(t * 22 + r.fase);
@@ -754,7 +1057,7 @@ function defesaDesenharRobo(ctx, r, cel, ox, oy) {
     ctx.lineWidth = 1.5;
     ctx.stroke();
     defesaCirculo(ctx, rad * 0.55, 0, rad * 0.3, "#2a3350");
-    defesaCirculo(ctx, rad * 0.62, 0, rad * 0.16, olho);
+    defesaOlho(ctx, rad * 0.62, 0, rad * 0.16, olho);
     defesaLinha(ctx, -rad * 0.9, 0, -rad * 1.3, 0, rad * 0.16, "#2a3350");
   } else if (r.tipo === "soldado") {
     // bípede: pernas alternando, tronco redondo, cabeça com visor e braço armado
@@ -766,7 +1069,7 @@ function defesaDesenharRobo(ctx, r, cel, ox, oy) {
     defesaLinha(ctx, rad * 0.5, rad * 0.5, rad * 1.05, rad * 0.5, rad * 0.1, "#cfd8ee");
     defesaCirculo(ctx, -rad * 0.05, 0, rad * 0.72, cor, "#4a2a0c", 1.5);
     defesaCirculo(ctx, rad * 0.1, 0, rad * 0.4, "#c97a2e");
-    defesaCirculo(ctx, rad * 0.32, 0, rad * 0.2, olho);
+    defesaOlho(ctx, rad * 0.32, 0, rad * 0.2, olho);
   } else if (r.tipo === "tanque") {
     // aranha pesada: quatro pernas de cada lado, corpo oval e torre
     for (let i = 0; i < 4; i += 1) {
@@ -786,7 +1089,7 @@ function defesaDesenharRobo(ctx, r, cel, ox, oy) {
     ctx.stroke();
     defesaCirculo(ctx, -rad * 0.1, 0, rad * 0.42, "#7a2335", "#2a0c14", 1.5);
     defesaLinha(ctx, rad * 0.1, 0, rad * 0.95, 0, rad * 0.16, "#cfd8ee");
-    defesaCirculo(ctx, rad * 0.6, 0, rad * 0.14, olho);
+    defesaOlho(ctx, rad * 0.6, 0, rad * 0.14, olho);
   } else {
     // chefe: mecha com seis patas, placas de blindagem, canhões nos ombros e núcleo brilhante
     for (let i = 0; i < 3; i += 1) {
@@ -803,10 +1106,23 @@ function defesaDesenharRobo(ctx, r, cel, ox, oy) {
     defesaCirculo(ctx, -rad * 0.15, 0, rad * 0.62, "#8a4ad0", "#2a1450", 2);
     defesaCirculo(ctx, -rad * 0.15, 0, rad * (0.3 + 0.05 * Math.sin(t * 6)), frio ? "#bff0ff" : "#ff5a7a");
     defesaCirculo(ctx, rad * 0.62, 0, rad * 0.2, "#1a1030");
-    defesaCirculo(ctx, rad * 0.66, 0, rad * 0.1, olho);
+    defesaOlho(ctx, rad * 0.66, 0, rad * 0.1, olho);
   }
 
   ctx.restore();
+  defesaRotacao = 0;
+
+  // robô muito ferido solta fumaça
+  if (r.vida / r.vidaMax < 0.4) {
+    for (let k = 0; k < 2; k += 1) {
+      const f = (t * 1.3 + r.fase + k * 0.5) % 1;
+
+      ctx.fillStyle = `rgba(60,60,70,${0.45 * (1 - f)})`;
+      ctx.beginPath();
+      ctx.arc(x + Math.sin(t * 6 + k) * rad * 0.4, y - rad * (0.5 + f * 1.3) + (modelo.voa ? -rad * 0.5 : 0), rad * (0.18 + f * 0.3), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 
   if (frio) {
     ctx.strokeStyle = "rgba(143,217,255,0.9)";
@@ -837,6 +1153,8 @@ function defesaDesenhar() {
   const { w, h, cel, ox, oy, dpr } = j.tam;
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.fillStyle = "#0a0f1c";
   ctx.fillRect(0, 0, w, h);
   defesaDesenharCenario(ctx);
@@ -868,16 +1186,37 @@ function defesaDesenhar() {
   for (const r of j.robos) defesaDesenharRobo(ctx, r, cel, ox, oy);
 
   for (const tiro of j.tiros) {
-    ctx.fillStyle = tiro.cor;
+    const tx = ox + tiro.x * cel;
+    const ty = oy + tiro.y * cel;
+    const rastro = Math.min(cel * 0.5, cel * 0.04 * tiro.vel);
+    const gr = ctx.createLinearGradient(tx, ty, tx - (tiro.dirx || 0) * rastro, ty - (tiro.diry || 0) * rastro);
+
+    gr.addColorStop(0, defesaRgba(tiro.cor, 0.9));
+    gr.addColorStop(1, defesaRgba(tiro.cor, 0));
+    ctx.strokeStyle = gr;
+    ctx.lineWidth = Math.max(2, cel * (tiro.raio > 0 ? 0.1 : 0.055));
+    ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.arc(ox + tiro.x * cel, oy + tiro.y * cel, Math.max(2, cel * (tiro.raio > 0 ? 0.12 : 0.07)), 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(tx - (tiro.dirx || 0) * rastro, ty - (tiro.diry || 0) * rastro);
+    ctx.stroke();
+    ctx.lineCap = "butt";
+    defesaBrilho(ctx, tx, ty, cel * (tiro.raio > 0 ? 0.3 : 0.2), tiro.cor, 0.8);
+    defesaCirculo(ctx, tx, ty, Math.max(2, cel * (tiro.raio > 0 ? 0.08 : 0.045)), "#ffffff");
   }
 
   for (const p of j.particulas) {
-    ctx.globalAlpha = Math.max(0, p.vida / p.total);
-    ctx.fillStyle = p.cor;
-    ctx.fillRect(ox + p.x * cel - 2, oy + p.y * cel - 2, 4, 4);
+    const f = Math.max(0, p.vida / p.total);
+
+    if (p.anel) {
+      ctx.strokeStyle = defesaRgba(p.cor, 0.7 * f);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ox + p.x * cel, oy + p.y * cel, cel * p.anel * (1 - f * 0.8), 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      defesaBrilho(ctx, ox + p.x * cel, oy + p.y * cel, 3 + 5 * f, p.cor, 0.9 * f);
+    }
   }
 
   ctx.globalAlpha = 1;
