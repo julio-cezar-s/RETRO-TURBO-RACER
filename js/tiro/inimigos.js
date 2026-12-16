@@ -4,7 +4,7 @@
      - SOLDADO ("atirador"): lento, resistente, mantém distância, mira (um aviso de meio segundo) e atira.
    Eles são espertos (4.20.0): quando você atira perto deles, depois de um instante de reação eles se jogam para
    o lado ou se agacham (tiros altos passam por cima); trocam de lado enquanto andam. A esperteza cresce a cada onda.
-   Cada onda traz mais inimigos. Ao morrer, às vezes soltam munição ou kit de vida.
+   Cada onda traz mais inimigos. Ao morrer, às vezes soltam munição, kit de vida ou itens da mochila (granada, bomba, faca, atordoante).
 */
 
 function tiroNovoInimigo(tipo, x, y) {
@@ -110,6 +110,16 @@ function tiroAtualizarInimigo(e, jogo, dt) {
 
   if (e.estado === "morrendo") {
     e.tempoDeMorte += dt;
+
+    return;
+  }
+
+  // Atordoado (granada atordoante): parado, sem atacar nem reagir
+  if (e.atordoado > 0) {
+    e.atordoado -= dt;
+    e.estado = "ativo";
+    e.agachado = 0;
+    e.esquiva = 0;
 
     return;
   }
@@ -254,6 +264,19 @@ function tiroSepararCorpos(jogo) {
   }
 }
 
+// O que um inimigo solta (munição e kit são os mais comuns; explosivos e facas, mais raros)
+function tiroSortearItem(sorte = Math.random) {
+  const r = sorte();
+
+  if (r < 0.4) return "municao";
+  if (r < 0.62) return "vida";
+  if (r < 0.77) return "faca";
+  if (r < 0.9) return "granada";
+  if (r < 0.96) return "atordoante";
+
+  return "bomba";
+}
+
 function tiroDanoNoJogador(jogo, dano) {
   if (jogo.vida <= 0) return;
 
@@ -278,7 +301,7 @@ function tiroDanoNoInimigo(jogo, e, dano) {
   jogo.abates += 1;
 
   if (Math.random() < TIRO.itens.chanceDeSoltar) {
-    jogo.itens.push({ tipo: Math.random() < 0.6 ? "municao" : "vida", x: e.x, y: e.y });
+    jogo.itens.push({ tipo: tiroSortearItem(), x: e.x, y: e.y });
   }
 
   return true;
@@ -324,19 +347,20 @@ function tiroAtualizarItens(jogo) {
         restantes.push(item);
         continue;
       }
-    } else {
+    } else if (item.tipo === "vida") {
       if (jogo.vida >= TIRO.jogador.vidaMaxima) {
         // Vida cheia: o kit vai para a mochila, para usar depois (se ela estiver cheia, fica no chão)
-        if ((jogo.mochila || 0) >= TIRO.itens.mochilaMaxima) {
+        if (!tiroGuardarNaMochila(jogo, "kit")) {
           restantes.push(item);
           continue;
         }
-
-        jogo.mochila = (jogo.mochila || 0) + 1;
-        jogo.avisoDeKit = 1.8;
       } else {
         jogo.vida = Math.min(TIRO.jogador.vidaMaxima, jogo.vida + TIRO.itens.vida);
       }
+    } else if (!tiroGuardarNaMochila(jogo, item.tipo)) {
+      // granada, bomba, faca, atordoante: vão para a mochila; com o item no máximo, ficam no chão
+      restantes.push(item);
+      continue;
     }
 
     tiroSomDeItem();
@@ -347,9 +371,11 @@ function tiroAtualizarItens(jogo) {
 
 // Usa um kit guardado na mochila (só se a vida não estiver cheia). Devolve true se usou.
 function tiroUsarKit(jogo) {
-  if ((jogo.mochila || 0) <= 0 || jogo.vida <= 0 || jogo.vida >= TIRO.jogador.vidaMaxima) return false;
+  const mochila = tiroMochila(jogo);
 
-  jogo.mochila--;
+  if (mochila.kit <= 0 || jogo.vida <= 0 || jogo.vida >= TIRO.jogador.vidaMaxima) return false;
+
+  mochila.kit--;
   jogo.vida = Math.min(TIRO.jogador.vidaMaxima, jogo.vida + TIRO.itens.vida);
   tiroSomDeItem();
 

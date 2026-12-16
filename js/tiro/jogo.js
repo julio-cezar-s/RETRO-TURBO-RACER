@@ -155,7 +155,7 @@ function tiroNovaPartida() {
     arma: 0, armaVisual: 0, armaAnterior: 0, armasLiberadas: 1, trocando: 0, avisoDeArma: 0, armaNova: 0,
     estadoArmas: TIRO.armas.map((a) => ({ municao: a.carregador, reserva: a.reservaInicial })),
     pontos: 0, abates: 0, onda: 0, paraNascer: 0, tempoParaNascer: 0, pausaDeOnda: 1.2, avisoDeOnda: 0,
-    inimigos: [], itens: [], mochila: 0, avisoDeKit: 0,
+    inimigos: [], itens: [], mochila: tiroMochilaVazia(), avisoDeKit: 0, projeteis: [], explosoes: [], tremor: 0, brilho: 0, mochilaAberta: false,
     passo: 0, andando: 0,
     tempoDeTiro: 0, recuo: 0, clarao: 0, recarregando: 0, semMunicao: 0, piscaDeDano: 0, acerto: 0, acertoFatal: false,
     recorde: tiroLerRecorde(),
@@ -401,9 +401,9 @@ function tiroAtualizarArma(jogo, dt) {
 
   tiroEntrada.recarregar = false;
 
-  if (tiroEntrada.usarKit) tiroUsarKit(jogo);
+  if (tiroEntrada.usar) tiroUsarItem(jogo, tiroEntrada.usar);
 
-  tiroEntrada.usarKit = false;
+  tiroEntrada.usar = "";
   jogo.avisoDeKit = Math.max(0, (jogo.avisoDeKit || 0) - dt);
 
   if (tiroEntrada.atira && jogo.vida > 0) tiroAtirar(jogo);
@@ -417,6 +417,7 @@ function tiroAtualizar(jogo, dt) {
   tiroAtualizarArma(jogo, dt);
   tiroAtualizarInimigos(jogo, dt);
   tiroAtualizarItens(jogo);
+  tiroAtualizarMochila(jogo, dt);
   tiroAtualizarOndas(jogo, dt);
   jogo.disparouAgora = false;
 
@@ -854,14 +855,14 @@ function tiroDesenharMinimapa(ctx, cw, jogo) {
 }
 
 function tiroDesenharMochila(ctx, x, y, u, jogo) {
-  const n = jogo.mochila || 0;
-  const cheia = n >= TIRO.itens.mochilaMaxima;
+  const total = tiroTotalNaMochila(jogo);
   const w = 78 * u;
   const h = 30 * u;
 
   tiroPlaca(ctx, x, y, w, h);
+  tiroPosicionarBotaoDaMochila(x, y, w, h);
 
-  // mochilinha: corpo, bolso e alça
+  // mochilinha: corpo, bolso e alça (o clique de verdade é do botão HTML #tiroMochilaBtn, por cima)
   const bx = x + 10 * u;
   const by = y + 7 * u;
 
@@ -870,21 +871,52 @@ function tiroDesenharMochila(ctx, x, y, u, jogo) {
   ctx.beginPath();
   ctx.arc(bx + 7 * u, by + 1 * u, 4 * u, Math.PI, 0);
   ctx.stroke();
-  ctx.fillStyle = n > 0 ? "#3b6ea8" : "#2a3a52";
+  ctx.fillStyle = total > 0 ? "#3b6ea8" : "#2a3a52";
   ctx.fillRect(bx, by + 1 * u, 14 * u, 16 * u);
-  ctx.fillStyle = n > 0 ? "#f4f4f4" : "#8a96a8";
+  ctx.fillStyle = total > 0 ? "#f4f4f4" : "#8a96a8";
   ctx.fillRect(bx + 3 * u, by + 7 * u, 8 * u, 7 * u);
-  ctx.fillStyle = n > 0 ? "#e0245e" : "#5a3a48";
+  ctx.fillStyle = total > 0 ? "#e0245e" : "#5a3a48";
   ctx.fillRect(bx + 6.2 * u, by + 8 * u, 1.6 * u, 5 * u);
   ctx.fillRect(bx + 4.5 * u, by + 9.7 * u, 5 * u, 1.6 * u);
 
-  tiroTexto(ctx, `x${n}`, x + w - 8 * u, y + 21 * u, 15 * u, cheia ? "#ffd23f" : n > 0 ? "#ffffff" : "rgba(180,210,255,0.6)", "right");
+  tiroTexto(ctx, `x${total}`, x + w - 8 * u, y + 21 * u, 15 * u, total > 0 ? "#ffffff" : "rgba(180,210,255,0.6)", "right");
 
   if (jogo.avisoDeKit > 0) {
+    const id = jogo.ultimoGuardado || "kit";
+
     ctx.globalAlpha = Math.min(1, jogo.avisoDeKit);
-    tiroTexto(ctx, traduzir("tiro.kitGuardado"), x + w + 8 * u, y + 20 * u, 11 * u, "#7dffb0", "left", 1.2);
+    tiroTexto(ctx, traduzir("tiro.guardado", { item: tiroNomeDoItem(id) }), x + w + 8 * u, y + 20 * u, 11 * u, "#7dffb0", "left", 1.2);
     ctx.globalAlpha = 1;
   }
+}
+
+// O botão HTML (clicável) fica exatamente por cima da placa desenhada; só mexe no estilo quando o tamanho muda
+let tiroPosicaoDoBotaoDaMochila = "";
+
+function tiroPosicionarBotaoDaMochila(x, y, w, h) {
+  const botao = document.getElementById("tiroMochilaBtn");
+  const dpr = tiroJogo.dpr || 1;
+
+  if (!botao || !botao.style) return;
+
+  const chave = [x, y, w, h, dpr].join(",");
+
+  if (chave === tiroPosicaoDoBotaoDaMochila) return;
+
+  tiroPosicaoDoBotaoDaMochila = chave;
+  botao.style.left = `${x / dpr}px`;
+  botao.style.top = `${y / dpr}px`;
+  botao.style.width = `${w / dpr}px`;
+  botao.style.height = `${h / dpr}px`;
+}
+
+function tiroNomeDoItem(id) {
+  if (id === "granada") return traduzir("tiro.itemGranada");
+  if (id === "bomba") return traduzir("tiro.itemBomba");
+  if (id === "faca") return traduzir("tiro.itemFaca");
+  if (id === "atordoante") return traduzir("tiro.itemAtordoante");
+
+  return traduzir("tiro.itemKit");
 }
 
 function tiroDesenharHud(ctx, cw, ch, jogo) {
@@ -964,6 +996,12 @@ function tiroDesenharEfeitos(ctx, cw, ch, jogo) {
     luz.addColorStop(0, `rgba(255,190,90,${(0.22 * jogo.clarao / 0.07).toFixed(3)})`);
     luz.addColorStop(1, "rgba(255,120,30,0)");
     ctx.fillStyle = luz;
+    ctx.fillRect(0, 0, cw, ch);
+  }
+
+  // Clarão da granada atordoante (você perto) e fogo de explosão próxima
+  if (jogo.brilho > 0) {
+    ctx.fillStyle = `rgba(255,255,255,${Math.min(0.92, jogo.brilho).toFixed(3)})`;
     ctx.fillRect(0, 0, cw, ch);
   }
 
@@ -1101,7 +1139,8 @@ function tiroLaco(instante) {
 
   try {
     tiroAjustarQualidade(instante);
-    tiroAtualizar(tiroJogo, dt);
+    if (!tiroJogo.mochilaAberta) tiroAtualizar(tiroJogo, dt);
+
     tiroDesenharQuadro();
   } catch (erro) {
     // Um erro num quadro nunca deve travar a página: pausa o tiro e deixa a corrida intacta
@@ -1163,6 +1202,9 @@ function tiroMostrarPainel(modo) {
   if (controles) controles.textContent = tiroEhToque() ? traduzir("tiro.controlesToque") : traduzir("tiro.controlesPc");
 
   document.getElementById("tiroPausaBtn")?.classList.toggle("hidden", modo !== null);
+  document.getElementById("tiroMochilaBtn")?.classList.toggle("hidden", modo !== null);
+
+  if (modo !== null) tiroFecharMochila();
   document.getElementById("tiroToque")?.classList.toggle("hidden", modo !== null);
 
   const primeiro = document.getElementById(modo === "pausa" ? "tiroRetomarBtn" : modo === "fim" ? "tiroNovaBtn" : "tiroComecarBtn");

@@ -222,6 +222,21 @@ function tiroListaDeSprites(jogo) {
 
   for (const i of jogo.itens) lista.push({ x: i.x, y: i.y, tipo: i.tipo, quadro: 0, ferido: false, escala: 0.4, elevacao: 0, alfa: 1 });
 
+  for (const p of jogo.projeteis || []) {
+    const faca = p.tipo === "faca";
+
+    lista.push({ x: p.x, y: p.y, tipo: p.tipo, quadro: p.tipo === "bomba" && p.bip < 0.07 ? 1 : 0, ferido: false, escala: faca ? 0.32 : 0.3, elevacao: Math.max(0, p.z - 0.12), alfa: 1 });
+  }
+
+  for (const x of jogo.explosoes || []) {
+    const f = x.t / x.duracao;
+
+    lista.push({
+      x: x.x, y: x.y, tipo: x.tipo, quadro: Math.min(5, Math.floor(f * 6)), ferido: false, luminoso: true,
+      escala: x.raio * 1.15 * (0.35 + 0.65 * Math.min(1, x.t / 0.14)), elevacao: 0, alfa: f > 0.55 ? Math.max(0, 1 - (f - 0.55) / 0.45) : 1,
+    });
+  }
+
   for (const e of jogo.inimigos) {
     const parametros = TIRO.inimigos[e.tipo];
     const morrendo = e.estado === "morrendo";
@@ -284,7 +299,7 @@ function tiroDesenharSprites(ctx, W, H, jogo, deslocamento) {
 
     if (fim < inicio) continue;
 
-    const sombra = Math.min(4, Math.round(s.transformY / 3.5));
+    const sombra = s.luminoso ? 0 : Math.min(4, Math.round(s.transformY / 3.5));
     const desenho = tiroSprite(s.tipo, s.quadro, s.ferido, sombra);
 
     ctx.imageSmoothingEnabled = true;
@@ -292,7 +307,7 @@ function tiroDesenharSprites(ctx, W, H, jogo, deslocamento) {
     // Sombra de contato no chão (só se o ponto dos pés não estiver atrás de uma parede)
     const colunaCentral = Math.max(0, Math.min(W - 1, telaX));
 
-    if (s.transformY < tiroProfundidade[colunaCentral]) {
+    if (!s.luminoso && s.transformY < tiroProfundidade[colunaCentral]) {
       ctx.fillStyle = `rgba(0,0,0,${(0.38 * s.alfa).toFixed(2)})`;
       ctx.beginPath();
       ctx.ellipse(telaX, chao - altura * 0.02, largura * 0.3, Math.max(1, altura * 0.045), 0, 0, Math.PI * 2);
@@ -300,6 +315,8 @@ function tiroDesenharSprites(ctx, W, H, jogo, deslocamento) {
     }
 
     ctx.globalAlpha = s.alfa;
+    // fogo e clarão somam luz ao cenário
+    if (s.luminoso) ctx.globalCompositeOperation = "lighter";
 
     for (let coluna = inicio; coluna <= fim; coluna++) {
       if (s.transformY >= tiroProfundidade[coluna]) continue;
@@ -310,6 +327,7 @@ function tiroDesenharSprites(ctx, W, H, jogo, deslocamento) {
     }
 
     ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
   }
 }
 
@@ -344,7 +362,8 @@ function tiroDesenharAcabamento(ctx, W, H, deslocamento) {
 function tiroRenderizarMundo(ctx, W, H, jogo) {
   // Balanço de quem anda: sobe e desce um pouco
   // + olhar para cima/baixo (move o horizonte)
-  const deslocamento = Math.sin(jogo.passo * 9) * Math.min(1, jogo.andando) * (H / 90) + (jogo.inclinacao || 0) * H;
+  const deslocamento = Math.sin(jogo.passo * 9) * Math.min(1, jogo.andando) * (H / 90) + (jogo.inclinacao || 0) * H
+    + (jogo.tremor > 0 ? (Math.random() - 0.5) * jogo.tremor * H * 0.05 : 0);
 
   tiroDesenharCenario(ctx, W, H, jogo, deslocamento);
   tiroDesenharParedes(ctx, W, H, jogo, deslocamento);

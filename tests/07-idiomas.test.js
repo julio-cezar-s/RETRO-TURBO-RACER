@@ -124,12 +124,12 @@ test("a preferência é gravada no localStorage e vale ao fechar e abrir o jogo"
   assert.equal(segunda.f.obterIdioma(), "en");
   assert.equal(segunda.elementos.playBtn.textContent, "PLAY");
   assert.equal(segunda.avaliar("document.documentElement.getAttribute('lang')"), "en");
-  assert.equal(segunda.elementos.versaoDoJogo.textContent, "version 4.28.0");
+  assert.equal(segunda.elementos.versaoDoJogo.textContent, "version 4.29.0");
 
   trocar(segunda, "pt");
   const terceira = carregarJogo({ armazenamento: { ...segunda.armazenamento } });
   assert.equal(terceira.f.obterIdioma(), "pt");
-  assert.equal(terceira.elementos.versaoDoJogo.textContent, "versão 4.28.0");
+  assert.equal(terceira.elementos.versaoDoJogo.textContent, "versão 4.29.0");
 });
 
 test("preferência inválida ou armazenamento bloqueado voltam ao português sem erro", () => {
@@ -419,7 +419,7 @@ test("index.html: todo texto visível vem de data-i18n (sem palavras soltas nem 
     .replace(/<canvas[\s\S]*?<\/canvas>/g, "")
     .replace(/<head>[\s\S]*?<\/head>/g, "");
 
-  const permitidos = new Set(["RETRO TURBO RACER", "🏎️", "🎯", "🏰", "00000", "100%", "◀", "▶", "⛶", "⏸"]);
+  const permitidos = new Set(["RETRO TURBO RACER", "🏎️", "🎯", "🏰", "00000", "100%", "◀", "▶", "⛶", "⏸", "H", "G", "B", "V", "N"]);
   const soltos = [...html.matchAll(/>([^<>]+)</g)].map((m) => m[1].trim()).filter((t) => t && !permitidos.has(t));
   assert.deepEqual(soltos, []);
 

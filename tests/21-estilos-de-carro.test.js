@@ -1228,38 +1228,70 @@ test("tiro — resolução acompanha a tela e a qualidade adaptativa baixa e sob
   assert.ok(j.avaliar("tiroJogo.qualidade") > baixa);
 });
 
-test("tiro — mochila: kit com vida cheia é guardado, com vida baixa cura na hora, e H usa o kit guardado", () => {
+test("tiro — mochila: itens do chão vão para a mochila, arremessos explodem, faca acerta e atordoante para", () => {
   const j = carregarJogo();
 
   j.disparar(j.elementos.hubTiroBtn, "click", {});
   j.disparar(j.elementos.tiroComecarBtn, "click", {});
+  j.avaliar("tiroJogo.inimigos = []; tiroJogo.itens = []; tiroJogo.paraNascer = 0; tiroJogo.pausaDeOnda = 99");
 
-  const kit = () => j.avaliar("tiroJogo.itens.push({ tipo: 'vida', x: tiroJogo.x, y: tiroJogo.y }); tiroAtualizarItens(tiroJogo); tiroJogo.itens.length");
+  const pegar = (tipo) => j.avaliar(`tiroJogo.itens.push({ tipo: '${tipo}', x: tiroJogo.x, y: tiroJogo.y }); tiroAtualizarItens(tiroJogo); tiroJogo.itens.length`);
 
-  // vida cheia: vai para a mochila
-  j.avaliar("tiroJogo.vida = TIRO.jogador.vidaMaxima; tiroJogo.mochila = 0");
-  assert.equal(kit(), 0);
-  assert.equal(j.avaliar("tiroJogo.mochila"), 1);
+  // todo item novo vai para a mochila; no máximo, fica no chão
+  for (const id of ["granada", "bomba", "faca", "atordoante"]) {
+    assert.equal(pegar(id), 0, id);
+    assert.equal(j.avaliar(`tiroJogo.mochila.${id}`), 1);
+  }
 
-  // mochila cheia: o kit fica no chão
-  j.avaliar("tiroJogo.mochila = TIRO.itens.mochilaMaxima");
-  assert.equal(kit(), 1);
-  assert.equal(j.avaliar("tiroJogo.mochila"), j.avaliar("TIRO.itens.mochilaMaxima"));
+  j.avaliar("tiroJogo.mochila.bomba = TIRO_MOCHILA.bomba.maximo");
+  assert.equal(pegar("bomba"), 1);
 
-  // vida baixa: cura na hora, sem gastar a mochila
-  j.avaliar("tiroJogo.itens = []; tiroJogo.vida = 40; tiroJogo.mochila = 1");
-  assert.equal(kit(), 0);
-  assert.equal(j.avaliar("tiroJogo.vida"), 40 + j.avaliar("TIRO.itens.vida"));
-  assert.equal(j.avaliar("tiroJogo.mochila"), 1);
-
-  // usar: só com a vida abaixo do máximo; gasta um kit e cura
-  j.avaliar("tiroJogo.vida = TIRO.jogador.vidaMaxima");
-  assert.equal(j.avaliar("tiroUsarKit(tiroJogo)"), false);
-  assert.equal(j.avaliar("tiroJogo.mochila"), 1);
+  // kit: vida cheia guarda; vida baixa cura na hora; H usa o guardado só com a vida abaixo do máximo
+  j.avaliar("tiroJogo.itens = []; tiroJogo.vida = TIRO.jogador.vidaMaxima; tiroJogo.mochila.kit = 0");
+  assert.equal(pegar("vida"), 0);
+  assert.equal(j.avaliar("tiroJogo.mochila.kit"), 1);
+  assert.equal(j.avaliar("tiroUsarItem(tiroJogo, 'kit')"), false);
   j.avaliar("tiroJogo.vida = 50");
-  assert.equal(j.avaliar("tiroUsarKit(tiroJogo)"), true);
+  assert.equal(j.avaliar("tiroUsarItem(tiroJogo, 'kit')"), true);
   assert.equal(j.avaliar("tiroJogo.vida"), 50 + j.avaliar("TIRO.itens.vida"));
-  assert.equal(j.avaliar("tiroJogo.mochila"), 0);
-  assert.equal(j.avaliar("tiroUsarKit(tiroJogo)"), false);
+  assert.equal(j.avaliar("tiroJogo.mochila.kit"), 0);
+
+  // granada: gasta uma, voa, explode e machuca quem está no raio
+  j.avaliar("tiroJogo.vida = 100; tiroJogo.inimigos = [tiroNovoInimigo('atirador', tiroJogo.x + Math.cos(tiroJogo.ang) * 2, tiroJogo.y + Math.sin(tiroJogo.ang) * 2)]");
+  j.avaliar("tiroJogo.inimigos[0].vida = 500");
+  assert.equal(j.avaliar("tiroUsarItem(tiroJogo, 'granada')"), true);
+  assert.equal(j.avaliar("tiroJogo.mochila.granada"), 0);
+  assert.equal(j.avaliar("tiroUsarItem(tiroJogo, 'granada')"), false);
+  j.avaliar("for (let i = 0; i < 160; i++) tiroAtualizarMochila(tiroJogo, 0.02)");
+  assert.equal(j.avaliar("tiroJogo.projeteis.length"), 0);
+
+  // bomba plantada: só explode depois do fusível
+  j.avaliar("tiroJogo.mochila.bomba = 1; tiroUsarItem(tiroJogo, 'bomba')");
+  assert.equal(j.avaliar("tiroJogo.projeteis.length"), 1);
+  j.avaliar("tiroAtualizarMochila(tiroJogo, 1)");
+  assert.equal(j.avaliar("tiroJogo.projeteis.length"), 1);
+  j.avaliar("for (let i = 0; i < 200; i++) tiroAtualizarMochila(tiroJogo, 0.02)");
+  assert.equal(j.avaliar("tiroJogo.projeteis.length"), 0);
+
+  // faca: acerta o primeiro inimigo à frente e tira vida dele
+  j.avaliar("tiroJogo.vida = 100; tiroJogo.inimigos = [tiroNovoInimigo('drone', tiroJogo.x + Math.cos(tiroJogo.ang) * 3, tiroJogo.y + Math.sin(tiroJogo.ang) * 3)]; tiroJogo.inimigos[0].vida = 500; tiroJogo.inclinacao = 0");
+  j.avaliar("tiroJogo.mochila.faca = 2; tiroUsarItem(tiroJogo, 'faca')");
+  j.avaliar("for (let i = 0; i < 30; i++) tiroAtualizarMochila(tiroJogo, 0.02)");
+  assert.equal(j.avaliar("tiroJogo.inimigos[0].vida"), 500 - j.avaliar("TIRO_MOCHILA.faca.dano"));
+
+  // atordoante: o inimigo no raio fica parado por um tempo
+  j.avaliar("tiroJogo.mochila.atordoante = 1; tiroExplodir(tiroJogo, { tipo: 'atordoante', x: tiroJogo.inimigos[0].x, y: tiroJogo.inimigos[0].y })");
+  assert.ok(j.avaliar("tiroJogo.inimigos[0].atordoado") > 3);
+  const antes = j.avaliar("tiroJogo.inimigos[0].x + ',' + tiroJogo.inimigos[0].y");
+
+  j.avaliar("tiroAtualizarInimigos(tiroJogo, 0.5)");
+  assert.equal(j.avaliar("tiroJogo.inimigos[0].x + ',' + tiroJogo.inimigos[0].y"), antes);
+
+  // painel: abrir pausa a lógica, escolher um item o usa e fecha
+  j.avaliar("tiroJogo.mochila.faca = 1; tiroAbrirMochila()");
+  assert.equal(j.avaliar("tiroMochilaAberta()"), true);
+  j.avaliar("tiroEscolherItemDaMochila('faca')");
+  assert.equal(j.avaliar("tiroMochilaAberta()"), false);
+  assert.equal(j.avaliar("tiroJogo.mochila.faca"), 0);
   assert.doesNotThrow(() => j.avaliar("tiroDesenharQuadro()"));
 });

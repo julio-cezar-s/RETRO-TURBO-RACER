@@ -60,7 +60,6 @@ const TIRO = {
     chanceDeSoltar: 0.3,
     municao: 12,
     vida: 25,
-    mochilaMaxima: 3,            // kits de vida que cabem na mochila (guardados quando a vida está cheia)
     raioDeColeta: 0.55,
   },
 
@@ -529,6 +528,7 @@ function tiroSprite(tipo, quadro, ferido, sombra = 0) {
     else if (tipo === "atirador") tiroPintarAtirador(g, agachado ? 0 : quadro);
     else if (tipo === "municao") tiroPintarCaixaDeMunicao(g);
     else if (tipo === "vida") tiroPintarKitDeVida(g);
+    else tiroPintarItemDaMochila(g, tipo, quadro);
 
     if (agachado) g.restore();
 
