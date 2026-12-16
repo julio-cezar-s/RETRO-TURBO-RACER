@@ -60,6 +60,7 @@ const TIRO = {
     chanceDeSoltar: 0.3,
     municao: 12,
     vida: 25,
+    mochilaMaxima: 3,            // kits de vida que cabem na mochila (guardados quando a vida está cheia)
     raioDeColeta: 0.55,
   },
 

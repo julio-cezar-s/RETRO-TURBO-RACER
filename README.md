@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.27.1-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.28.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -270,3 +270,5 @@ Sons do tiro (desde a 4.23.1): estampido próprio de cada arma (com a bombeada d
 **Tiro mais nítido (desde a 4.27.0):** o 3D do jogo de tiro agora acompanha o tamanho real da tela (com o pixel do aparelho, até 720 de altura, antes eram 340 fixos). Paredes em telas largas usam colunas de 2 px para manter o desempenho, e há bruma no horizonte e vinheta nos cantos para dar profundidade. Se o aparelho engasgar, a resolução cai sozinha (até metade) e volta quando houver folga.
 
 **Analógico fixo no tiro (desde a 4.27.1):** no celular, o analógico de andar agora fica sempre no mesmo lugar (canto esquerdo, acima do painel de vida), em vez de aparecer onde o dedo toca. Tocar nele anda; tocar e arrastar em qualquer outro ponto da tela gira a câmera, então os dois dedos não se atrapalham mais.
+
+**Mochila de kits (desde a 4.28.0):** no tiro, quando você pega um kit de vida com a vida cheia, ele vai para a mochila (cabem 3, mostrados abaixo do placar) em vez de ficar no chão. Com a vida baixa, o kit cura na hora, como antes. Para usar um guardado, aperte H (ou o botão KIT no celular) quando a vida estiver abaixo do máximo: cura 25 e gasta um kit. Com a mochila cheia, o kit fica no chão.

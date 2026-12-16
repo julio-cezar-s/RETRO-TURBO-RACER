@@ -1227,3 +1227,39 @@ test("tiro — resolução acompanha a tela e a qualidade adaptativa baixa e sob
   j.avaliar("let u = 100000; for (let i = 0; i < 2000; i++) { u += 10; tiroAjustarQualidade(u); }");
   assert.ok(j.avaliar("tiroJogo.qualidade") > baixa);
 });
+
+test("tiro — mochila: kit com vida cheia é guardado, com vida baixa cura na hora, e H usa o kit guardado", () => {
+  const j = carregarJogo();
+
+  j.disparar(j.elementos.hubTiroBtn, "click", {});
+  j.disparar(j.elementos.tiroComecarBtn, "click", {});
+
+  const kit = () => j.avaliar("tiroJogo.itens.push({ tipo: 'vida', x: tiroJogo.x, y: tiroJogo.y }); tiroAtualizarItens(tiroJogo); tiroJogo.itens.length");
+
+  // vida cheia: vai para a mochila
+  j.avaliar("tiroJogo.vida = TIRO.jogador.vidaMaxima; tiroJogo.mochila = 0");
+  assert.equal(kit(), 0);
+  assert.equal(j.avaliar("tiroJogo.mochila"), 1);
+
+  // mochila cheia: o kit fica no chão
+  j.avaliar("tiroJogo.mochila = TIRO.itens.mochilaMaxima");
+  assert.equal(kit(), 1);
+  assert.equal(j.avaliar("tiroJogo.mochila"), j.avaliar("TIRO.itens.mochilaMaxima"));
+
+  // vida baixa: cura na hora, sem gastar a mochila
+  j.avaliar("tiroJogo.itens = []; tiroJogo.vida = 40; tiroJogo.mochila = 1");
+  assert.equal(kit(), 0);
+  assert.equal(j.avaliar("tiroJogo.vida"), 40 + j.avaliar("TIRO.itens.vida"));
+  assert.equal(j.avaliar("tiroJogo.mochila"), 1);
+
+  // usar: só com a vida abaixo do máximo; gasta um kit e cura
+  j.avaliar("tiroJogo.vida = TIRO.jogador.vidaMaxima");
+  assert.equal(j.avaliar("tiroUsarKit(tiroJogo)"), false);
+  assert.equal(j.avaliar("tiroJogo.mochila"), 1);
+  j.avaliar("tiroJogo.vida = 50");
+  assert.equal(j.avaliar("tiroUsarKit(tiroJogo)"), true);
+  assert.equal(j.avaliar("tiroJogo.vida"), 50 + j.avaliar("TIRO.itens.vida"));
+  assert.equal(j.avaliar("tiroJogo.mochila"), 0);
+  assert.equal(j.avaliar("tiroUsarKit(tiroJogo)"), false);
+  assert.doesNotThrow(() => j.avaliar("tiroDesenharQuadro()"));
+});

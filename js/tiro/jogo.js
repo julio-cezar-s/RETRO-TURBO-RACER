@@ -155,7 +155,7 @@ function tiroNovaPartida() {
     arma: 0, armaVisual: 0, armaAnterior: 0, armasLiberadas: 1, trocando: 0, avisoDeArma: 0, armaNova: 0,
     estadoArmas: TIRO.armas.map((a) => ({ municao: a.carregador, reserva: a.reservaInicial })),
     pontos: 0, abates: 0, onda: 0, paraNascer: 0, tempoParaNascer: 0, pausaDeOnda: 1.2, avisoDeOnda: 0,
-    inimigos: [], itens: [],
+    inimigos: [], itens: [], mochila: 0, avisoDeKit: 0,
     passo: 0, andando: 0,
     tempoDeTiro: 0, recuo: 0, clarao: 0, recarregando: 0, semMunicao: 0, piscaDeDano: 0, acerto: 0, acertoFatal: false,
     recorde: tiroLerRecorde(),
@@ -400,6 +400,11 @@ function tiroAtualizarArma(jogo, dt) {
   }
 
   tiroEntrada.recarregar = false;
+
+  if (tiroEntrada.usarKit) tiroUsarKit(jogo);
+
+  tiroEntrada.usarKit = false;
+  jogo.avisoDeKit = Math.max(0, (jogo.avisoDeKit || 0) - dt);
 
   if (tiroEntrada.atira && jogo.vida > 0) tiroAtirar(jogo);
 
@@ -848,6 +853,40 @@ function tiroDesenharMinimapa(ctx, cw, jogo) {
   ctx.stroke();
 }
 
+function tiroDesenharMochila(ctx, x, y, u, jogo) {
+  const n = jogo.mochila || 0;
+  const cheia = n >= TIRO.itens.mochilaMaxima;
+  const w = 78 * u;
+  const h = 30 * u;
+
+  tiroPlaca(ctx, x, y, w, h);
+
+  // mochilinha: corpo, bolso e alça
+  const bx = x + 10 * u;
+  const by = y + 7 * u;
+
+  ctx.strokeStyle = "rgba(190,215,255,0.9)";
+  ctx.lineWidth = Math.max(1.5, 1.8 * u);
+  ctx.beginPath();
+  ctx.arc(bx + 7 * u, by + 1 * u, 4 * u, Math.PI, 0);
+  ctx.stroke();
+  ctx.fillStyle = n > 0 ? "#3b6ea8" : "#2a3a52";
+  ctx.fillRect(bx, by + 1 * u, 14 * u, 16 * u);
+  ctx.fillStyle = n > 0 ? "#f4f4f4" : "#8a96a8";
+  ctx.fillRect(bx + 3 * u, by + 7 * u, 8 * u, 7 * u);
+  ctx.fillStyle = n > 0 ? "#e0245e" : "#5a3a48";
+  ctx.fillRect(bx + 6.2 * u, by + 8 * u, 1.6 * u, 5 * u);
+  ctx.fillRect(bx + 4.5 * u, by + 9.7 * u, 5 * u, 1.6 * u);
+
+  tiroTexto(ctx, `x${n}`, x + w - 8 * u, y + 21 * u, 15 * u, cheia ? "#ffd23f" : n > 0 ? "#ffffff" : "rgba(180,210,255,0.6)", "right");
+
+  if (jogo.avisoDeKit > 0) {
+    ctx.globalAlpha = Math.min(1, jogo.avisoDeKit);
+    tiroTexto(ctx, traduzir("tiro.kitGuardado"), x + w + 8 * u, y + 20 * u, 11 * u, "#7dffb0", "left", 1.2);
+    ctx.globalAlpha = 1;
+  }
+}
+
 function tiroDesenharHud(ctx, cw, ch, jogo) {
   const u = Math.max(0.85, Math.min(1.25, Math.min(cw, ch) / 440));
   const m = 10;
@@ -859,6 +898,9 @@ function tiroDesenharHud(ctx, cw, ch, jogo) {
   tiroTexto(ctx, traduzir("tiro.placar"), m + 10, m + 16 * u, 10 * u, "rgba(180,210,255,0.85)", "left", 1.5);
   tiroTexto(ctx, String(jogo.pontos), m + 10, m + 40 * u, 22 * u, "#ffffff");
   tiroTexto(ctx, traduzir("tiro.onda", { n: Math.max(1, jogo.onda) }), m + larg - 8, m + 40 * u, 13 * u, "#37f2ff", "right");
+
+  // Mochila (logo abaixo do placar): kits de vida guardados; H (ou o botão KIT) usa um quando a vida baixar
+  tiroDesenharMochila(ctx, m, m + 56 * u, u, jogo);
 
   // Aviso de nova onda: pílula pequena no alto, no centro
   if (jogo.avisoDeOnda > 0 && jogo.onda > 1) {

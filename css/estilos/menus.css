@@ -879,7 +879,21 @@
   background: rgba(125,255,176,0.22);
 }
 
+.tiro-botao-kit {
+  right: 30px;
+  bottom: 300px;
+  width: 58px;
+  height: 58px;
+  background: rgba(244, 244, 244, 0.22);
+  border-color: rgba(255, 255, 255, 0.75);
+}
+
 @media (min-aspect-ratio: 1/1) {
+  .tiro-botao-kit {
+    right: 196px;
+    bottom: 50px;
+  }
+
   .tiro-botao-arma {
     right: 124px;
     bottom: 50px;

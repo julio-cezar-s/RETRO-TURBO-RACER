@@ -326,17 +326,34 @@ function tiroAtualizarItens(jogo) {
       }
     } else {
       if (jogo.vida >= TIRO.jogador.vidaMaxima) {
-        restantes.push(item);
-        continue;
-      }
+        // Vida cheia: o kit vai para a mochila, para usar depois (se ela estiver cheia, fica no chão)
+        if ((jogo.mochila || 0) >= TIRO.itens.mochilaMaxima) {
+          restantes.push(item);
+          continue;
+        }
 
-      jogo.vida = Math.min(TIRO.jogador.vidaMaxima, jogo.vida + TIRO.itens.vida);
+        jogo.mochila = (jogo.mochila || 0) + 1;
+        jogo.avisoDeKit = 1.8;
+      } else {
+        jogo.vida = Math.min(TIRO.jogador.vidaMaxima, jogo.vida + TIRO.itens.vida);
+      }
     }
 
     tiroSomDeItem();
   }
 
   jogo.itens = restantes;
+}
+
+// Usa um kit guardado na mochila (só se a vida não estiver cheia). Devolve true se usou.
+function tiroUsarKit(jogo) {
+  if ((jogo.mochila || 0) <= 0 || jogo.vida <= 0 || jogo.vida >= TIRO.jogador.vidaMaxima) return false;
+
+  jogo.mochila--;
+  jogo.vida = Math.min(TIRO.jogador.vidaMaxima, jogo.vida + TIRO.itens.vida);
+  tiroSomDeItem();
+
+  return true;
 }
 
 // ----- Ondas -----

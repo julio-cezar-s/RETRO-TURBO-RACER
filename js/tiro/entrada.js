@@ -14,6 +14,7 @@ const tiroEntrada = {
   recarregar: false,           // vira true por um quadro
   trocarPara: -1,              // índice da arma pedida (tecla 1-4), por um quadro
   proximaArma: false,          // vira true por um quadro (botão ARMA, tecla F, roda do mouse)
+  usarKit: false,              // vira true por um quadro (botão KIT, tecla H)
   olhar: 0,                    // giro acumulado (radianos) a aplicar no próximo quadro
   olharV: 0,                   // inclinação acumulada (para cima = positivo) a aplicar no próximo quadro
   olhaCima: false, olhaBaixo: false, centralizar: false,
@@ -25,7 +26,7 @@ const tiroToque = { joyId: null, joyOrigemX: 0, joyOrigemY: 0, olharId: null, ol
 let tiroEntradaLigada = false;
 
 function tiroLimparEntrada() {
-  for (const k of ["frente", "tras", "esquerda", "direita", "giraEsquerda", "giraDireita", "atira", "recarregar", "proximaArma", "olhaCima", "olhaBaixo", "centralizar"]) tiroEntrada[k] = false;
+  for (const k of ["frente", "tras", "esquerda", "direita", "giraEsquerda", "giraDireita", "atira", "recarregar", "proximaArma", "usarKit", "olhaCima", "olhaBaixo", "centralizar"]) tiroEntrada[k] = false;
 
   tiroEntrada.trocarPara = -1;
 
@@ -73,6 +74,8 @@ function tiroTeclaPressionada(e) {
     tiroEntrada.recarregar = true;
   } else if (e.code === "KeyF") {
     tiroEntrada.proximaArma = true;
+  } else if (e.code === "KeyH") {
+    tiroEntrada.usarKit = true;
   } else if (/^Digit[1-9]$/.test(e.code)) {
     tiroEntrada.trocarPara = Number(e.code.slice(5)) - 1;
   }
@@ -261,6 +264,7 @@ function tiroLigarEntrada() {
 
   tiroLigarBotao("tiroFogoBtn", () => { tiroEntrada.atira = true; }, () => { tiroEntrada.atira = false; });
   tiroLigarBotao("tiroArmaBtn", () => { tiroEntrada.proximaArma = true; });
+  tiroLigarBotao("tiroKitBtn", () => { tiroEntrada.usarKit = true; });
   tiroLigarBotao("tiroRecargaBtn", () => { tiroEntrada.recarregar = true; });
   tiroLigarBotao("tiroPausaBtn", () => tiroPausar());
 }
