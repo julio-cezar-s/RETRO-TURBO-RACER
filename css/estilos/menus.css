@@ -1126,6 +1126,7 @@
 }
 
 .defesa-aviso {
+  z-index: 4;
   position: absolute;
   left: 50%;
   top: 8px;
@@ -1145,20 +1146,31 @@
   display: none;
 }
 
-/* A barra da torre reserva sempre o seu espaço (só fica invisível): assim o mapa não encolhe nem pula quando
-   uma torre é selecionada ou quando a barra ganha uma segunda linha. */
-.defesa-selecao.vazia {
-  visibility: hidden;
-  pointer-events: none;
+.defesa-selecao.hidden {
+  display: none;
 }
 
+/* Barra da torre: flutua sobre o mapa (embaixo, ou em cima se a torre estiver na metade de baixo), sem tirar
+   espaço do jogo nem mexer no tamanho do campo. */
 .defesa-selecao {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  background: rgba(20, 28, 52, 0.97);
+  background: rgba(20, 28, 52, 0.95);
   border-top: 2px solid #ffd23f;
+}
+
+.defesa-selecao.em-cima {
+  top: 0;
+  bottom: auto;
+  border-top: 0;
+  border-bottom: 2px solid #ffd23f;
 }
 
 .defesa-sel-nome {
@@ -1376,14 +1388,6 @@
 /* Foco em grandes: botão da torre selecionada */
 .defesa-selecao {
   flex-wrap: wrap;
-  align-content: center;
-  min-height: 92px;
-}
-
-@media (min-aspect-ratio: 1/1) {
-  .defesa-selecao {
-    min-height: 50px;
-  }
 }
 
 .defesa-acao.defesa-foco {

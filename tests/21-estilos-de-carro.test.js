@@ -1298,12 +1298,13 @@ test("tiro — mochila: itens do chão vão para a mochila, arremessos explodem,
   assert.doesNotThrow(() => j.avaliar("tiroDesenharQuadro()"));
 });
 
-test("defesa — a barra da torre reserva espaço fixo e o campo se reajusta sozinho (sem esticar a imagem)", () => {
+test("defesa — a barra da torre flutua sobre o mapa e não tira espaço do campo", () => {
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "estilos", "menus.css"), "utf8");
   const js = fs.readFileSync(path.join(__dirname, "..", "js", "defesa", "jogo.js"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 
-  assert.match(css, /\.defesa-selecao\.vazia\s*\{[^}]*visibility:\s*hidden/);
-  assert.doesNotMatch(css, /\.defesa-selecao\.vazia\s*\{[^}]*display:\s*none/);
-  assert.match(css, /\.defesa-selecao\s*\{[^}]*min-height:\s*92px/);
+  assert.match(css, /\.defesa-selecao\s*\{[^}]*position:\s*absolute/);
+  assert.match(html, /<div class="defesa-campo">[\s\S]*id="defesaSelecao"[\s\S]*<\/canvas>|<div class="defesa-campo">[\s\S]*<canvas id="defesaCanvas"><\/canvas>[\s\S]*id="defesaSelecao"/);
+  assert.match(js, /classList\.toggle\("em-cima"/);
   assert.match(js, /new ResizeObserver\(reajustar\)/);
 });

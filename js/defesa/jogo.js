@@ -1676,9 +1676,12 @@ function defesaAtualizarSelecao() {
 
   if (!caixa) return;
 
-  caixa.classList.toggle("vazia", !t);
+  caixa.classList.toggle("hidden", !t);
 
   if (!t) return;
+
+  // A barra flutua sobre o mapa, no lado oposto ao da torre (para nunca escondê-la)
+  caixa.classList.toggle("em-cima", t.y >= j.linhas / 2);
 
   defesaDefinirTexto("defesaSelNome", `${defesaNomeDaTorre(t.tipo)} · ${traduzir("defesa.nivel", { n: t.nivel })}`);
 
