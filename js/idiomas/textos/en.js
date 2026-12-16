@@ -47,7 +47,7 @@ registrarIdioma({
       eliminado: "ELIMINATED",
       subtitulo: "Take down the thugs and soldiers. Every wave is harder.",
       controlesPc: "WASD moves · mouse or arrow keys turn · click or SPACE fires · R reloads · PgUp/PgDn looks up/down · 1-4 or F swaps weapon · ESC pauses",
-      controlesToque: "Left side: move · right side: look (drag any direction) · buttons: fire, reload and weapon",
+      controlesToque: "Stick on the left: move · rest of the screen: drag to look · buttons: fire, reload and weapon",
       armaPistola: "PISTOL",
       armaEscopeta: "SHOTGUN",
       armaSubmetralhadora: "SMG",

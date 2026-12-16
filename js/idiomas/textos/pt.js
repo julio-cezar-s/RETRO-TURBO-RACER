@@ -48,7 +48,7 @@ registrarIdioma({
       eliminado: "ELIMINADO",
       subtitulo: "Enfrente os capangas e os soldados. Cada onda é mais difícil.",
       controlesPc: "WASD anda · mouse ou setas giram · clique ou ESPAÇO atira · R recarrega · PgUp/PgDn olha para cima/baixo · 1-4 ou F troca de arma · ESC pausa",
-      controlesToque: "Lado esquerdo: anda · lado direito: olha (arraste em qualquer direção) · botões: fogo, recarga e arma",
+      controlesToque: "Analógico no canto esquerdo: anda · resto da tela: arraste para olhar · botões: fogo, recarga e arma",
       armaPistola: "PISTOLA",
       armaEscopeta: "ESCOPETA",
       armaSubmetralhadora: "SUBMETRALHADORA",

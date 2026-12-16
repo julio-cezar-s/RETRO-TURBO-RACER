@@ -815,19 +815,22 @@
   display: none;
 }
 
+/* Analógico fixo no canto esquerdo, acima do painel de munição e vida */
 .tiro-joy-base {
   position: absolute;
-  width: 96px;
-  height: 96px;
-  margin: -48px 0 0 -48px;
+  left: 22px;
+  bottom: 96px;
+  width: 112px;
+  height: 112px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.35);
   background: rgba(255, 255, 255, 0.08);
   pointer-events: none;
 }
 
-.tiro-joy-base.hidden {
-  display: none;
+.tiro-joy-base.ativo {
+  border-color: rgba(0, 229, 255, 0.75);
+  background: rgba(0, 229, 255, 0.14);
 }
 
 .tiro-joy-bola {

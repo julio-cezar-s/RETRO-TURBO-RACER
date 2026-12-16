@@ -47,7 +47,7 @@ registrarIdioma({
       eliminado: "ABATIDO",
       subtitulo: "Enfrenta a los matones y a los soldados. Cada oleada es más difícil.",
       controlesPc: "WASD se mueve · ratón o flechas giran · clic o ESPACIO dispara · R recarga · PgUp/PgDn mira arriba/abajo · 1-4 o F cambia de arma · ESC pausa",
-      controlesToque: "Lado izquierdo: mover · lado derecho: mirar (arrastra en cualquier dirección) · botones: disparo, recarga y arma",
+      controlesToque: "Palanca a la izquierda: avanza · resto de la pantalla: arrastra para mirar · botones: fuego, recarga y arma",
       armaPistola: "PISTOLA",
       armaEscopeta: "ESCOPETA",
       armaSubmetralhadora: "SUBFUSIL",

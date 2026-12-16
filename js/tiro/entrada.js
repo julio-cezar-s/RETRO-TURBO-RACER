@@ -2,8 +2,8 @@
    CONTROLES DO TIRO.
      Computador: W A S D andam · setas (ou Q/E) giram · mouse mira (clique na tela para "prender" o mouse) ·
                  clique ou Espaço atira · R recarrega · Esc pausa.
-     Celular:    metade esquerda da tela = analógico invisível para andar (aparece onde o dedo toca) ·
-                 metade direita = arrastar para mirar · botões FOGO e RECARGA.
+     Celular:    analógico FIXO no canto esquerdo (sempre no mesmo lugar) para andar · o resto da tela é para
+                 arrastar e mirar/girar a câmera · botões FOGO, RECARGA e ARMA.
    Aqui só se lê os dispositivos e se preenche tiroEntrada; quem usa é jogo.js.
 */
 
@@ -84,17 +84,26 @@ function tiroTeclaSolta(e) {
   if (acao) tiroEntrada[acao] = false;
 }
 
-function tiroMostrarAnalogico(visivel, x = 0, y = 0) {
+// O analógico é fixo: aqui só se acende/apaga o destaque enquanto o dedo está nele
+function tiroMostrarAnalogico(ativo) {
   const base = document.getElementById("tiroJoyBase");
 
-  if (!base) return;
+  if (base) base.classList.toggle("ativo", Boolean(ativo));
 
-  base.classList.toggle("hidden", !visivel);
+  if (!ativo) tiroMoverBolaDoAnalogico(0, 0);
+}
 
-  if (visivel) {
-    base.style.left = `${x}px`;
-    base.style.top = `${y}px`;
-  }
+// Centro e raio de toque do analógico fixo (em pixels da página); null se ele não estiver na tela
+function tiroZonaDoAnalogico() {
+  const base = document.getElementById("tiroJoyBase");
+
+  if (!base || typeof base.getBoundingClientRect !== "function") return null;
+
+  const r = base.getBoundingClientRect();
+
+  if (!r.width) return null;
+
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, raio: r.width * 0.8 };
 }
 
 function tiroMoverBolaDoAnalogico(dx, dy) {
@@ -111,17 +120,18 @@ function tiroToqueComeca(e) {
   // Botões (fogo, recarga, pausa) têm o próprio tratamento
   if (e.target && typeof e.target.closest === "function" && e.target.closest("button")) return;
 
-  const tela = document.getElementById("tiroScreen");
-  const caixa = tela.getBoundingClientRect();
-  const naEsquerda = e.clientX < caixa.left + caixa.width / 2;
+  const zona = tiroZonaDoAnalogico();
+  const noAnalogico = zona && Math.hypot(e.clientX - zona.x, e.clientY - zona.y) <= zona.raio;
 
-  if (naEsquerda && tiroToque.joyId === null) {
+  if (noAnalogico && tiroToque.joyId === null) {
+    // andar: o centro do analógico é sempre o mesmo ponto da tela
     tiroToque.joyId = e.pointerId;
-    tiroToque.joyOrigemX = e.clientX;
-    tiroToque.joyOrigemY = e.clientY;
-    tiroMostrarAnalogico(true, e.clientX - caixa.left, e.clientY - caixa.top);
-    tiroMoverBolaDoAnalogico(0, 0);
-  } else if (!naEsquerda && tiroToque.olharId === null) {
+    tiroToque.joyOrigemX = zona.x;
+    tiroToque.joyOrigemY = zona.y;
+    tiroMostrarAnalogico(true);
+    tiroToqueMove(e);
+  } else if (!noAnalogico && tiroToque.olharId === null) {
+    // qualquer outro ponto da tela: arrastar para olhar
     tiroToque.olharId = e.pointerId;
     tiroToque.olharUltimoX = e.clientX;
     tiroToque.olharUltimoY = e.clientY;

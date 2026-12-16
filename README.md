@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.27.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.27.1-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -268,3 +268,5 @@ Sons do tiro (desde a 4.23.1): estampido próprio de cada arma (com a bombeada d
 **Foco em grandes (desde a 4.26.0):** na barra da torre selecionada, o botão FOCO EM GRANDES custa 80 de sucata (uma vez por torre, vale também depois de melhorar, e entra no valor de venda). Ligado, a torre mira primeiro os robôs grandes (tanque e chefe) e, se não houver nenhum no alcance, atira nos pequenos; depois de comprado, liga e desliga de graça (tecla G). A torre com foco ligado ganha uma mira vermelha em volta.
 
 **Tiro mais nítido (desde a 4.27.0):** o 3D do jogo de tiro agora acompanha o tamanho real da tela (com o pixel do aparelho, até 720 de altura, antes eram 340 fixos). Paredes em telas largas usam colunas de 2 px para manter o desempenho, e há bruma no horizonte e vinheta nos cantos para dar profundidade. Se o aparelho engasgar, a resolução cai sozinha (até metade) e volta quando houver folga.
+
+**Analógico fixo no tiro (desde a 4.27.1):** no celular, o analógico de andar agora fica sempre no mesmo lugar (canto esquerdo, acima do painel de vida), em vez de aparecer onde o dedo toca. Tocar nele anda; tocar e arrastar em qualquer outro ponto da tela gira a câmera, então os dois dedos não se atrapalham mais.
