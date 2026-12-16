@@ -2,6 +2,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { carregarJogo } = require("./helpers/carregar-jogo");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const ESTILOS = ["esportivo", "classico", "cunha", "muscular", "hiper", "furtivo"];
 
@@ -1294,4 +1296,14 @@ test("tiro — mochila: itens do chão vão para a mochila, arremessos explodem,
   assert.equal(j.avaliar("tiroMochilaAberta()"), false);
   assert.equal(j.avaliar("tiroJogo.mochila.faca"), 0);
   assert.doesNotThrow(() => j.avaliar("tiroDesenharQuadro()"));
+});
+
+test("defesa — a barra da torre reserva espaço fixo e o campo se reajusta sozinho (sem esticar a imagem)", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "css", "estilos", "menus.css"), "utf8");
+  const js = fs.readFileSync(path.join(__dirname, "..", "js", "defesa", "jogo.js"), "utf8");
+
+  assert.match(css, /\.defesa-selecao\.vazia\s*\{[^}]*visibility:\s*hidden/);
+  assert.doesNotMatch(css, /\.defesa-selecao\.vazia\s*\{[^}]*display:\s*none/);
+  assert.match(css, /\.defesa-selecao\s*\{[^}]*min-height:\s*92px/);
+  assert.match(js, /new ResizeObserver\(reajustar\)/);
 });

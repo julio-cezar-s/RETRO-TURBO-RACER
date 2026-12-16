@@ -1676,7 +1676,7 @@ function defesaAtualizarSelecao() {
 
   if (!caixa) return;
 
-  caixa.classList.toggle("hidden", !t);
+  caixa.classList.toggle("vazia", !t);
 
   if (!t) return;
 
@@ -2167,12 +2167,20 @@ function iniciarDefesa() {
     botao.addEventListener("click", () => defesaEscolherTorre(botao.getAttribute("data-torre")));
   });
 
-  window.addEventListener("resize", () => {
+  const reajustar = () => {
     if (!defesaTelaAberta()) return;
 
     defesaAjustarTamanho();
     defesaDesenhar();
-  });
+  };
+
+  window.addEventListener("resize", reajustar);
+
+  // Qualquer mudança no tamanho do campo (barra da torre, barra do navegador, teclado) refaz o desenho na
+  // medida certa, em vez de esticar a imagem antiga.
+  const campo = document.querySelector(".defesa-campo");
+
+  if (campo && typeof ResizeObserver === "function") new ResizeObserver(reajustar).observe(campo);
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) defesaPausar();
