@@ -10,9 +10,11 @@
 */
 
 const TIRO = {
-  alturaInterna: 340,          // pixels de altura do desenho (o canvas é esticado e suavizado)
+  alturaInterna: 340,          // altura mínima do desenho 3D (o canvas é esticado e suavizado)
+  alturaMaxima: 720,           // teto de resolução: a altura segue a tela (e o pixel real do aparelho) até aqui
+  qualidadeMinima: 0.5,        // o jogo baixa a resolução sozinho (até esta fração) se o aparelho engasgar
   larguraMinima: 190,
-  larguraMaxima: 640,
+  larguraMaxima: 1280,
   fovBase: 0.66,               // tamanho do plano da câmera (campo de visão ≈ 66°)
   alcanceDoRaio: 40,
 

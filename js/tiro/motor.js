@@ -22,6 +22,11 @@ const TIRO_NEVOA = { r: 5, g: 8, b: 18 };
 
 let tiroBufferDePiso = null;
 
+// 41 degraus de sombra prontos (evita montar um texto de cor por coluna a cada quadro)
+const tiroSombras = [];
+
+for (let n = 0; n <= 40; n++) tiroSombras.push(`rgba(${TIRO_NEVOA.r},${TIRO_NEVOA.g},${TIRO_NEVOA.b},${(n / 40).toFixed(3)})`);
+
 // Piso e teto texturizados, em perspectiva (lançamento de raios por linha), na metade da resolução e depois
 // esticados e suavizados: barato e com visual de piso de verdade. Devolve false se o navegador não deixar.
 function tiroDesenharPisoETeto(ctx, W, H, jogo, deslocamento) {
@@ -134,8 +139,13 @@ function tiroDesenharParedes(ctx, W, H, jogo, deslocamento) {
   ctx.imageSmoothingEnabled = true;
   tiroProfundidade.length = W;
 
-  for (let x = 0; x < W; x++) {
-    const camera = (2 * x) / W - 1;
+  let ultimoNivel = -1;
+
+  // Telas muito largas: colunas de 2 px (metade das chamadas de desenho, ainda o dobro da nitidez de antes)
+  const faixa = W > 900 ? 2 : 1;
+
+  for (let x = 0; x < W; x += faixa) {
+    const camera = (2 * (x + faixa / 2)) / W - 1;
     const raioX = dir.x + plano.x * camera;
     const raioY = dir.y + plano.y * camera;
 
@@ -167,7 +177,7 @@ function tiroDesenharParedes(ctx, W, H, jogo, deslocamento) {
 
     const perpendicular = Math.max(0.05, lado === 0 ? ladoX - deltaX : ladoY - deltaY);
 
-    tiroProfundidade[x] = perpendicular;
+    for (let k = 0; k < faixa; k++) tiroProfundidade[x + k] = perpendicular;
 
     const altura = H / perpendicular;
     const topo = Math.round((H - altura) / 2 + deslocamento);
@@ -182,10 +192,10 @@ function tiroDesenharParedes(ctx, W, H, jogo, deslocamento) {
 
       if ((lado === 0 && raioX > 0) || (lado === 1 && raioY < 0)) texX = TIRO_TEXTURA - texX - 1;
 
-      ctx.drawImage(textura, texX, 0, 1, TIRO_TEXTURA, x, topo, 1, Math.ceil(altura));
+      ctx.drawImage(textura, texX, 0, 1, TIRO_TEXTURA, x, topo, faixa, Math.ceil(altura));
     } else {
       ctx.fillStyle = TIRO_COR_DA_PAREDE[tipo] || "#888";
-      ctx.fillRect(x, topo, 1, Math.ceil(altura));
+      ctx.fillRect(x, topo, faixa, Math.ceil(altura));
     }
 
     // Sombra: mais longe = mais escuro; as paredes de lado ficam um pouco mais escuras
@@ -193,8 +203,16 @@ function tiroDesenharParedes(ctx, W, H, jogo, deslocamento) {
 
     if (flash) escuridao *= 1 - Math.min(0.6, flash / (1 + perpendicular * 0.5));
 
-    ctx.fillStyle = `rgba(${TIRO_NEVOA.r},${TIRO_NEVOA.g},${TIRO_NEVOA.b},${escuridao.toFixed(3)})`;
-    ctx.fillRect(x, topo, 1, Math.ceil(altura));
+    const nivel = (escuridao * 40) | 0;
+
+    if (nivel > 0) {
+      if (nivel !== ultimoNivel) {
+        ctx.fillStyle = tiroSombras[nivel];
+        ultimoNivel = nivel;
+      }
+
+      ctx.fillRect(x, topo, faixa, Math.ceil(altura));
+    }
   }
 }
 
@@ -295,6 +313,34 @@ function tiroDesenharSprites(ctx, W, H, jogo, deslocamento) {
   }
 }
 
+// Acabamento da cena (cacheado por tamanho): bruma no horizonte, para as paredes distantes se fundirem com a
+// névoa, e vinheta nos cantos, que dá profundidade e foco no centro.
+let tiroAcabamento = null;
+
+function tiroDesenharAcabamento(ctx, W, H, deslocamento) {
+  if (!ctx.createLinearGradient || !ctx.createRadialGradient) return;
+
+  if (!tiroAcabamento || tiroAcabamento.W !== W || tiroAcabamento.H !== H) {
+    const vinheta = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.55);
+
+    vinheta.addColorStop(0, "rgba(2,3,10,0)");
+    vinheta.addColorStop(1, "rgba(2,3,10,0.55)");
+    tiroAcabamento = { W, H, vinheta };
+  }
+
+  const meio = H / 2 + deslocamento;
+  const faixa = H * 0.22;
+  const bruma = ctx.createLinearGradient(0, meio - faixa, 0, meio + faixa);
+
+  bruma.addColorStop(0, "rgba(14,20,44,0)");
+  bruma.addColorStop(0.5, "rgba(14,20,44,0.16)");
+  bruma.addColorStop(1, "rgba(14,20,44,0)");
+  ctx.fillStyle = bruma;
+  ctx.fillRect(0, meio - faixa, W, faixa * 2);
+  ctx.fillStyle = tiroAcabamento.vinheta;
+  ctx.fillRect(0, 0, W, H);
+}
+
 function tiroRenderizarMundo(ctx, W, H, jogo) {
   // Balanço de quem anda: sobe e desce um pouco
   // + olhar para cima/baixo (move o horizonte)
@@ -303,4 +349,5 @@ function tiroRenderizarMundo(ctx, W, H, jogo) {
   tiroDesenharCenario(ctx, W, H, jogo, deslocamento);
   tiroDesenharParedes(ctx, W, H, jogo, deslocamento);
   tiroDesenharSprites(ctx, W, H, jogo, deslocamento);
+  tiroDesenharAcabamento(ctx, W, H, deslocamento);
 }

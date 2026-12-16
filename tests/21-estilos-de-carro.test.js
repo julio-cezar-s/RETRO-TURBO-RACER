@@ -1208,3 +1208,22 @@ test("defesa — foco em grandes: custa sucata uma vez, prioriza tanque e chefe 
   assert.equal(j.avaliar("defesaJogo.torres[1].focoComprado"), false);
   assert.doesNotThrow(() => j.avaliar("defesaDesenhar(); defesaAtualizarHud()"));
 });
+
+test("tiro — resolução acompanha a tela e a qualidade adaptativa baixa e sobe sozinha", () => {
+  const j = carregarJogo();
+
+  j.avaliar("tiroJogo.qualidade = 1; tiroAjustarTamanho()");
+  const cheia = j.avaliar("tiroJogo.altura");
+
+  assert.ok(cheia >= j.avaliar("TIRO.alturaInterna") && cheia <= j.avaliar("TIRO.alturaMaxima"));
+
+  // quadros lentos (40 ms) derrubam a qualidade, nunca abaixo do mínimo
+  j.avaliar("tiroJogo.medidaQuadros = null; let t = 1000; for (let i = 0; i < 400; i++) { t += 40; tiroAjustarQualidade(t); }");
+  const baixa = j.avaliar("tiroJogo.qualidade");
+
+  assert.ok(baixa < 1 && baixa >= j.avaliar("TIRO.qualidadeMinima") - 0.001);
+
+  // quadros rápidos (10 ms) por bastante tempo a fazem subir de novo
+  j.avaliar("let u = 100000; for (let i = 0; i < 2000; i++) { u += 10; tiroAjustarQualidade(u); }");
+  assert.ok(j.avaliar("tiroJogo.qualidade") > baixa);
+});
