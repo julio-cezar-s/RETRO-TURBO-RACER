@@ -35,9 +35,17 @@ registrarIdioma({
       defesaTipo: "ESTRATEGIA",
       defesaDescricao: "Coloca torres e impide que los robots lleguen a la base.",
       jogarDefesa: "JUGAR DEFENSA",
+      investidor: "INVERSOR",
+      investidorTipo: "IDLE · ECONOMÍA",
+      investidorDescricao: "Invierte, diversifica y jubílate millonario. El juego está en portugués.",
+      jogarInvestidor: "JUGAR INVERSOR",
       voltar: "JUEGOS",
       marca: "RETRO ARCADE",
       voltarRotulo: "Volver a la selección de juegos",
+    },
+
+    investidor: {
+      rotulo: "Juego Inversor Idle",
     },
 
     tiro: {

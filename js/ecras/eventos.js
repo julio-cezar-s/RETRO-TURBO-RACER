@@ -74,6 +74,7 @@ document.addEventListener("click", (event) => {
     case "hubOpcoesBtn":
     case "tiroOpcoesBtn":
     case "defesaOpcoesBtn":
+    case "investidorOpcoesBtn":
       abrirOpcoes("geral");
       break;
 

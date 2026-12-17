@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.30.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.31.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -221,6 +221,8 @@ npm test             # roda os testes automatizados
    (`js/inicio/versao.js`, `package.json` e o `?v=` do `index.html` andam juntos).
 
 ---
+
+**Investidor Idle (desde a 4.31.0):** quarto jogo da escolha de jogos, trazido de um HTML pronto: renda fixa, mercado de risco, reserva de emergência, quiz, diversificação, conquistas e aposentadoria com Legado. Roda numa tela própria dentro de um Shadow DOM (`js/investidor/jogo.js`), então o estilo e os ids dele não misturam com os outros jogos. O relógio só anda com a tela aberta e, ao reabrir, o progresso salvo (`jogo-investimentos-v1`) rende o ganho de quem ficou fora. O som segue o botão OPÇÕES do projeto. O texto do jogo continua em português; só o cartão e a barra são traduzidos. O ranking online não está disponível nesta versão.
 
 ## 🔄 Histórico de versões
 

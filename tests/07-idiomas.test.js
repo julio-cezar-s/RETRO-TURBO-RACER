@@ -124,12 +124,12 @@ test("a preferência é gravada no localStorage e vale ao fechar e abrir o jogo"
   assert.equal(segunda.f.obterIdioma(), "en");
   assert.equal(segunda.elementos.playBtn.textContent, "PLAY");
   assert.equal(segunda.avaliar("document.documentElement.getAttribute('lang')"), "en");
-  assert.equal(segunda.elementos.versaoDoJogo.textContent, "version 4.30.0");
+  assert.equal(segunda.elementos.versaoDoJogo.textContent, "version 4.31.0");
 
   trocar(segunda, "pt");
   const terceira = carregarJogo({ armazenamento: { ...segunda.armazenamento } });
   assert.equal(terceira.f.obterIdioma(), "pt");
-  assert.equal(terceira.elementos.versaoDoJogo.textContent, "versão 4.30.0");
+  assert.equal(terceira.elementos.versaoDoJogo.textContent, "versão 4.31.0");
 });
 
 test("preferência inválida ou armazenamento bloqueado voltam ao português sem erro", () => {
@@ -378,6 +378,8 @@ test("nenhum texto em português ficou solto no código (tudo vem de js/idiomas/
   for (const caminho of listarArquivos(path.join(RAIZ, "js"), ".js")) {
     const rel = path.relative(RAIZ, caminho).replaceAll("\\", "/");
     if (rel.startsWith("js/idiomas/textos/")) continue;
+    // exceção declarada: o Investidor Idle veio pronto, com todo o texto em português (o cartão e a barra dele são traduzidos)
+    if (rel === "js/investidor/jogo.js") continue;
 
     let codigo = codigoSemComentarios(fs.readFileSync(caminho, "utf8"));
     if (rel === "js/inicio/diagnostico.js") {
@@ -419,7 +421,7 @@ test("index.html: todo texto visível vem de data-i18n (sem palavras soltas nem 
     .replace(/<canvas[\s\S]*?<\/canvas>/g, "")
     .replace(/<head>[\s\S]*?<\/head>/g, "");
 
-  const permitidos = new Set(["RETRO TURBO RACER", "🏎️", "🎯", "🏰", "00000", "100%", "◀", "▶", "⛶", "⏸", "H", "G", "B", "V", "N"]);
+  const permitidos = new Set(["RETRO TURBO RACER", "🏎️", "🎯", "🏰", "📈", "00000", "100%", "◀", "▶", "⛶", "⏸", "H", "G", "B", "V", "N"]);
   const soltos = [...html.matchAll(/>([^<>]+)</g)].map((m) => m[1].trim()).filter((t) => t && !permitidos.has(t));
   assert.deepEqual(soltos, []);
 

@@ -1333,3 +1333,31 @@ test("opções (som etc.) acessíveis na escolha dos jogos, no tiro e na defesa,
   assert.match(css, /#optionsScreen\s*\{[^}]*z-index:\s*90/);
   assert.match(css, /data-contexto="geral"\]\s*#optionsParticlesBtn/);
 });
+
+test("investidor idle — cartão na escolha dos jogos, tela própria isolada e jogo que só roda aberto", () => {
+  const j = carregarJogo();
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(__dirname, "..", "js", "investidor", "jogo.js"), "utf8");
+  const clicar = (botao) => {
+    botao.closest = () => botao;
+    j.ouvintesDoDocumento.filter(([n]) => n === "click").forEach(([, fn]) => fn({ target: botao }));
+  };
+
+  assert.match(html, /id="hubInvestidorBtn"/);
+  assert.match(html, /id="investidorScreen"[^>]*class="investidor-tela hidden"/);
+  assert.match(html, /js\/investidor\/jogo\.js\?v=/);
+
+  // sem Shadow DOM no ambiente de teste, abrir não quebra nem mostra a tela
+  assert.equal(j.avaliar('typeof abrirInvestidor + "," + typeof fecharInvestidor + "," + typeof iniciarInvestidor'), "function,function,function");
+  j.elementos.investidorScreen.classList.add("hidden");
+  j.avaliar("abrirInvestidor()");
+  clicar(j.elementos.investidorOpcoesBtn);
+  assert.equal(j.elementos.optionsScreen.dataset.contexto, "geral");
+
+  // isolado: Shadow DOM, relógio só enquanto aberto, som geral do projeto, ranking sem serviço é inofensivo
+  assert.match(js, /attachShadow\(\{ mode: "open" \}\)/);
+  assert.match(js, /clearInterval\(timer\)/);
+  assert.match(js, /gerenciadorAudio\.obterPreferenciaSom\(\)/);
+  assert.match(js, /if\(!window\.claude\|\|!claude\.use\)return/);
+  assert.match(js, /jogo-investimentos-v1/);
+});

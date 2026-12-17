@@ -55,6 +55,11 @@ function tratarCliqueNaDefesa() {
   if (typeof abrirDefesa === "function") abrirDefesa();
 }
 
+function tratarCliqueNoInvestidor() {
+  // O Investidor Idle também abre numa tela própria, por cima (js/investidor/jogo.js)
+  if (typeof abrirInvestidor === "function") abrirInvestidor();
+}
+
 function iniciarHub() {
   const corrida = elementoDoHub("hubCorridaBtn");
   const tiro = elementoDoHub("hubTiroBtn");
@@ -65,6 +70,7 @@ function iniciarHub() {
   corrida.addEventListener("click", escolherCorrida);
   tiro.addEventListener("click", tratarCliqueNoTiro);
   elementoDoHub("hubDefesaBtn")?.addEventListener("click", tratarCliqueNaDefesa);
+  elementoDoHub("hubInvestidorBtn")?.addEventListener("click", tratarCliqueNoInvestidor);
 
   if (voltar) {
     voltar.classList.remove("hidden");

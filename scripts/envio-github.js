@@ -47,6 +47,10 @@ const LOTES = [
     nome: "Jogo de defesa de torres",
     itens: ["js/defesa/"],
   },
+  {
+    nome: "Jogo Investidor Idle",
+    itens: ["js/investidor/"],
+  },
 ];
 
 function listarArquivosDoProjeto(raiz = RAIZ) {

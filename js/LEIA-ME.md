@@ -25,6 +25,7 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 | `game/` | Ciclo da partida: `state.js` (loop), `reset.js`, `loop.js` |
 | `tiro/` | Jogo de tiro em primeira pessoa (4.16.0): raycaster, inimigos, entrada, mochila (granada, bomba, faca, atordoante) e partida; independente da corrida |
 | `defesa/` | Defesa de torres (4.21.0): dados (caminho, torres, robôs, ondas) e partida/desenho/entrada; independente da corrida |
+| `investidor/` | Investidor Idle (4.31.0): jogo de investimentos vindo de um HTML pronto, isolado num Shadow DOM; progresso em localStorage |
 | `tela-inicial/` | Menu, opções, recordes, `carros.js` (tela de escolha do carro) e `oficina.js` (Oficina, 4.5.0) |
 | `upgrades/` | Oficina (4.5.0): `parametros.js`, `estado.js` (moedas e upgrades por carro) e `aparencia.js` (pintura, rodas e neon) |
 | `audio/` | `gerenciador.js` (efeitos em arquivo), `sintetizador.js` (sons gerados no navegador) e `motor.js` (som do motor, 4.4.0) |

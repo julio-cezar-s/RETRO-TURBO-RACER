@@ -35,9 +35,17 @@ registrarIdioma({
       defesaTipo: "STRATEGY",
       defesaDescricao: "Place towers and stop the robots from reaching the base.",
       jogarDefesa: "PLAY DEFENSE",
+      investidor: "INVESTOR",
+      investidorTipo: "IDLE · ECONOMY",
+      investidorDescricao: "Invest, diversify and retire a millionaire. The game is in Portuguese.",
+      jogarInvestidor: "PLAY INVESTOR",
       voltar: "GAMES",
       marca: "RETRO ARCADE",
       voltarRotulo: "Back to game selection",
+    },
+
+    investidor: {
+      rotulo: "Investor Idle game",
     },
 
     tiro: {

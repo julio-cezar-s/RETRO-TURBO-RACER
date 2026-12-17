@@ -36,9 +36,17 @@ registrarIdioma({
       defesaTipo: "ESTRATÉGIA",
       defesaDescricao: "Posicione torres e impeça os robôs de chegarem à base.",
       jogarDefesa: "JOGAR DEFESA",
+      investidor: "INVESTIDOR",
+      investidorTipo: "IDLE · ECONOMIA",
+      investidorDescricao: "Invista, diversifique e aposente-se milionário.",
+      jogarInvestidor: "JOGAR INVESTIDOR",
       voltar: "JOGOS",
       marca: "RETRO ARCADE",
       voltarRotulo: "Voltar à escolha de jogos",
+    },
+
+    investidor: {
+      rotulo: "Jogo Investidor Idle",
     },
 
     tiro: {
