@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.29.2-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.30.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -276,3 +276,5 @@ Sons do tiro (desde a 4.23.1): estampido próprio de cada arma (com a bombeada d
 **Mochila com itens (desde a 4.29.0):** a mochila do tiro agora guarda 5 tipos de item, soltos pelos inimigos: kit de vida (3), granada (4), bomba (2), faca de arremesso (6) e granada atordoante (3). Clique no ícone da mochila (ou tecla T) para abrir as opções; o jogo pausa e, ao escolher uma opção, o item é usado. Teclas diretas: H kit, G granada, B bomba, V faca, N atordoante. A granada é lançada em arco (mais longe se você olha para cima), quica e explode; a bomba é plantada à frente e explode depois de 3 segundos com raio maior; a faca voa reta e acerta o primeiro inimigo; o atordoante deixa os inimigos do raio parados por 4 segundos e ofusca você se estiver perto. Granada e bomba também ferem você se estiver no raio (metade do dano).
 
 **Defesa sem encolher (desde a 4.29.1):** ao selecionar uma torre (melhorar, foco em grandes, vender), o mapa não encolhe mais nem fica achatado. O desenho se refaz sozinho sempre que o tamanho do campo mudar. **Desde a 4.29.2** a barra da torre flutua sobre o mapa (embaixo, ou em cima se a torre estiver na metade de baixo), sem reservar espaço nem deixar faixa preta.
+
+**Opções em todos os jogos (desde a 4.30.0):** o botão OPÇÕES agora existe também na tela de escolha dos jogos e nos painéis iniciais/de pausa do tiro e da defesa. Fora da corrida a tela de opções mostra só o que vale para todos (som, tela cheia e idioma); partículas, modo de controle e unidades continuam só nas opções da corrida. O som desligado vale para os três jogos.

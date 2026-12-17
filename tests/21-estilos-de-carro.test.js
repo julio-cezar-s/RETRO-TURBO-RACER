@@ -1308,3 +1308,28 @@ test("defesa — a barra da torre flutua sobre o mapa e não tira espaço do cam
   assert.match(js, /classList\.toggle\("em-cima"/);
   assert.match(js, /new ResizeObserver\(reajustar\)/);
 });
+
+test("opções (som etc.) acessíveis na escolha dos jogos, no tiro e na defesa, sem as opções só da corrida", () => {
+  const j = carregarJogo();
+  const tela = () => j.elementos.optionsScreen;
+  const clicar = (botao) => {
+    botao.closest = () => botao;
+    j.ouvintesDoDocumento.filter(([n]) => n === "click").forEach(([, fn]) => fn({ target: botao }));
+  };
+
+  for (const botao of ["hubOpcoesBtn", "tiroOpcoesBtn", "defesaOpcoesBtn"]) {
+    tela().classList.add("hidden");
+    clicar(j.elementos[botao]);
+    assert.equal(tela().classList.contains("hidden"), false, `${botao} abre as opções`);
+    assert.equal(tela().dataset.contexto, "geral", botao);
+  }
+
+  tela().classList.add("hidden");
+  clicar(j.elementos.optionsBtn);
+  assert.equal(tela().dataset.contexto, "corrida");
+
+  const css = fs.readFileSync(path.join(__dirname, "..", "css", "estilos", "menus.css"), "utf8");
+
+  assert.match(css, /#optionsScreen\s*\{[^}]*z-index:\s*90/);
+  assert.match(css, /data-contexto="geral"\]\s*#optionsParticlesBtn/);
+});

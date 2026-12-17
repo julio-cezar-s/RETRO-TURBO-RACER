@@ -25,6 +25,17 @@ function iniciarPartida() {
   }
 }
 
+// Abre a tela de opções. No contexto "geral" (fora da corrida) o CSS esconde o que só vale para a corrida
+// (partículas, modo de controle, unidades); som, tela cheia e idioma ficam.
+function abrirOpcoes(contexto) {
+  const tela = document.getElementById("optionsScreen");
+
+  if (!tela) return;
+
+  tela.dataset.contexto = contexto;
+  tela.classList.remove("hidden");
+}
+
 document.addEventListener("click", (event) => {
   const botao = event.target.closest("button");
   if (!botao) return;
@@ -56,7 +67,14 @@ document.addEventListener("click", (event) => {
 
     // Opções
     case "optionsBtn":
-      document.getElementById("optionsScreen")?.classList.remove("hidden");
+      abrirOpcoes("corrida");
+      break;
+
+    // Opções também na escolha dos jogos e nos painéis do tiro e da defesa (só o que vale fora da corrida)
+    case "hubOpcoesBtn":
+    case "tiroOpcoesBtn":
+    case "defesaOpcoesBtn":
+      abrirOpcoes("geral");
       break;
 
     case "closeOptionsBtn":

@@ -1400,3 +1400,19 @@
   color: #1a0408;
   box-shadow: 0 0 10px rgba(255, 70, 90, 0.6);
 }
+
+/* Opções acima dos jogos de tiro e de defesa (z-index 80) e da escolha de jogos */
+#optionsScreen {
+  z-index: 90;
+}
+
+#optionsScreen[data-contexto="geral"] #optionsParticlesBtn,
+#optionsScreen[data-contexto="geral"] #optionsControleBtn,
+#optionsScreen[data-contexto="geral"] #optionsLadoBtn,
+#optionsScreen[data-contexto="geral"] .seletor-unidades {
+  display: none;
+}
+
+.hub-opcoes {
+  margin-top: 14px;
+}
