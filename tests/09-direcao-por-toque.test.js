@@ -472,7 +472,7 @@ test("CSS e viewport: sem rolagem, sem puxar-para-atualizar e sem zoom por gesto
 
 test("os botões de esquerda e direita foram removidos; turbo, pausa e tela cheia continuam", () => {
   const html = lerArquivo("index.html");
-  // Os antigos botões visíveis não voltaram; os ◀ ▶ de hoje só existem no bloco opcional do modo "botões" (4.31.0)
+  // Os antigos botões visíveis não voltaram; os ◀ ▶ de hoje só existem no bloco opcional do modo "botões" (4.31.1)
   assert.doesNotMatch(html, /id="leftBtn"|id="rightBtn"/);
   assert.doesNotMatch(html.replace(/<div id="botoesDirecao"[\s\S]*?<\/div>/, "").replace(/<button id="hubVoltarBtn"[\s\S]*?<\/button>/, ""), /◀|▶/);
   assert.match(html, /id="turboBtn"/);
@@ -592,7 +592,7 @@ test("sensibilidade da direção, hitbox, velocidade e valores do jogo seguem os
   assert.equal(j.v.HITBOX_WIDTH_FACTOR, 0.84);
   assert.equal(j.avaliar("KMH_PER_SPEED"), 24);
   assert.equal(j.v.TIPOS_DE_POWERUP.nitro.energia, 40);
-  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.31.0");
+  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.31.1");
   const loop = lerArquivo("js/game/loop.js");
   assert.match(loop, /if \(input\.left\) player\.worldX -= passo;/);
   assert.match(loop, /if \(input\.right\) player\.worldX \+= passo;/);
