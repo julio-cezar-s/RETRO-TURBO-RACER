@@ -21,8 +21,8 @@ const INVESTIDOR_MELHORIAS = (function () {
    {id:"c3",k:"c",cost:2e5,x:3,n:"Promoção",d:"Trabalhar rende ×3",ic:"🚀"}
   ];
   A.forEach(function(a,i){
-   U.push({id:"a"+i+"a",k:i,need:5,cost:a.c*10,x:2,n:a.n+" otimizado",d:a.n+" rende ×2 (precisa de 5)",ic:a.ic});
-   U.push({id:"a"+i+"b",k:i,need:25,cost:a.c*100,x:2,n:a.n+" premium",d:a.n+" rende ×2 (precisa de 25)",ic:a.ic});
+   U.push({id:"a"+i+"a",k:i,need:5,cost:a.c*10,x:2,a:a.n,n:"{a} otimizado",d:"{a} rende ×2 (precisa de 5)",ic:a.ic});
+   U.push({id:"a"+i+"b",k:i,need:25,cost:a.c*100,x:2,a:a.n,n:"{a} premium",d:"{a} rende ×2 (precisa de 25)",ic:a.ic});
   });
   return U;
 })();
