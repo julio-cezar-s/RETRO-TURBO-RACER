@@ -76,7 +76,7 @@ test("plano — são 6 lotes lógicos (base+testes, motor do jogo, sistemas e in
   assert.match(plano.lotes[3].nome, /tiro/);
   assert.match(plano.lotes[4].nome, /defesa/);
   assert.match(plano.lotes[5].nome, /Investidor/);
-  for (const l of plano.lotes) assert.ok(l.arquivos.length <= 60, `lote ${l.numero} com folga: ${l.arquivos.length}`);
+  for (const l of plano.lotes) assert.ok(l.arquivos.length <= 70, `lote ${l.numero} com folga: ${l.arquivos.length}`);
 });
 
 test("plano — a organização é lógica: cada pasta fica INTEIRA em um único lote (nada de arquivo solto sorteado)", () => {

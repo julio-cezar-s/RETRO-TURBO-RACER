@@ -6,183 +6,33 @@
    A tela de escolha (js/tela-inicial/menu.js) chama abrirInvestidor(). Os textos do jogo ficam em português.
 */
 
-const INVESTIDOR_CSS = `
-:host{display:block;--bg:#f3f6f1;--card:#fff;--tx:#1b2a1f;--mut:#6a766d;--ac:#1f9d55;--ac2:#e5f4ea;--bd:#dce3da;--warn:#c0392b;--gold:#b8860b}
-@media (prefers-color-scheme:dark){:host(:not([data-theme="light"])){--bg:#0e1611;--card:#17221b;--tx:#e8f1ea;--mut:#93a597;--ac:#3ddc84;--ac2:#1d3326;--bd:#27382d;--warn:#ff6b5b;--gold:#e6c35c}}
-:host([data-theme="dark"]){--bg:#0e1611;--card:#17221b;--tx:#e8f1ea;--mut:#93a597;--ac:#3ddc84;--ac2:#1d3326;--bd:#27382d;--warn:#ff6b5b;--gold:#e6c35c}
-*{box-sizing:border-box}
-:host{background:var(--bg);color:var(--tx)}
-.inv{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);padding:12px;max-width:720px;margin:0 auto;min-height:100%}
-h1{font-size:18px;margin:4px 0 10px;display:flex;justify-content:space-between;align-items:center}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
-.money{font-size:34px;font-weight:800;color:var(--ac);letter-spacing:-1px}
-.sub{color:var(--mut);font-size:13px}
-#work{width:100%;margin-top:10px;padding:16px;font-size:17px;font-weight:700;border:0;border-radius:12px;--p:100%;background:var(--ac);background:linear-gradient(to right,var(--ac) var(--p),color-mix(in srgb,var(--ac) 40%,#000) var(--p));color:#fff;cursor:pointer;transition:transform .08s}
-#work:active{transform:scale(.97)}
-#work.cd{cursor:not-allowed}
-#work.cd:active{transform:none}
-#ev{display:none;padding:8px 12px;border-radius:10px;font-weight:600;font-size:14px;margin-bottom:10px}
-#ev.up{display:block;background:var(--ac2);color:var(--ac)}
-#ev.down{display:block;background:rgba(192,57,43,.15);color:var(--warn)}
-.row{display:flex;gap:6px;margin-bottom:8px}
-.seg{flex:1;padding:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-weight:600;cursor:pointer}
-.seg.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer}
-.item:disabled{opacity:.45;cursor:not-allowed}
-.item .ic{font-size:26px;width:36px;text-align:center}
-.item .in{flex:1;min-width:0}
-.item b{display:block;font-size:15px}
-.item small{color:var(--mut);font-size:12px}
-.item .co{font-weight:700;color:var(--ac);white-space:nowrap;font-size:14px}
-.item .ow{font-size:20px;font-weight:800;min-width:34px;text-align:right}
-h2{font-size:14px;margin:14px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
-.pres{width:100%;padding:12px;border-radius:12px;border:1px dashed var(--gold);background:transparent;color:var(--gold);font-weight:700;cursor:pointer}
-.pres:disabled{opacity:.4;cursor:not-allowed}
-#chart{width:100%;height:150px;display:block;margin-top:8px}
-.mk{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px}
-.mk .top{display:flex;justify-content:space-between;align-items:baseline}
-.mk .btns{display:flex;gap:6px;margin-top:8px}
-.mk .btns button{flex:1;padding:9px 4px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-weight:600;font-size:12px;cursor:pointer}
-.mk .btns button:disabled{opacity:.4;cursor:not-allowed}
-.gain{color:var(--ac)}.loss{color:var(--warn)}
-.stk{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 4px;margin-bottom:4px}
-#bm{text-align:center;font-weight:800;color:var(--ac);font-size:15px;padding-bottom:6px}
-.tabs{display:flex;gap:6px}
-.tabs .tb{flex:1;padding:10px 4px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-weight:700;font-size:13px;cursor:pointer}
-.tabs .tb.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.tp{display:none}.tp.on{display:block}
-.mc{width:100%;height:80px;display:block;margin-top:6px}
-.gear{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:6px 10px;font-size:16px;cursor:pointer;color:var(--tx)}
-.cb{flex:1;padding:11px 6px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-weight:600;cursor:pointer;font-size:13px}
-@keyframes fl{to{transform:translate(-50%,-190%);opacity:0}}
-.foot{display:flex;justify-content:space-between;gap:8px;margin-top:14px}
-.foot button{background:none;border:0;color:var(--mut);font-size:12px;cursor:pointer;text-decoration:underline}
-`;
-
-const INVESTIDOR_HTML = `<div class="inv">
-<div id="cfgp" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;overflow:auto">
- <div class="card" style="max-width:520px;margin:16px auto;width:calc(100% - 24px)">
-  <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">⚙️ Configurações</b><button class="gear" id="cfgx">✕</button></div>
-  <h2>Som</h2>
-  <div class="sub">Para ligar ou desligar o som de todos os jogos, use o botão OPÇÕES.</div>
-  <div class="sub" style="margin-top:6px">Volume</div><input type="range" id="vol" min="0" max="100" value="100" style="width:100%">
-  <h2>Aparência</h2>
-  <div class="row"><button class="cb" id="th2">Alternar tema claro/escuro</button></div>
-  <h2>Progresso</h2>
-  <div class="row"><button class="cb" id="sv">💾 Salvar agora</button><button class="cb" id="cgtop">⬆️ Ir ao início</button></div>
-  <div class="row"><button class="cb" id="rs_a">🔄 Reiniciar partida</button></div>
-  <div class="sub" style="margin-bottom:8px">Reiniciar apaga dinheiro, investimentos e Legado, mas mantém conquistas e recorde.</div>
-  <div class="row"><button class="cb" id="rs_b">🗑️ Apagar tudo</button></div>
-  <div class="sub" style="margin-bottom:8px">Apagar tudo remove também conquistas e recorde.</div>
-  <h2>Backup</h2>
-  <div class="row"><button class="cb" id="ex1">Exportar</button><button class="cb" id="im1">Importar</button></div>
-  <textarea id="bk" rows="3" style="width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px;font-size:12px" placeholder="Cole aqui o código para importar..."></textarea>
-  <div class="sub" id="cfm" style="margin-top:6px"></div>
- </div>
-</div>
-<h1><span>📈 Investidor Idle</span><span><span class="sub" id="pp"></span> <button class="gear" id="cfg" aria-label="Configurações">⚙️</button></span></h1>
-<div id="ev"></div>
-<div class="card">
-  <div class="sub">Seu dinheiro</div>
-  <div class="money" id="money">R$ 0</div>
-  <div class="sub" id="ps"></div>
-  <div class="sub" id="inf" style="margin-top:4px"></div>
-  <button id="work">💼 Trabalhar (+R$ 1)</button>
-</div>
-
-<div class="card"><div class="sub">Patrimônio total (dinheiro + investimentos)</div><div id="worth" style="font-weight:800;font-size:20px"></div><canvas id="chart"></canvas></div>
-
-<div class="stk"><div id="bm"></div><div class="tabs"><button class="tb on" id="tb0">💼 Investir</button><button class="tb" id="tb1">📈 Mercado</button><button class="tb" id="tb2">🧰 Mais</button></div></div>
-<div class="tp on" id="t0">
-<div class="card" id="msn" style="margin-top:8px"></div>
-<div class="sub" id="tip" style="margin:8px 0"></div>
-<h2>Renda fixa e negócios</h2>
-<div class="row">
-  <button class="seg on" data-q="1">×1</button>
-  <button class="seg" data-q="10">×10</button>
-  <button class="seg" data-q="0">Máx</button>
-</div>
-<div id="assets"></div>
-
-</div><div class="tp" id="t1">
-<h2>Renda variável (risco)</h2>
-<div class="sub" style="margin-bottom:8px">Os preços sobem e descem. O lucro ou prejuízo só vira real quando você vende. Quem diversifica perde menos. Corretagem de 0,3% em compras e vendas e Imposto de Renda de 15% sobre o lucro (22,5% se vender em menos de 2 min).</div>
-<div id="mkt"></div>
-<div class="sub" id="real"></div>
-
-<h2>Melhorias</h2>
-<div id="ups"></div>
-
-<h2>Diversificação</h2>
-<div class="card">
- <div id="dvs" style="font-size:15px"></div>
- <div id="dvb" style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--bd);margin:8px 0"></div>
- <div id="dvl" class="sub" style="line-height:1.7"></div>
- <div id="dvt" class="sub" style="margin-top:6px"></div>
-</div>
-
-</div><div class="tp" id="t2">
-<h2>Reserva de emergência</h2>
-<div class="card">
- <div class="sub">Dinheiro separado para imprevistos (carro quebra, conta médica...). Rende 0,8%/min e não perde valor para a inflação do caixa.</div>
- <div style="font-size:22px;font-weight:800;margin:6px 0" id="rsv"></div>
- <div style="height:8px;border-radius:6px;background:var(--bd);overflow:hidden"><div id="rsb" style="height:100%;width:0;background:var(--ac)"></div></div>
- <div class="sub" id="rst" style="margin:6px 0 8px"></div>
- <div class="row" style="margin-bottom:0"><button class="seg" id="rs1">Guardar 10%</button><button class="seg" id="rs2">Guardar 25%</button><button class="seg" id="rs3">Resgatar tudo</button></div>
-</div>
-
-<h2>Quiz de investimentos</h2>
-<div class="card" id="quiz"></div>
-
-<h2>Extrato e relatório</h2>
-<div class="card"><div id="rep"></div><div class="sub" style="margin:12px 0 4px"><b>Últimas movimentações</b></div><div id="exl"></div><button class="seg" id="exm" style="width:100%;margin-top:8px"></button></div>
-
-<h2>Ranking</h2>
-<div class="card"><div id="rkl"></div></div>
-
-<h2>Conquistas</h2>
-<div class="card"><div id="achl"></div></div>
-
-<h2>Aposentadoria</h2>
-<button class="pres" id="pres"></button>
-<div class="sub" style="margin-top:6px">Reinicia o progresso, mas cada ponto de Legado dá +10% de renda para sempre.</div>
-
-</div>
-<div class="foot" style="display:none"><button id="theme">Alternar tema</button><button id="reset">Apagar progresso</button></div>
-</div>`;
 
 function investidorConstruir(host) {
   const raiz = host.attachShadow({ mode: "open" });
-  const estilo = document.createElement("style");
 
-  estilo.textContent = INVESTIDOR_CSS;
+  // O estilo é um arquivo à parte (css/investidor/jogo.css), carregado dentro do Shadow DOM;
+  // a partida só começa depois dele (ou de 2,5 s, se algo falhar) para o gráfico ler as cores certas.
+  const estilo = document.createElement("link");
+
+  estilo.rel = "stylesheet";
+  estilo.href = "css/investidor/jogo.css?v=" + (typeof VERSAO_DO_JOGO !== "undefined" ? VERSAO_DO_JOGO : "");
   raiz.appendChild(estilo);
+
+  const estiloPronto = new Promise((resolver) => {
+    estilo.onload = resolver;
+    estilo.onerror = resolver;
+    setTimeout(resolver, 2500);
+  });
 
   const corpo = document.createElement("div");
 
   corpo.innerHTML = INVESTIDOR_HTML;
   raiz.appendChild(corpo.firstElementChild);
 
-var A=[
- {n:"Poupança",ic:"🐷",c:15,i:0.1},
- {n:"Tesouro Selic",ic:"🏛️",c:100,i:1},
- {n:"CDB",ic:"🏦",c:1100,i:8},
- {n:"Fundos imobiliários",ic:"🏢",c:12000,i:47},
- {n:"Ações de dividendos",ic:"📊",c:130000,i:260},
- {n:"Imóvel para aluguel",ic:"🏠",c:1.4e6,i:1400},
- {n:"Negócio próprio",ic:"🏪",c:2e7,i:7800},
- {n:"Holding",ic:"🏙️",c:3.3e8,i:44000},
- {n:"Banco",ic:"💰",c:5.1e9,i:260000}
-];
-var U=[
- {id:"c1",k:"c",cost:100,x:2,n:"Curso online",d:"Trabalhar rende ×2",ic:"🎓"},
- {id:"c2",k:"c",cost:5000,x:2,n:"Pós-graduação",d:"Trabalhar rende ×2",ic:"📚"},
- {id:"c3",k:"c",cost:2e5,x:3,n:"Promoção",d:"Trabalhar rende ×3",ic:"🚀"}
-];
-A.forEach(function(a,i){
- U.push({id:"a"+i+"a",k:i,need:5,cost:a.c*10,x:2,n:a.n+" otimizado",d:a.n+" rende ×2 (precisa de 5)",ic:a.ic});
- U.push({id:"a"+i+"b",k:i,need:25,cost:a.c*100,x:2,n:a.n+" premium",d:a.n+" rende ×2 (precisa de 25)",ic:a.ic});
-});
+  // Dados (js/investidor/dados/): o jogo usa os mesmos nomes curtos do original
+  var A = INVESTIDOR_ATIVOS, U = INVESTIDOR_MELHORIAS, M = INVESTIDOR_MERCADO, Q = INVESTIDOR_PERGUNTAS.slice();
+  var EM = INVESTIDOR_IMPREVISTOS, DV = INVESTIDOR_DIVERSIFICACAO, TP = INVESTIDOR_DICAS, LQ = INVESTIDOR_LIQUIDEZ;
+
 var R=1.15, KEY="jogo-investimentos-v1";
 var S={m:0,tot:0,own:A.map(function(){return 0}),up:{},pp:0,t:Date.now()};
 var ev={m:1,until:0,next:Date.now()+45000};
@@ -204,7 +54,7 @@ function costN(i,n){var b=A[i].c*Math.pow(R,S.own[i]);return b*(Math.pow(R,n)-1)
 function maxN(i){var n=0;while(n<1000&&costN(i,n+1)<=S.m)n++;return n}
 function legado(){return Math.floor(Math.sqrt(S.tot/1e6))}
 
-function save(){try{localStorage.setItem(KEY,JSON.stringify({S:S,ach:AC,t:Date.now()}))}catch(e){}}
+function save(){if(!carregado)return;try{localStorage.setItem(KEY,JSON.stringify({S:S,ach:AC,t:Date.now()}))}catch(e){}}
 function load(){
  try{
   var r=localStorage.getItem(KEY);if(!r)return;
@@ -288,14 +138,6 @@ function drawChart(){
  c.fillStyle=mut;c.textAlign="left";
  c.fillText("Escala logarítmica · últimos ~"+Math.max(1,Math.round(h.length*3/60))+" min",pad,ht-6);
 }
-var M=[
- {n:'Ação estável',ic:'🏭',p0:100,dr:0.0004,vol:0.008,risk:'baixo',d:'empresa sólida, oscila pouco e cresce devagar.'},
- {n:'Ação de crescimento',ic:'🚀',p0:50,dr:0.0008,vol:0.025,risk:'médio',d:'pode render bem mais, mas cai com facilidade.'},
- {n:'Criptomoeda',ic:'🪙',p0:10,dr:0.0025,vol:0.07,risk:'alto',d:'pode dobrar ou perder metade em poucos minutos.'},
- {n:'Ouro',ic:'🥇',p0:80,dr:0.0003,vol:0.012,risk:'baixo a médio',h:0.5,d:'ativo de proteção: costuma subir quando o mercado cai.'},
- {n:'Dólar',ic:'💲',p0:5,dr:0.0003,vol:0.015,risk:'médio',h:1,d:'moeda forte: costuma subir em crises e protege a carteira.'},
- {n:'Startup',ic:'🦄',p0:5,dr:0.004,vol:0.1,risk:'muito alto',d:'pode multiplicar o dinheiro ou virar pó.'}
-];
 function ensure(){
  if(!S.v)S.v={u:M.map(function(){return 0}),c:M.map(function(){return 0}),r:0};
  if(!S.pr)S.pr=M.map(function(m){return m.p0});
@@ -371,20 +213,6 @@ function updMkt(){
  var w=worth(),nom=w>0?ps()*60/w*100:0;
  $('inf').textContent='🔻 Inflação: '+S.ir.toFixed(1).replace('.',',')+'%/min sobre o caixa parado (já perdeu '+brl(S.lost)+') · rendimento do patrimônio: '+nom.toFixed(1).replace('.',',')+'%/min';
 }
-var Q=[
- {q:'O que são juros compostos?',c:'Juros que rendem também sobre os juros já acumulados',w:['Juros que sempre são o mesmo valor fixo','Uma taxa cobrada pelo banco para abrir conta'],e:'Com juros compostos o dinheiro cresce cada vez mais rápido com o tempo, por isso começar cedo faz tanta diferença.'},
- {q:'Se a inflação é maior que o rendimento do seu dinheiro, o que acontece?',c:'Você perde poder de compra',w:['Você ganha poder de compra','Nada muda'],e:'Mesmo com mais dinheiro na conta, você consegue comprar menos coisas. Por isso dinheiro parado perde valor.'},
- {q:'Por que diversificar a carteira de investimentos?',c:'Para reduzir o risco de perder muito com um único ativo',w:['Para garantir lucro todo mês','Para pagar menos imposto sempre'],e:'Diversificar não elimina o risco, mas faz uma queda forte em um ativo pesar menos no total.'},
- {q:'Em geral, quem busca retorno maior precisa aceitar...',c:'Mais risco',w:['Menos risco','Nenhum risco'],e:'Risco e retorno andam juntos: promessa de ganho muito alto com risco zero costuma ser golpe.'},
- {q:'Sua ação caiu 20% depois da compra e você não vendeu. O prejuízo é real?',c:'Ainda não: só vira prejuízo realizado se você vender',w:['Sim, o dinheiro já foi perdido','Nunca existe prejuízo em ações'],e:'A queda aparece no seu saldo, mas o preço pode se recuperar. Vender na queda é que transforma a perda em definitiva.'},
- {q:'Você comprou uma ação a R$ 100 e outra igual a R$ 80. Qual o preço médio?',c:'R$ 90',w:['R$ 100','R$ 80'],e:'Preço médio = total investido dividido pela quantidade de ações: (100 + 80) / 2 = 90.'},
- {q:'Para que serve a reserva de emergência?',c:'Cobrir imprevistos sem precisar vender investimentos com prejuízo',w:['Apostar em criptomoedas','Comprar coisas em promoção'],e:'Ela fica em um investimento seguro e de fácil saque, para você não ser forçado a vender na hora errada.'},
- {q:'O que é liquidez?',c:'A facilidade de transformar o investimento em dinheiro',w:['O lucro que o investimento dá','O valor da taxa cobrada'],e:'A poupança tem alta liquidez. Um imóvel tem baixa: pode levar meses para vender.'},
- {q:'O que é volatilidade?',c:'O quanto o preço varia para cima e para baixo',w:['O lucro garantido de um ativo','O prazo de um investimento'],e:'Cripto tem volatilidade alta e ação de empresa grande tem volatilidade menor.'},
- {q:'Você comprou por R$ 200 e vendeu por R$ 250. Qual foi a rentabilidade?',c:'25%',w:['50%','20%'],e:'Lucro de R$ 50 sobre R$ 200 investidos: 50 / 200 = 25%.'},
- {q:'Em uma crise, vender tudo no pânico costuma...',c:'Transformar quedas temporárias em prejuízo real',w:['Garantir lucro','Evitar qualquer perda'],e:'Muitos mercados se recuperam depois de crises, mas quem vendeu no fundo não aproveita a alta.'},
- {q:'O que caracteriza a renda fixa?',c:'A regra de remuneração é conhecida na hora da aplicação',w:['O preço muda a cada segundo','Nunca rende mais que a inflação'],e:'Ex.: CDB e Tesouro Selic. Ainda assim, pode render menos que a inflação, então vale comparar.'}
-];
 var qCur=null,qOrd=[];
 function shuf(a){return a.sort(function(){return Math.random()-0.5})}
 function qRender(res){
@@ -449,7 +277,6 @@ function exRender(){
  $('exm').style.display=ex.length>10?'block':'none';
 }
 $('exm').onclick=function(){exAll=!exAll;exRender()};
-var EM=['🚗 O carro quebrou','🏥 Conta médica inesperada','🧊 A geladeira pifou','🔧 Reparo urgente em casa','📱 O celular quebrou'];
 function emCost(){return Math.max(100,worth()*0.04+ps()*30)}
 function rsRender(){
  var r=S.rs||0,t=emCost()*3;
@@ -502,7 +329,6 @@ function emPay(n,cost){
  log('Imprevisto',n,-cost);
  buildUps();update();
 }
-var DV=[{n:'Caixa',c:'#9aa5a0'},{n:'Reserva',c:'#3b82f6'},{n:'Renda fixa e negócios',c:'#22a55b'},{n:'Ação estável',c:'#f59e0b'},{n:'Ação de crescimento',c:'#a855f7'},{n:'Cripto',c:'#ef4444'},{n:'Ouro',c:'#eab308'},{n:'Dólar',c:'#14b8a6'},{n:'Startup',c:'#ec4899'}];
 var dvT=0,shT=0;
 function dvRender(){
  ensure();drawAllMc();
@@ -556,8 +382,6 @@ function setTab(n){
 }
 [0,1,2].forEach(function(n){$('tb'+n).onclick=function(){setTab(n)}});
 var AC={},dvSc=0,FEE=0.003;
-var LQ=[0.98,0.95,0.9,0.8,0.8,0.6,0.5,0.45,0.4];
-Q.push({q:'Sobre qual valor incide o Imposto de Renda em uma venda de ações?',c:'Sobre o lucro, não sobre o valor total vendido',w:['Sobre todo o valor vendido','Só sobre o valor investido'],e:'Se você vende com prejuízo, não paga IR sobre a operação. O imposto só incide quando há lucro.'},{q:'Por que comprar e vender sem parar costuma ser ruim?',c:'Taxas e impostos corroem o lucro',w:['Porque a bolsa fecha mais cedo','Porque nunca dá lucro'],e:'Cada compra e venda paga corretagem, e vender em pouco tempo pode ter imposto maior. Os custos se acumulam.'});
 var AL=[
  {id:'a1',n:'Primeiro investimento',ic:'🌱',t:function(){return S.own.some(function(x){return x>0})}},
  {id:'a2',n:'Primeiro milhão',ic:'💵',t:function(){return worth()>=1e6}},
@@ -600,7 +424,6 @@ function sfx(k){
  else if(k==='win'){beep(784,0.15);setTimeout(function(){beep(1047,0.2)},120)}
  else if(k==='bad')beep(180,0.3,'sawtooth',0.04);
 }
-Q.push({q:'Por que muita gente compra ouro e dólar?',c:'Eles costumam subir quando o mercado cai, protegendo a carteira',w:['Porque nunca oscilam','Porque pagam dividendos todo mês'],e:'Ativos de proteção (hedge) tendem a andar no sentido contrário ao das ações em crises, e ajudam a diversificar.'});
 var DBH=null,USR=null,UID=null,rkSent=0,rkT=0,RK=[];
 function rkInit(){
  if(!window.claude||!claude.use)return;
@@ -668,7 +491,6 @@ function msTick(){
  }
  b.innerHTML=i<MS.length?'🎯 <b>Missão '+(i+1)+' de '+MS.length+':</b> '+MS[i].t+'<div class="sub" style="margin-top:4px">Recompensa: bônus em dinheiro</div>':'🎯 Todas as missões concluídas! Continue investindo e se aposentando para ganhar Legado.';
 }
-var TP=['Juros compostos: quanto mais cedo você começa, mais o tempo trabalha por você.','Reserva de emergência evita vender investimentos na hora errada.','Diversificar evita que uma única queda pese demais.','Dinheiro parado perde valor com a inflação.','Prejuízo só vira perda real quando você vende, mas esperar não garante recuperação.','Quanto maior o retorno esperado, maior costuma ser o risco.','Ouro e dólar costumam subir quando o mercado cai.','Quando a Selic sobe, a renda fixa rende mais e as ações tendem a cair.','Comprar e vender toda hora gera taxas e impostos que corroem o lucro.','Liquidez é a facilidade de transformar um investimento em dinheiro.'];
 var tpT=0;
 function tipTick(now){var e=$('tip');if(!e)return;if(now-tpT>25000){tpT=now;e.textContent='💡 '+TP[Math.floor(Math.random()*TP.length)]}}
 AL.push(
@@ -677,18 +499,6 @@ AL.push(
  {id:'a13',n:'Proteção (ouro e dólar na carteira)',ic:'🧲',t:function(){return S.v.u[3]>0&&S.v.u[4]>0}},
  {id:'a14',n:'Missões completas',ic:'🎯',t:function(){return (S.ms||0)>=MS.length}},
  {id:'a15',n:'Apostador (comprou Startup)',ic:'🦄',t:function(){return S.v.u[5]>0}}
-);
-Q.push(
- {q:'O que acontece com a renda fixa quando a Selic sobe?',c:'Tende a render mais',w:['Tende a render menos','Deixa de existir'],e:'A Selic é a taxa básica de juros: quando sobe, títulos e CDBs pós-fixados passam a pagar mais.'},
- {q:'O que é um CDB?',c:'Um título em que você empresta dinheiro ao banco e recebe juros',w:['Uma ação de banco','Uma moeda digital'],e:'O CDB (Certificado de Depósito Bancário) é renda fixa, e muitos têm proteção do FGC até um limite.'},
- {q:'O que é um fundo imobiliário (FII)?',c:'Um fundo em que vários investidores compram cotas de imóveis ou títulos imobiliários',w:['Um financiamento de casa','Um tipo de poupança do governo'],e:'Os FIIs costumam distribuir os aluguéis aos cotistas, normalmente todo mês.'},
- {q:'O que é dividendo?',c:'Parte do lucro da empresa distribuída aos acionistas',w:['Um imposto sobre ações','Uma taxa cobrada pela corretora'],e:'Empresas lucrativas podem repartir parte do lucro com quem tem ações.'},
- {q:'O que significa não colocar todos os ovos na mesma cesta?',c:'Diversificar os investimentos',w:['Investir só em um ativo','Guardar dinheiro em casa'],e:'Se uma cesta cai, os outros ovos continuam inteiros.'},
- {q:'O que é rentabilidade real?',c:'O rendimento descontando a inflação',w:['O rendimento antes de qualquer taxa','O lucro total em reais'],e:'Se rende 10% e a inflação é 6%, o ganho real é de cerca de 4%.'},
- {q:'Qual é uma boa prática antes de investir em renda variável?',c:'Ter reserva de emergência e entender o risco',w:['Investir tudo que tiver','Seguir dicas de desconhecidos'],e:'Renda variável oscila, então use dinheiro que você não vai precisar tão cedo.'},
- {q:'Uma promessa de lucro garantido muito acima do mercado costuma ser...',c:'Sinal de golpe',w:['Uma oportunidade segura','Um investimento do governo'],e:'Retorno alto sempre vem com risco alto. Desconfie de garantias milagrosas.'},
- {q:'O que é o FGC?',c:'Fundo que protege depósitos e alguns investimentos bancários até um limite',w:['Um tipo de ação','Um imposto sobre investimentos'],e:'O Fundo Garantidor de Créditos cobre, por exemplo, CDB e poupança até o limite por CPF e instituição.'},
- {q:'Se um ativo sobe 50% e depois cai 50%, você...',c:'Fica com prejuízo',w:['Volta ao mesmo valor','Fica com lucro'],e:'100 vira 150 e depois 75. Perdas percentuais exigem ganhos maiores para recuperar.'}
 );
 function pushH(i){
  if(!S.ph)S.ph=[];
@@ -772,24 +582,9 @@ $('im1').onclick=function(){
  }catch(e){cfm('Código inválido.')}
 };
 var qOrdH=[];
-Q.push(
- {d:2,q:'Você investe R$ 1.000 a 10% ao ano em juros compostos. Quanto terá após 2 anos?',c:'R$ 1.210',w:['R$ 1.200','R$ 1.100'],e:'Ano 1: 1.000 × 1,10 = 1.100. Ano 2: 1.100 × 1,10 = 1.210. Os juros do segundo ano incidem sobre os juros do primeiro.'},
- {d:2,q:'Pela regra dos 72, em quanto tempo um dinheiro dobra a 12% ao ano?',c:'Cerca de 6 anos',w:['Cerca de 12 anos','Cerca de 3 anos'],e:'Divida 72 pela taxa: 72 / 12 = 6 anos (é uma aproximação).'},
- {d:2,q:'Um investimento rende 12% ao ano e a inflação é 6%. O ganho real é de aproximadamente:',c:'5,7%',w:['6%','18%'],e:'Ganho real = (1,12 / 1,06) - 1, cerca de 5,7%. Não basta subtrair 12 - 6, porque os efeitos se compõem.'},
- {d:2,q:'Uma carteira cai 40%. Para voltar ao valor inicial, ela precisa subir:',c:'Cerca de 67%',w:['40%','60%'],e:'100 vira 60. Para voltar a 100, é preciso uma alta de 40 / 60, cerca de 66,7%.'},
- {d:2,q:'Você comprou 10 ações a R$ 20 e 30 ações a R$ 10. Qual o preço médio?',c:'R$ 12,50',w:['R$ 15,00','R$ 10,00'],e:'Total investido: 200 + 300 = 500, por 40 ações. 500 / 40 = 12,50.'},
- {d:2,q:'Você comprou por R$ 1.000, vendeu por R$ 1.400 e o IR é 15% sobre o lucro. Qual o lucro líquido?',c:'R$ 340',w:['R$ 400','R$ 210'],e:'Lucro bruto = 400. IR = 15% de 400 = 60. Lucro líquido = 340.'},
- {d:2,q:'Se a Selic sobe, o preço de mercado de um título prefixado que você já comprou tende a...',c:'Cair',w:['Subir','Ficar sempre igual'],e:'Títulos novos passam a pagar mais, então os antigos, com taxa menor, perdem valor se forem vendidos antes do vencimento.'},
- {d:2,q:'Qual combinação tende a diversificar melhor?',c:'Ativos que não se movem juntos, como ações e ouro',w:['Várias ações do mesmo setor','Dois fundos com a mesma carteira'],e:'Diversificar de verdade exige ativos pouco correlacionados. Várias ações do mesmo setor costumam cair juntas.'},
- {d:2,q:'Dois investimentos rendem 10% ao ano. O A oscila muito e o B pouco. Qual é melhor ajustado ao risco?',c:'O B, que entrega o mesmo retorno com menos risco',w:['O A, porque oscila mais','São iguais'],e:'Comparar só o retorno é incompleto. Medidas como o índice de Sharpe consideram também a oscilação.'},
- {d:2,q:'Uma taxa de administração de 2% ao ano parece pequena. Em 30 anos, ela tende a...',c:'Consumir uma parte grande do patrimônio final',w:['Não fazer diferença','Aumentar o retorno'],e:'A taxa incide todo ano, inclusive sobre os ganhos futuros, e reduz o efeito dos juros compostos ao longo do tempo.'},
- {d:2,q:'Com inflação de 5% ao ano, quanto poder de compra R$ 100 parados mantêm após 1 ano?',c:'Cerca de R$ 95',w:['R$ 100','R$ 105'],e:'100 / 1,05 ≈ 95,2. O dinheiro é o mesmo, mas compra cerca de 5% menos.'},
- {d:2,q:'Vender rápido o que subiu e segurar o que cai, esperando recuperar, é exemplo de...',c:'Viés comportamental (aversão à perda)',w:['Diversificação','Preço médio'],e:'Muitas pessoas realizam lucros cedo e evitam realizar prejuízos. Esse viés costuma piorar o resultado.'},
- {d:2,q:'Uma ação custa R$ 50 e paga R$ 4 de dividendos por ano. Qual o dividend yield?',c:'8%',w:['4%','12,5%'],e:'4 / 50 = 0,08, ou seja, 8% ao ano.'}
-);
 var hT=0;
 window.addEventListener("resize",function(){if(aberto)drawChart()});
-var last=Date.now(),saveT=0,aberto=false,timer=0,iniciado=false;
+var last=Date.now(),saveT=0,aberto=false,timer=0,iniciado=false,carregado=false;
 function tick(){
  var now=Date.now(),dt=Math.min((now-last)/1000,5);last=now;
  if(!isFinite(S.m)||!isFinite(ps()))fixState();
@@ -851,17 +646,29 @@ $("theme").onclick=function(){
 };
 window.addEventListener("beforeunload",save);
 
+  function comecar() {
+    buildAssets(); load(); fixState(); buildMkt(); buildUps(); update(); drawChart(); qRender(); exRender(); rsRender(); dvRender(); achRender(); rkDraw(); rkInit();
+    carregado = true;
+
+    if (aberto) {
+      last = Date.now();
+      timer = setInterval(tick, 100);
+    }
+  }
+
   function abrir() {
     aberto = true;
     last = Date.now();
 
     if (!iniciado) {
       iniciado = true;
-      buildAssets(); load(); fixState(); buildMkt(); buildUps(); update(); drawChart(); qRender(); exRender(); rsRender(); dvRender(); achRender(); rkDraw(); rkInit();
-    } else {
-      load(); fixState(); prev = null; refreshAll();
+      estiloPronto.then(comecar);
+      return;
     }
 
+    if (!carregado) return; // ainda carregando o estilo: comecar() liga o relógio
+
+    load(); fixState(); prev = null; refreshAll();
     if (!timer) timer = setInterval(tick, 100);
     drawChart();
   }
@@ -872,7 +679,7 @@ window.addEventListener("beforeunload",save);
     if (timer) clearInterval(timer);
 
     timer = 0;
-    if (iniciado) save();
+    save();
   }
 
   return { abrir, fechar };

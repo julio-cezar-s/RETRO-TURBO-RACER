@@ -379,7 +379,7 @@ test("nenhum texto em português ficou solto no código (tudo vem de js/idiomas/
     const rel = path.relative(RAIZ, caminho).replaceAll("\\", "/");
     if (rel.startsWith("js/idiomas/textos/")) continue;
     // exceção declarada: o Investidor Idle veio pronto, com todo o texto em português (o cartão e a barra dele são traduzidos)
-    if (rel === "js/investidor/jogo.js") continue;
+    if (rel.startsWith("js/investidor/")) continue;
 
     let codigo = codigoSemComentarios(fs.readFileSync(caminho, "utf8"));
     if (rel === "js/inicio/diagnostico.js") {

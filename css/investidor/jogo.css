@@ -1,0 +1,53 @@
+/* css/investidor/jogo.css
+   Estilo do Investidor Idle. É carregado DENTRO do Shadow DOM do jogo (js/investidor/jogo.js), por isso usa :host
+   no lugar de :root/body e não mexe em nenhuma outra tela. */
+:host{display:block;--bg:#f3f6f1;--card:#fff;--tx:#1b2a1f;--mut:#6a766d;--ac:#1f9d55;--ac2:#e5f4ea;--bd:#dce3da;--warn:#c0392b;--gold:#b8860b}
+@media (prefers-color-scheme:dark){:host(:not([data-theme="light"])){--bg:#0e1611;--card:#17221b;--tx:#e8f1ea;--mut:#93a597;--ac:#3ddc84;--ac2:#1d3326;--bd:#27382d;--warn:#ff6b5b;--gold:#e6c35c}}
+:host([data-theme="dark"]){--bg:#0e1611;--card:#17221b;--tx:#e8f1ea;--mut:#93a597;--ac:#3ddc84;--ac2:#1d3326;--bd:#27382d;--warn:#ff6b5b;--gold:#e6c35c}
+*{box-sizing:border-box}
+:host{background:var(--bg);color:var(--tx)}
+.inv{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);padding:12px;max-width:720px;margin:0 auto;min-height:100%}
+h1{font-size:18px;margin:4px 0 10px;display:flex;justify-content:space-between;align-items:center}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.money{font-size:34px;font-weight:800;color:var(--ac);letter-spacing:-1px}
+.sub{color:var(--mut);font-size:13px}
+#work{width:100%;margin-top:10px;padding:16px;font-size:17px;font-weight:700;border:0;border-radius:12px;--p:100%;background:var(--ac);background:linear-gradient(to right,var(--ac) var(--p),color-mix(in srgb,var(--ac) 40%,#000) var(--p));color:#fff;cursor:pointer;transition:transform .08s}
+#work:active{transform:scale(.97)}
+#work.cd{cursor:not-allowed}
+#work.cd:active{transform:none}
+#ev{display:none;padding:8px 12px;border-radius:10px;font-weight:600;font-size:14px;margin-bottom:10px}
+#ev.up{display:block;background:var(--ac2);color:var(--ac)}
+#ev.down{display:block;background:rgba(192,57,43,.15);color:var(--warn)}
+.row{display:flex;gap:6px;margin-bottom:8px}
+.seg{flex:1;padding:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-weight:600;cursor:pointer}
+.seg.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer}
+.item:disabled{opacity:.45;cursor:not-allowed}
+.item .ic{font-size:26px;width:36px;text-align:center}
+.item .in{flex:1;min-width:0}
+.item b{display:block;font-size:15px}
+.item small{color:var(--mut);font-size:12px}
+.item .co{font-weight:700;color:var(--ac);white-space:nowrap;font-size:14px}
+.item .ow{font-size:20px;font-weight:800;min-width:34px;text-align:right}
+h2{font-size:14px;margin:14px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+.pres{width:100%;padding:12px;border-radius:12px;border:1px dashed var(--gold);background:transparent;color:var(--gold);font-weight:700;cursor:pointer}
+.pres:disabled{opacity:.4;cursor:not-allowed}
+#chart{width:100%;height:150px;display:block;margin-top:8px}
+.mk{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px}
+.mk .top{display:flex;justify-content:space-between;align-items:baseline}
+.mk .btns{display:flex;gap:6px;margin-top:8px}
+.mk .btns button{flex:1;padding:9px 4px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-weight:600;font-size:12px;cursor:pointer}
+.mk .btns button:disabled{opacity:.4;cursor:not-allowed}
+.gain{color:var(--ac)}.loss{color:var(--warn)}
+.stk{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 4px;margin-bottom:4px}
+#bm{text-align:center;font-weight:800;color:var(--ac);font-size:15px;padding-bottom:6px}
+.tabs{display:flex;gap:6px}
+.tabs .tb{flex:1;padding:10px 4px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-weight:700;font-size:13px;cursor:pointer}
+.tabs .tb.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.tp{display:none}.tp.on{display:block}
+.mc{width:100%;height:80px;display:block;margin-top:6px}
+.gear{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:6px 10px;font-size:16px;cursor:pointer;color:var(--tx)}
+.cb{flex:1;padding:11px 6px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-weight:600;cursor:pointer;font-size:13px}
+@keyframes fl{to{transform:translate(-50%,-190%);opacity:0}}
+.foot{display:flex;justify-content:space-between;gap:8px;margin-top:14px}
+.foot button{background:none;border:0;color:var(--mut);font-size:12px;cursor:pointer;text-decoration:underline}

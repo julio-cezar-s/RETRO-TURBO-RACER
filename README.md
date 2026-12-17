@@ -222,7 +222,7 @@ npm test             # roda os testes automatizados
 
 ---
 
-**Investidor Idle (desde a 4.31.0):** quarto jogo da escolha de jogos, trazido de um HTML pronto: renda fixa, mercado de risco, reserva de emergência, quiz, diversificação, conquistas e aposentadoria com Legado. Roda numa tela própria dentro de um Shadow DOM (`js/investidor/jogo.js`), então o estilo e os ids dele não misturam com os outros jogos. O relógio só anda com a tela aberta e, ao reabrir, o progresso salvo (`jogo-investimentos-v1`) rende o ganho de quem ficou fora. O som segue o botão OPÇÕES do projeto. O texto do jogo continua em português; só o cartão e a barra são traduzidos. O ranking online não está disponível nesta versão.
+**Investidor Idle (desde a 4.31.0):** quarto jogo da escolha de jogos, trazido de um HTML pronto: renda fixa, mercado de risco, reserva de emergência, quiz, diversificação, conquistas e aposentadoria com Legado. Roda numa tela própria dentro de um Shadow DOM, dividido em `js/investidor/jogo.js` (lógica), `js/investidor/dados/` (ativos, mercado, quiz, dicas), `js/investidor/interface/` (HTML) e `css/investidor/jogo.css` (estilo), então o estilo e os ids dele não misturam com os outros jogos. O relógio só anda com a tela aberta e, ao reabrir, o progresso salvo (`jogo-investimentos-v1`) rende o ganho de quem ficou fora. O som segue o botão OPÇÕES do projeto. O texto do jogo continua em português; só o cartão e a barra são traduzidos. O ranking online não está disponível nesta versão.
 
 ## 🔄 Histórico de versões
 
