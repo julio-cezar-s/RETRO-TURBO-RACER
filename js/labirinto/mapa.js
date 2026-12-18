@@ -205,9 +205,13 @@ function labGerarMapa(celulas, semente, chavesPedidas, pilhasPedidas) {
       mapa.moveis.push({
         x: cx(c) + dx + 0.5 + (rnd() - 0.5) * 0.3,
         y: cy(c) + dy + 0.5 + (rnd() - 0.5) * 0.3,
-        r: 0.3,
-        tipo: Math.floor(rnd() * 5),
+        tipo: 0,
+        ang: rnd() * Math.PI * 2,   // giro fixo no mundo: o móvel não vira para quem olha
       });
+      const mv = mapa.moveis[mapa.moveis.length - 1];
+
+      mv.tipo = Math.floor(rnd() * 5);
+      mv.r = LAB_RAIO_DOS_MOVEIS[mv.tipo];
     }
   }
 

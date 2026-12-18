@@ -151,6 +151,7 @@ function labNovoNivel(nivel) {
 function labGarantirRecursos() {
   if (!labJogo.tex) labJogo.tex = labCriarTexturas();
   if (!labJogo.figuras) labJogo.figuras = labCriarFiguras();
+  if (!labJogo.modelosDeMoveis) labJogo.modelosDeMoveis = labCriarModelosDeMoveis();
 }
 
 // "texto" é uma função: o aviso é traduzido na hora de desenhar, então acompanha uma troca de idioma
@@ -387,12 +388,6 @@ function labDesenharQuadro() {
     if (!p.pego) figuras.push({ x: p.x, y: p.y, fig: j.figuras.pilha, alt: 0.18, z: 0.02, luminoso: false });
   }
 
-  for (const mv of j.mapa.moveis) {
-    const fig = j.figuras.moveis[mv.tipo];
-
-    figuras.push({ x: mv.x, y: mv.y, fig, alt: fig.alt, z: 0, luminoso: false });
-  }
-
   if (m) figuras.push({ x: m.x, y: m.y, fig: j.figuras.criatura, alt: 0.98 + Math.sin(j.tempo * 1.7) * 0.015, z: 0, claridade: j.estado === "susto" ? 0.5 : 0.1 });
 
   let balanco = j.balanco;
@@ -403,7 +398,7 @@ function labDesenharQuadro() {
     luz = Math.random() < 0.5 ? 1.6 : 0.5;
   }
 
-  labRenderizar({ mapa: j.mapa, x: j.x, y: j.y, ang: j.ang, balanco, lanterna: luz, tex: j.tex, figuras });
+  labRenderizar({ mapa: j.mapa, x: j.x, y: j.y, ang: j.ang, balanco, lanterna: luz, tex: j.tex, figuras, moveis: j.mapa.moveis, modelosDeMoveis: j.modelosDeMoveis });
 
   labDesenharHud();
 }

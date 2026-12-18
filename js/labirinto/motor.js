@@ -5,7 +5,7 @@
    A resolução interna acompanha o tamanho da tela e baixa sozinha se o aparelho não der conta (ver jogo.js).
 */
 
-const labMotor = { canvas: null, ctx: null, img: null, buf: null, zbuf: null, topo: null, base: null, cone: null, w: 0, h: 0 };
+const labMotor = { zmov: null, sujos: [], canvas: null, ctx: null, img: null, buf: null, zbuf: null, topo: null, base: null, cone: null, w: 0, h: 0 };
 
 const LAB_LUZ = {
   ambiente: [0.09, 0.105, 0.16],   // luz fraquinha e azulada do corredor
@@ -32,6 +32,8 @@ function labMotorPreparar(canvas, w, h) {
   m.topo = new Int32Array(w);
   m.base = new Int32Array(w);
   m.cone = new Float32Array(w * h);
+  m.zmov = new Float32Array(w * h);
+  m.sujos = [];
 
   const cx = w * 0.5;
   const cy = h * 0.56;
@@ -221,6 +223,14 @@ function labRenderizar(p) {
     }
   }
 
+  // ---- Móveis (objetos 3D fixos no mundo; ver moveis/desenho.js) ----
+  if (typeof labDesenharMoveis === "function") {
+    labDesenharMoveis({
+      m, p, dirX, dirY, planoX, planoY, fov, hz,
+      luz: { AR, AG, AB, FR, FG, FB, kF, kA },
+    });
+  }
+
   // ---- Figuras (da mais longe para a mais perto) ----
   const lista = p.figuras
     .map((f) => ({ f, d: (f.x - px) * (f.x - px) + (f.y - py) * (f.y - py) }))
@@ -254,6 +264,8 @@ function labRenderizar(p) {
     for (let x = x0; x < x1; x++) {
       if (tY >= m.zbuf[x]) continue;
 
+      const colunaTemMovel = m.sujos.length > 0;
+
       const u = (((x - (telaX - largSprite / 2)) / largSprite) * fig.w) | 0;
 
       if (u < 0 || u >= fig.w) continue;
@@ -267,6 +279,12 @@ function labRenderizar(p) {
         const c = fig.px[i];
 
         if ((c >>> 24) < 120) continue;
+
+        if (colunaTemMovel) {
+          const zp = m.zmov[y * w + x];
+
+          if (zp !== 0 && zp < tY) continue;
+        }
 
         let r;
         let g;
@@ -292,6 +310,8 @@ function labRenderizar(p) {
       }
     }
   }
+
+  if (typeof labLimparProfundidadeDosMoveis === "function") labLimparProfundidadeDosMoveis(m);
 
   m.ctx.putImageData(m.img, 0, 0);
 }
