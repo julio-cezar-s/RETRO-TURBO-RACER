@@ -660,6 +660,194 @@ function labDesenharPilha() {
   return labCanvasParaSprite(c, () => true);
 }
 
+// ----- Móveis jogados pelas salas (cadeiras, mesa, caixa, barril): desenhados por código como as outras figuras -----
+
+function labFazerMovel(w, h, desenhar, alt) {
+  const c = document.createElement("canvas");
+
+  c.width = w;
+  c.height = h;
+
+  const g = c.getContext("2d");
+
+  desenhar(g, w, h);
+
+  const img = g.getImageData(0, 0, w, h);
+  const d = img.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 8) continue;
+
+    const ruido = 0.78 + Math.random() * 0.4;
+
+    d[i] = Math.min(255, d[i] * ruido);
+    d[i + 1] = Math.min(255, d[i + 1] * ruido);
+    d[i + 2] = Math.min(255, d[i + 2] * ruido);
+  }
+
+  g.putImageData(img, 0, 0);
+
+  const fig = labCanvasParaSprite(c, () => false);
+
+  fig.alt = alt;
+
+  return fig;
+}
+
+function labMadeira(g, x0, y0, x1, y1) {
+  const m = g.createLinearGradient(x0, y0, x1, y1);
+
+  m.addColorStop(0, "#7a5230");
+  m.addColorStop(1, "#3d2615");
+
+  return m;
+}
+
+function labDesenharCadeira(g, w, h) {
+  g.fillStyle = labMadeira(g, 0, 0, w, h);
+  g.strokeStyle = "#241408";
+  g.lineWidth = 1.5;
+
+  // encosto com ripas
+  g.fillRect(14, 4, 36, 4);
+  g.fillRect(14, 4, 4, 44);
+  g.fillRect(46, 4, 4, 44);
+
+  for (const x of [24, 32, 40]) g.fillRect(x, 8, 3, 38);
+
+  // assento e pernas (uma quebrada)
+  g.beginPath();
+  g.moveTo(8, 48);
+  g.lineTo(56, 48);
+  g.lineTo(60, 58);
+  g.lineTo(4, 58);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.fillRect(10, 58, 5, 34);
+  g.fillRect(49, 58, 5, 34);
+  g.fillRect(18, 58, 4, 28);
+  g.beginPath();
+  g.moveTo(42, 58);
+  g.lineTo(47, 58);
+  g.lineTo(46, 74);
+  g.lineTo(41, 80);
+  g.closePath();
+  g.fill();
+}
+
+function labDesenharCadeiraCaida(g, w, h) {
+  g.save();
+  g.translate(0, h);
+  g.rotate(-Math.PI / 2);
+  g.scale(h / 96, w / 64);
+  labDesenharCadeira(g, 64, 96);
+  g.restore();
+}
+
+function labDesenharMesa(g, w, h) {
+  g.fillStyle = labMadeira(g, 0, 0, w, h);
+  g.strokeStyle = "#241408";
+  g.lineWidth = 2;
+  g.fillRect(10, 22, 7, 50);
+  g.fillRect(w - 17, 22, 7, 50);
+  g.beginPath();
+  g.moveTo(34, 26);
+  g.lineTo(41, 26);
+  g.lineTo(40, 52);
+  g.lineTo(32, 62);
+  g.closePath();
+  g.fill();
+  g.beginPath();
+  g.moveTo(2, 22);
+  g.lineTo(w - 2, 14);
+  g.lineTo(w, 26);
+  g.lineTo(4, 34);
+  g.closePath();
+  g.fill();
+  g.stroke();
+
+  // tábua rachada
+  g.strokeStyle = "#140a04";
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(w * 0.55, 15);
+  g.lineTo(w * 0.5, 22);
+  g.lineTo(w * 0.57, 28);
+  g.stroke();
+}
+
+function labDesenharCaixa(g, w, h) {
+  g.fillStyle = labMadeira(g, 0, 0, w, h);
+  g.fillRect(4, 8, w - 8, h - 12);
+  g.strokeStyle = "#20120a";
+  g.lineWidth = 3;
+  g.strokeRect(4, 8, w - 8, h - 12);
+
+  for (let y = 24; y < h - 8; y += 16) {
+    g.beginPath();
+    g.moveTo(4, y);
+    g.lineTo(w - 4, y);
+    g.stroke();
+  }
+
+  g.beginPath();
+  g.moveTo(4, 8);
+  g.lineTo(w - 4, h - 4);
+  g.moveTo(w - 4, 8);
+  g.lineTo(4, h - 4);
+  g.lineWidth = 4;
+  g.stroke();
+
+  g.fillStyle = "#9a9a9a";
+
+  for (const [x, y] of [[10, 14], [w - 12, 14], [10, h - 10], [w - 12, h - 10]]) {
+    g.beginPath();
+    g.arc(x, y, 2, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+function labDesenharBarril(g, w, h) {
+  const corpo = g.createLinearGradient(0, 0, w, 0);
+
+  corpo.addColorStop(0, "#2d1a0d");
+  corpo.addColorStop(0.45, "#7b5230");
+  corpo.addColorStop(1, "#2a180c");
+  g.fillStyle = corpo;
+  g.beginPath();
+  g.moveTo(10, 10);
+  g.quadraticCurveTo(-2, h / 2, 10, h - 8);
+  g.lineTo(w - 10, h - 8);
+  g.quadraticCurveTo(w + 2, h / 2, w - 10, 10);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = "#3a3a3d";
+  g.lineWidth = 4;
+
+  for (const y of [20, 38, 56, 72]) {
+    g.beginPath();
+    g.moveTo(5 + Math.abs(y - h / 2) * 0.1, y);
+    g.lineTo(w - 5 - Math.abs(y - h / 2) * 0.1, y);
+    g.stroke();
+  }
+
+  g.fillStyle = "#1c1008";
+  g.beginPath();
+  g.ellipse(w / 2, 10, w / 2 - 10, 5, 0, 0, Math.PI * 2);
+  g.fill();
+}
+
+function labCriarMoveis() {
+  return [
+    labFazerMovel(64, 96, labDesenharCadeira, 0.6),
+    labFazerMovel(96, 64, labDesenharCadeiraCaida, 0.34),
+    labFazerMovel(96, 72, labDesenharMesa, 0.55),
+    labFazerMovel(72, 72, labDesenharCaixa, 0.42),
+    labFazerMovel(64, 88, labDesenharBarril, 0.55),
+  ];
+}
+
 function labCriarFiguras() {
-  return { criatura: labDesenharCriatura(), chave: labDesenharChave(), pilha: labDesenharPilha(), rosto: labDesenharRostoDoSusto() };
+  return { criatura: labDesenharCriatura(), chave: labDesenharChave(), pilha: labDesenharPilha(), rosto: labDesenharRostoDoSusto(), moveis: labCriarMoveis() };
 }

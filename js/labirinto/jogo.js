@@ -162,7 +162,8 @@ function labAviso(texto, duracao) {
 
 function labMover(j, dx, dy) {
   const r = LAB.jogador.raio;
-  const livre = (x, y) => !labSolido(j.mapa, x - r, y - r) && !labSolido(j.mapa, x + r, y - r) && !labSolido(j.mapa, x - r, y + r) && !labSolido(j.mapa, x + r, y + r);
+  const semMovel = (x, y) => j.mapa.moveis.every((m) => Math.hypot(m.x - x, m.y - y) > m.r + r);
+  const livre = (x, y) => semMovel(x, y) && !labSolido(j.mapa, x - r, y - r) && !labSolido(j.mapa, x + r, y - r) && !labSolido(j.mapa, x - r, y + r) && !labSolido(j.mapa, x + r, y + r);
 
   if (livre(j.x + dx, j.y)) j.x += dx;
   if (livre(j.x, j.y + dy)) j.y += dy;
@@ -384,6 +385,12 @@ function labDesenharQuadro() {
 
   for (const p of j.mapa.pilhas) {
     if (!p.pego) figuras.push({ x: p.x, y: p.y, fig: j.figuras.pilha, alt: 0.18, z: 0.02, luminoso: false });
+  }
+
+  for (const mv of j.mapa.moveis) {
+    const fig = j.figuras.moveis[mv.tipo];
+
+    figuras.push({ x: mv.x, y: mv.y, fig, alt: fig.alt, z: 0, luminoso: false });
   }
 
   if (m) figuras.push({ x: m.x, y: m.y, fig: j.figuras.criatura, alt: 0.98 + Math.sin(j.tempo * 1.7) * 0.015, z: 0, claridade: j.estado === "susto" ? 0.5 : 0.1 });

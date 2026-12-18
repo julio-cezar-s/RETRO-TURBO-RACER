@@ -190,6 +190,27 @@ function labGerarMapa(celulas, semente, chavesPedidas, pilhasPedidas) {
   mapa.monstroInicio = centro(mapa.celulaDoMonstro);
   mapa.maiorDistancia = distCel(ordem[0]);
 
+  // Móveis jogados nas salas largas: sempre nos cantos, nunca no meio (onde ficam chaves, pilhas e o caminho)
+  mapa.moveis = [];
+
+  const cantos = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+
+  for (let c = 1; c < n * n; c++) {
+    if (!larga[c] || c === celulaDaPorta || rnd() > 0.6) continue;
+
+    const quantos = rnd() < 0.35 ? 2 : 1;
+    const usados = cantos.slice().sort(() => rnd() - 0.5).slice(0, quantos);
+
+    for (const [dx, dy] of usados) {
+      mapa.moveis.push({
+        x: cx(c) + dx + 0.5 + (rnd() - 0.5) * 0.3,
+        y: cy(c) + dy + 0.5 + (rnd() - 0.5) * 0.3,
+        r: 0.3,
+        tipo: Math.floor(rnd() * 5),
+      });
+    }
+  }
+
   return mapa;
 }
 
