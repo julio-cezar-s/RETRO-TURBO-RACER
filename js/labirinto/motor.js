@@ -249,6 +249,7 @@ function labRenderizar(p) {
     const aF = 1 / (1 + kF * tY * tY);
     const aA = 1 / (1 + kA * tY * tY);
     const brilho = f.brilho || 0;
+    const claridade = f.claridade || 0;
 
     for (let x = x0; x < x1; x++) {
       if (tY >= m.zbuf[x]) continue;
@@ -278,9 +279,9 @@ function labRenderizar(p) {
         } else {
           const k = cone[y * w + x];
 
-          r = (c & 255) * (AR * aA + FR * aF * k);
-          g = ((c >>> 8) & 255) * (AG * aA + FG * aF * k);
-          b = ((c >>> 16) & 255) * (AB * aA + FB * aF * k);
+          r = (c & 255) * (AR * aA + FR * aF * k + claridade);
+          g = ((c >>> 8) & 255) * (AG * aA + FG * aF * k + claridade);
+          b = ((c >>> 16) & 255) * (AB * aA + FB * aF * k + claridade);
         }
 
         if (r > 255) r = 255;

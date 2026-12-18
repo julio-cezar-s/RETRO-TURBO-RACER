@@ -386,7 +386,7 @@ function labDesenharQuadro() {
     if (!p.pego) figuras.push({ x: p.x, y: p.y, fig: j.figuras.pilha, alt: 0.18, z: 0.02, luminoso: false });
   }
 
-  if (m) figuras.push({ x: m.x, y: m.y, fig: j.figuras.criatura, alt: 0.98 + Math.sin(j.tempo * 1.7) * 0.015, z: 0 });
+  if (m) figuras.push({ x: m.x, y: m.y, fig: j.figuras.criatura, alt: 0.98 + Math.sin(j.tempo * 1.7) * 0.015, z: 0, claridade: j.estado === "susto" ? 0.5 : 0.1 });
 
   let balanco = j.balanco;
   let luz = labLuzDaLanterna(j);
@@ -442,7 +442,21 @@ function labDesenharHud() {
   }
 
   if (j.estado === "susto") {
-    g.fillStyle = `rgba(160,0,0,${(0.25 + Math.random() * 0.35).toFixed(2)})`;
+    // o rosto enche a tela, treme e pisca em vermelho
+    const t = Math.max(0, Math.min(1, 1 - j.susto / 1.15));
+    const rosto = j.figuras && j.figuras.rosto;
+
+    if (rosto && Math.random() > 0.12) {
+      const altura = ch * (0.7 + t * 0.9);
+      const largura = altura * (rosto.width / rosto.height);
+      const tremor = 6 + t * 14;
+
+      g.globalAlpha = Math.min(1, t * 6);
+      g.drawImage(rosto, cw / 2 - largura / 2 + (Math.random() - 0.5) * tremor, ch * 0.48 - altura / 2 + (Math.random() - 0.5) * tremor, largura, altura);
+      g.globalAlpha = 1;
+    }
+
+    g.fillStyle = `rgba(170,0,0,${(0.18 + Math.random() * 0.3).toFixed(2)})`;
     g.fillRect(0, 0, cw, ch);
 
     return;

@@ -308,101 +308,163 @@ function labDesenharCriatura() {
 
   const g = c.getContext("2d");
 
-  // corpo magro e alto, curvado, com braços compridos
-  const corpo = g.createLinearGradient(0, 0, 0, 256);
+  // corpo descarnado, cinza-pálido, com costelas aparentes e trapos escuros
+  const corpo = g.createLinearGradient(0, 40, 0, 256);
 
-  corpo.addColorStop(0, "#1b1618");
-  corpo.addColorStop(0.5, "#0f0b0d");
-  corpo.addColorStop(1, "#050304");
+  corpo.addColorStop(0, "#9a9187");
+  corpo.addColorStop(0.45, "#6d655e");
+  corpo.addColorStop(1, "#2c2723");
   g.fillStyle = corpo;
 
   g.beginPath();
   g.moveTo(64, 58);
-  g.bezierCurveTo(40, 66, 34, 96, 38, 130);
-  g.bezierCurveTo(30, 170, 36, 210, 30, 252);
-  g.lineTo(52, 252);
-  g.lineTo(58, 190);
-  g.lineTo(70, 190);
-  g.lineTo(76, 252);
-  g.lineTo(98, 252);
-  g.bezierCurveTo(92, 210, 98, 170, 90, 130);
-  g.bezierCurveTo(94, 96, 88, 66, 64, 58);
+  g.bezierCurveTo(42, 66, 38, 96, 42, 130);
+  g.bezierCurveTo(34, 170, 40, 210, 32, 252);
+  g.lineTo(54, 252);
+  g.lineTo(59, 190);
+  g.lineTo(69, 190);
+  g.lineTo(74, 252);
+  g.lineTo(96, 252);
+  g.bezierCurveTo(88, 210, 94, 170, 86, 130);
+  g.bezierCurveTo(90, 96, 86, 66, 64, 58);
   g.closePath();
   g.fill();
 
-  // braços longos até os joelhos, com dedos finos
-  g.strokeStyle = "#120d0f";
+  // costelas e veias
+  g.strokeStyle = "rgba(25,15,15,0.75)";
+  g.lineWidth = 2;
+
+  for (let i = 0; i < 6; i++) {
+    g.beginPath();
+    g.moveTo(64, 84 + i * 9);
+    g.quadraticCurveTo(50, 88 + i * 9, 44, 82 + i * 9);
+    g.moveTo(64, 84 + i * 9);
+    g.quadraticCurveTo(78, 88 + i * 9, 84, 82 + i * 9);
+    g.stroke();
+  }
+
+  g.strokeStyle = "rgba(120,20,25,0.6)";
+  g.lineWidth = 1.2;
+
+  for (let i = 0; i < 5; i++) {
+    g.beginPath();
+    g.moveTo(56 + i * 4, 66);
+    g.bezierCurveTo(50 + i * 6, 100, 66 - i * 3, 130, 58 + i * 3, 170);
+    g.stroke();
+  }
+
+  // trapos da cintura para baixo
+  g.fillStyle = "#17110f";
+  g.beginPath();
+  g.moveTo(38, 150);
+  g.lineTo(92, 150);
+  g.lineTo(96, 200);
+  g.lineTo(88, 188);
+  g.lineTo(82, 214);
+  g.lineTo(72, 190);
+  g.lineTo(62, 220);
+  g.lineTo(54, 190);
+  g.lineTo(44, 212);
+  g.lineTo(36, 190);
+  g.closePath();
+  g.fill();
+
+  // braços longos até os joelhos, dedos em garra
   g.lineCap = "round";
 
   for (const lado of [-1, 1]) {
     const x0 = 64 + lado * 26;
 
-    g.lineWidth = 9;
+    g.strokeStyle = "#7d746b";
+    g.lineWidth = 8;
     g.beginPath();
     g.moveTo(x0, 82);
-    g.bezierCurveTo(64 + lado * 52, 120, 64 + lado * 50, 170, 64 + lado * 44, 214);
+    g.bezierCurveTo(64 + lado * 54, 120, 64 + lado * 52, 170, 64 + lado * 46, 214);
     g.stroke();
 
-    g.lineWidth = 2.5;
+    g.strokeStyle = "#a79d90";
+    g.lineWidth = 2.6;
 
     for (let d = -1; d <= 1; d++) {
       g.beginPath();
-      g.moveTo(64 + lado * 44, 214);
-      g.lineTo(64 + lado * 44 + d * 5 + lado * 3, 242);
+      g.moveTo(64 + lado * 46, 214);
+      g.quadraticCurveTo(64 + lado * 46 + d * 6, 232, 64 + lado * 46 + d * 7 + lado * 2, 247);
       g.stroke();
     }
   }
 
-  // cabeça alongada e pálida, inclinada
-  const rosto = g.createRadialGradient(64, 40, 4, 64, 40, 34);
+  // cabeça alongada, branca-doentia
+  const rosto = g.createRadialGradient(64, 38, 3, 64, 40, 36);
 
-  rosto.addColorStop(0, "#9b948a");
-  rosto.addColorStop(0.7, "#5b554f");
-  rosto.addColorStop(1, "#262224");
+  rosto.addColorStop(0, "#e6e0d2");
+  rosto.addColorStop(0.65, "#b3aa9b");
+  rosto.addColorStop(1, "#5b524a");
   g.fillStyle = rosto;
   g.beginPath();
-  g.ellipse(64, 40, 20, 33, -0.08, 0, Math.PI * 2);
+  g.ellipse(64, 40, 21, 35, -0.06, 0, Math.PI * 2);
   g.fill();
 
   // órbitas fundas
-  g.fillStyle = "#050203";
+  g.fillStyle = "#0b0304";
   g.beginPath();
-  g.ellipse(55, 36, 6.5, 8.5, -0.25, 0, Math.PI * 2);
-  g.ellipse(73, 36, 6.5, 8.5, 0.25, 0, Math.PI * 2);
+  g.ellipse(54, 34, 7.5, 10, -0.28, 0, Math.PI * 2);
+  g.ellipse(74, 34, 7.5, 10, 0.28, 0, Math.PI * 2);
   g.fill();
 
-  // boca torta e dentes
-  g.fillStyle = "#070304";
+  // boca escancarada com dentes
+  g.fillStyle = "#1a0305";
   g.beginPath();
-  g.moveTo(52, 56);
-  g.quadraticCurveTo(64, 70, 77, 55);
-  g.quadraticCurveTo(64, 63, 52, 56);
+  g.moveTo(48, 54);
+  g.quadraticCurveTo(64, 92, 80, 54);
+  g.quadraticCurveTo(64, 62, 48, 54);
   g.fill();
-  g.strokeStyle = "#b9b1a4";
-  g.lineWidth = 1.2;
+  g.fillStyle = "#efe7d2";
 
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 7; i++) {
+    const x = 50 + i * 4.6;
+
     g.beginPath();
-    g.moveTo(54 + i * 4.2, 58 + Math.sin(i * 0.5) * 2);
-    g.lineTo(54 + i * 4.2, 62 + Math.sin(i * 0.5) * 3);
-    g.stroke();
+    g.moveTo(x - 1.6, 56);
+    g.lineTo(x + 1.6, 56);
+    g.lineTo(x, 56 + 6 + (i % 2) * 3);
+    g.fill();
   }
 
-  // olhos acesos (vermelho vivo: são marcados como luminosos)
-  g.fillStyle = "#ff2a1a";
+  // olhos acesos (vermelho vivo: marcados como luminosos) com brilho em volta
+  const halo = g.createRadialGradient(54, 34, 1, 54, 34, 10);
+
+  halo.addColorStop(0, "rgba(255,60,40,1)");
+  halo.addColorStop(1, "rgba(255,60,40,0)");
+  g.fillStyle = halo;
   g.beginPath();
-  g.ellipse(55, 36, 2.6, 2, -0.25, 0, Math.PI * 2);
-  g.ellipse(73, 36, 2.6, 2, 0.25, 0, Math.PI * 2);
+  g.arc(54, 34, 10, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.arc(74, 34, 10, 0, Math.PI * 2);
+  g.fillStyle = (() => {
+    const h2 = g.createRadialGradient(74, 34, 1, 74, 34, 10);
+
+    h2.addColorStop(0, "rgba(255,60,40,1)");
+    h2.addColorStop(1, "rgba(255,60,40,0)");
+
+    return h2;
+  })();
   g.fill();
 
-  // textura de pano rasgado e sujeira
+  g.fillStyle = "#ff2a1a";
+  g.beginPath();
+  g.ellipse(54, 34, 3.6, 2.8, -0.28, 0, Math.PI * 2);
+  g.ellipse(74, 34, 3.6, 2.8, 0.28, 0, Math.PI * 2);
+  g.fill();
+
+  // granulado de pele e sujeira
   const img = g.getImageData(0, 0, 128, 256);
   const d = img.data;
 
   for (let i = 0; i < d.length; i += 4) {
     if (d[i + 3] < 8) continue;
 
-    const ruido = 0.8 + Math.random() * 0.4;
+    const ruido = 0.82 + Math.random() * 0.36;
 
     if (!(d[i] > 230 && d[i + 1] < 90)) {
       d[i] = Math.min(255, d[i] * ruido);
@@ -414,6 +476,129 @@ function labDesenharCriatura() {
   g.putImageData(img, 0, 0);
 
   return labCanvasParaSprite(c, (r, gg, b) => r > 220 && gg < 90 && b < 70);
+}
+
+// Rosto grande, só para o susto (desenhado uma vez e ampliado na tela)
+function labDesenharRostoDoSusto() {
+  const c = document.createElement("canvas");
+
+  c.width = 512;
+  c.height = 640;
+
+  const g = c.getContext("2d");
+  const pele = g.createRadialGradient(256, 280, 30, 256, 300, 330);
+
+  pele.addColorStop(0, "#f0eadb");
+  pele.addColorStop(0.6, "#bdb3a1");
+  pele.addColorStop(1, "#3b322b");
+  g.fillStyle = pele;
+  g.beginPath();
+  g.ellipse(256, 310, 190, 290, 0, 0, Math.PI * 2);
+  g.fill();
+
+  // rachaduras e veias
+  g.lineWidth = 2;
+
+  for (let i = 0; i < 26; i++) {
+    g.strokeStyle = i % 3 ? "rgba(40,10,12,0.55)" : "rgba(130,15,25,0.7)";
+    g.beginPath();
+
+    let x = 90 + Math.random() * 330;
+    let y = 40 + Math.random() * 520;
+
+    g.moveTo(x, y);
+
+    for (let k = 0; k < 6; k++) {
+      x += (Math.random() - 0.5) * 50;
+      y += 10 + Math.random() * 40;
+      g.lineTo(x, y);
+    }
+
+    g.stroke();
+  }
+
+  // órbitas negras e fundas
+  g.fillStyle = "#050001";
+
+  for (const [x, rot] of [[170, -0.3], [342, 0.3]]) {
+    g.beginPath();
+    g.ellipse(x, 230, 62, 84, rot, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  // olhos em brasa
+  for (const x of [170, 342]) {
+    const brilho = g.createRadialGradient(x, 235, 2, x, 235, 70);
+
+    brilho.addColorStop(0, "rgba(255,230,200,1)");
+    brilho.addColorStop(0.18, "rgba(255,60,30,1)");
+    brilho.addColorStop(1, "rgba(255,20,10,0)");
+    g.fillStyle = brilho;
+    g.beginPath();
+    g.arc(x, 235, 70, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  // nariz: duas fendas
+  g.fillStyle = "#1a0507";
+  g.beginPath();
+  g.ellipse(240, 345, 6, 16, 0.2, 0, Math.PI * 2);
+  g.ellipse(272, 345, 6, 16, -0.2, 0, Math.PI * 2);
+  g.fill();
+
+  // boca escancarada, dentes tortos e baba
+  g.fillStyle = "#0f0204";
+  g.beginPath();
+  g.moveTo(130, 420);
+  g.quadraticCurveTo(256, 640, 382, 420);
+  g.quadraticCurveTo(256, 470, 130, 420);
+  g.fill();
+
+  const dente = (x, y, h, l) => {
+    g.fillStyle = "#f1e8cf";
+    g.beginPath();
+    g.moveTo(x - l, y);
+    g.lineTo(x + l, y);
+    g.lineTo(x + (Math.random() - 0.5) * 6, y + h);
+    g.closePath();
+    g.fill();
+  };
+
+  for (let i = 0; i < 11; i++) {
+    const x = 146 + i * 22;
+    const y = 424 + Math.sin((i / 10) * Math.PI) * 22;
+
+    dente(x, y, 34 + Math.random() * 26, 8);
+    dente(x + 4, 560 - Math.sin((i / 10) * Math.PI) * 78, -(26 + Math.random() * 22), 7);
+  }
+
+  g.strokeStyle = "rgba(220,230,210,0.55)";
+  g.lineWidth = 3;
+
+  for (let i = 0; i < 5; i++) {
+    g.beginPath();
+    g.moveTo(190 + i * 34, 470);
+    g.lineTo(190 + i * 34 + (Math.random() - 0.5) * 10, 530 + Math.random() * 60);
+    g.stroke();
+  }
+
+  // granulado
+  const img = g.getImageData(0, 0, 512, 640);
+  const d = img.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 8) continue;
+
+    const r = 0.85 + Math.random() * 0.3;
+
+    d[i] = Math.min(255, d[i] * r);
+    d[i + 1] = Math.min(255, d[i + 1] * r);
+    d[i + 2] = Math.min(255, d[i + 2] * r);
+  }
+
+  g.putImageData(img, 0, 0);
+
+  return c;
 }
 
 function labDesenharChave() {
@@ -476,5 +661,5 @@ function labDesenharPilha() {
 }
 
 function labCriarFiguras() {
-  return { criatura: labDesenharCriatura(), chave: labDesenharChave(), pilha: labDesenharPilha() };
+  return { criatura: labDesenharCriatura(), chave: labDesenharChave(), pilha: labDesenharPilha(), rosto: labDesenharRostoDoSusto() };
 }
