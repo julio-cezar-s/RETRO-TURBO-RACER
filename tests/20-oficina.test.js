@@ -312,9 +312,18 @@ test("oficina — o carro na pista usa a aparência comprada, com neon e faixa n
 // 5. Moedas da partida
 // ============================================================
 
+// As missões do dia são sorteadas pela DATA: em certos dias uma delas é fácil o bastante para ser cumprida sozinha
+// (por exemplo "jogar 2 partidas", que estes testes cumprem ao iniciar a partida), e isso somava +15 moedas do nada. Aqui as metas ficam impossíveis, para o teste
+// medir só o que ele quer medir (pontos, missões que o próprio teste marca e bônus do upgrade).
+function fixarMissoesDoDia(j) {
+  j.avaliar("missoes.lista.forEach((m) => { m.meta = 1e12; m.progresso = 0; m.concluida = false; })");
+  j.avaliar("missoesCumpridasNaPartida = 0; filaDeAvisosDeMissao.length = 0");
+}
+
 test("moedas — 1 a cada 20 pontos e 15 por missão cumprida, com o bônus do upgrade de velocidade", () => {
   const j = novoJogo();
   j.f.iniciarPartida();
+  fixarMissoesDoDia(j);
 
   j.v.gameState.score = 2000;
   assert.equal(j.f.moedasDaPartida(), 100);
@@ -329,6 +338,7 @@ test("moedas — 1 a cada 20 pontos e 15 por missão cumprida, com o bônus do u
 test("moedas — a batida credita as moedas uma vez e o resumo do Game Over mostra o ganho", () => {
   const j = novoJogo();
   j.f.iniciarPartida();
+  fixarMissoesDoDia(j);
   j.v.gameState.score = 1000;
 
   j.f.iniciarBatida({});
@@ -343,6 +353,7 @@ test("moedas — a batida credita as moedas uma vez e o resumo do Game Over most
 test("moedas — continuar a corrida e bater de novo paga só a diferença", () => {
   const j = novoJogo();
   j.f.iniciarPartida();
+  fixarMissoesDoDia(j);
 
   j.v.gameState.score = 1000;
   j.f.iniciarBatida({});
@@ -356,11 +367,13 @@ test("moedas — continuar a corrida e bater de novo paga só a diferença", () 
 test("moedas — sair para o menu no meio da corrida também paga, e uma partida nova começa do zero", () => {
   const j = novoJogo();
   j.f.iniciarPartida();
+  fixarMissoesDoDia(j);
   j.v.gameState.score = 400;
   j.f.sairParaMenu();
   assert.equal(j.f.moedasDisponiveis(), 20);
 
   j.f.iniciarPartida();
+  fixarMissoesDoDia(j);
   assert.equal(j.f.moedasDaPartida(), 0);
   j.v.gameState.score = 200;
   j.f.sairParaMenu();
@@ -370,6 +383,7 @@ test("moedas — sair para o menu no meio da corrida também paga, e uma partida
 test("moedas — partida sem pontos não rende moedas e não cria linha no resumo", () => {
   const j = novoJogo();
   j.f.iniciarPartida();
+  fixarMissoesDoDia(j);
   j.f.iniciarBatida({});
   assert.equal(j.f.moedasDisponiveis(), 0);
   assert.doesNotMatch(j.f.resumoDaPartida(), /Moedas/);
