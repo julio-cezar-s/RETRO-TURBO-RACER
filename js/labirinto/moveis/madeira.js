@@ -59,6 +59,26 @@ function labTexBarril() {
   });
 }
 
+function labTexCouro(base, semente) {
+  return labFazerTextura((x, y) => {
+    const f = 0.55 + labFbm(x, y, semente) * 0.9;
+    const risco = labHash(x >> 1, y >> 4, semente) > 0.96 ? 0.7 : 1;
+
+    return [base[0] * f * risco, base[1] * f * risco, base[2] * f * risco];
+  });
+}
+
+// Tecido velho, bege e manchado (colchão e travesseiro)
+function labTexTecido() {
+  return labFazerTextura((x, y) => {
+    const trama = ((x + y) & 3) === 0 ? 0.92 : 1;
+    const mancha = labFbm(x * 0.8, y * 0.8, 97);
+    const f = (0.6 + labFbm(x, y, 98) * 0.7) * trama * (mancha > 0.6 ? 0.55 : 1);
+
+    return [150 * f, 138 * f, 112 * f];
+  });
+}
+
 function labCriarTexturasDeMoveis() {
-  return [labTexMadeira([118, 80, 48], 81), labTexMadeira([80, 52, 30], 83), labTexCaixote(), labTexBarril()];
+  return [labTexMadeira([118, 80, 48], 81), labTexMadeira([80, 52, 30], 83), labTexCaixote(), labTexBarril(), labTexCouro([110, 26, 26], 85), labTexCouro([36, 78, 48], 86), labTexTecido()];
 }

@@ -210,7 +210,7 @@ function labGerarMapa(celulas, semente, chavesPedidas, pilhasPedidas) {
       });
       const mv = mapa.moveis[mapa.moveis.length - 1];
 
-      mv.tipo = Math.floor(rnd() * 5);
+      mv.tipo = Math.floor(rnd() * 8);
       mv.r = LAB_RAIO_DOS_MOVEIS[mv.tipo];
     }
   }
