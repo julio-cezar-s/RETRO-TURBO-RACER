@@ -31,6 +31,7 @@ function prepararJogo() {
     if (typeof iniciarTiro === "function") iniciarTiro();
     if (typeof iniciarDefesa === "function") iniciarDefesa();
     if (typeof iniciarInvestidor === "function") iniciarInvestidor();
+    if (typeof iniciarLabirinto === "function") iniciarLabirinto();
     if (typeof iniciarHub === "function") iniciarHub();
     if (typeof iniciarSelecaoDeCarro === "function") iniciarSelecaoDeCarro();
     if (typeof iniciarMissoes === "function") iniciarMissoes();

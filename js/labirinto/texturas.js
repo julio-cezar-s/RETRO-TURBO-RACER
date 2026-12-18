@@ -1,0 +1,480 @@
+/* js/labirinto/texturas.js
+   TEXTURAS E FIGURAS (sprites) do labirinto, todas desenhadas por código (nenhum arquivo de imagem):
+   tijolo, pedra, pedra úmida, tijolo com sangue, porta, chão e teto em 128×128 pixels, mais a criatura, a chave e a pilha.
+   Cada textura é um Uint32Array (pixel = 0xAABBGGRR, o formato do ImageData). São criadas uma única vez, ao abrir o jogo.
+*/
+
+const LAB_TEX = 128;
+
+function labHash(x, y, s) {
+  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1274126177)) | 0;
+
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+// Ruído de valor que se repete a cada 128 pixels (a textura emenda sem costura); "c" = tamanho da célula em pixels
+function labRuido(x, y, c, s) {
+  const n = LAB_TEX / c;
+  const gx = x / c;
+  const gy = y / c;
+  const ix = Math.floor(gx);
+  const iy = Math.floor(gy);
+  let fx = gx - ix;
+  let fy = gy - iy;
+
+  fx = fx * fx * (3 - 2 * fx);
+  fy = fy * fy * (3 - 2 * fy);
+
+  const x0 = ((ix % n) + n) % n;
+  const y0 = ((iy % n) + n) % n;
+  const x1 = (x0 + 1) % n;
+  const y1 = (y0 + 1) % n;
+  const a = labHash(x0, y0, s);
+  const b = labHash(x1, y0, s);
+  const d = labHash(x0, y1, s);
+  const e = labHash(x1, y1, s);
+
+  return a + (b - a) * fx + (d - a) * fy + (a - b - d + e) * fx * fy;
+}
+
+function labFbm(x, y, s) {
+  return labRuido(x, y, 32, s) * 0.45 + labRuido(x, y, 16, s + 1) * 0.3 + labRuido(x, y, 8, s + 2) * 0.17 + labRuido(x, y, 4, s + 3) * 0.08;
+}
+
+function labEmpacotar(r, g, b) {
+  r = r < 0 ? 0 : r > 255 ? 255 : r | 0;
+  g = g < 0 ? 0 : g > 255 ? 255 : g | 0;
+  b = b < 0 ? 0 : b > 255 ? 255 : b | 0;
+
+  return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
+}
+
+function labFazerTextura(funcao) {
+  const t = new Uint32Array(LAB_TEX * LAB_TEX);
+
+  for (let y = 0; y < LAB_TEX; y++) {
+    for (let x = 0; x < LAB_TEX; x++) {
+      const c = funcao(x, y);
+
+      t[y * LAB_TEX + x] = labEmpacotar(c[0], c[1], c[2]);
+    }
+  }
+
+  return t;
+}
+
+function labTexTijolo(cor, semente, sangue) {
+  return labFazerTextura((x, y) => {
+    const linha = y >> 4;
+    const xx = (x + (linha & 1 ? 16 : 0)) % LAB_TEX;
+    const tijolo = (xx >> 5) + linha * 4;
+    const lx = xx & 31;
+    const ly = y & 15;
+    const grao = labFbm(x, y, semente);
+    let f;
+    let r;
+    let g;
+    let b;
+
+    if (lx < 2 || ly < 2) {
+      f = 0.55 + grao * 0.5;
+      r = 62 * f;
+      g = 58 * f;
+      b = 54 * f;
+    } else {
+      f = 0.72 + labHash(tijolo, 7, semente) * 0.5;
+      f *= 0.7 + grao * 0.6;
+
+      if (lx < 4 || ly < 4) f *= 0.86;
+      if (lx > 28 || ly > 13) f *= 0.9;
+
+      r = cor[0] * f;
+      g = cor[1] * f;
+      b = cor[2] * f;
+
+      if (labHash(x, y, semente + 9) > 0.96) {
+        r *= 0.7;
+        g *= 0.7;
+        b *= 0.7;
+      }
+    }
+
+    if (sangue) {
+      const comprimento = 20 + labHash(x >> 2, 3, semente) * 90;
+      const sk = labHash(x >> 2, 11, semente);
+
+      if (sk > 0.45 && y < comprimento) {
+        const forca = Math.min(1, (comprimento - y) / 30 + 0.3) * (0.7 + grao * 0.5);
+
+        r = r * (1 - forca) + 120 * forca;
+        g = g * (1 - forca) + 8 * forca;
+        b = b * (1 - forca) + 10 * forca;
+      }
+    }
+
+    return [r, g, b];
+  });
+}
+
+function labTexPedra(umida) {
+  return labFazerTextura((x, y) => {
+    const linha = y >> 5;
+    const xx = (x + (linha & 1 ? 32 : 0)) % LAB_TEX;
+    const bloco = (xx >> 6) + linha * 2;
+    const lx = xx & 63;
+    const ly = y & 31;
+    const grao = labFbm(x, y, 21);
+    let f = 0.62 + labHash(bloco, 5, 21) * 0.28;
+    let r;
+    let g;
+    let b;
+
+    f *= 0.6 + grao * 0.8;
+
+    if (lx < 2 || ly < 2) f *= 0.45;
+    else if (lx < 4 || ly < 4) f *= 0.8;
+
+    r = 104 * f;
+    g = 106 * f;
+    b = 112 * f;
+
+    if (umida) {
+      const veio = labRuido(x * 3, y, 32, 31);
+      const escorre = Math.max(0, veio - 0.42) * 2.4 * (0.4 + y / LAB_TEX);
+      const musgo = labFbm(x, y + 40, 41) > 0.58 ? 0.55 : 0;
+      const m = Math.min(1, escorre * 0.8 + musgo);
+
+      r = r * (1 - m * 0.5) - m * 12;
+      g = g * (1 - m * 0.2) + m * 10;
+      b = b * (1 - m * 0.45) - m * 8;
+      r *= 1 - escorre * 0.35;
+      g *= 1 - escorre * 0.25;
+      b *= 1 - escorre * 0.25;
+    }
+
+    return [r, g, b];
+  });
+}
+
+function labTexPorta() {
+  return labFazerTextura((x, y) => {
+    const tabua = x >> 4;
+    const lx = x & 15;
+    const veio = labRuido(x * 4, y, 64, 51) * 0.6 + labRuido(x * 6, y * 0.4, 32, 52) * 0.4;
+    let f = 0.7 + labHash(tabua, 2, 50) * 0.4;
+    let r;
+    let g;
+    let b;
+
+    f *= 0.65 + veio * 0.7;
+
+    if (lx < 1 || lx > 14) f *= 0.4;
+
+    r = 112 * f;
+    g = 70 * f;
+    b = 38 * f;
+
+    // Faixas de ferro e rebites
+    const faixa = (y > 18 && y < 32) || (y > 96 && y < 110);
+
+    if (faixa) {
+      const brilho = 0.55 + labRuido(x, y, 8, 53) * 0.6;
+
+      r = 52 * brilho;
+      g = 54 * brilho;
+      b = 58 * brilho;
+
+      if ((x % 16 === 8) && (y === 25 || y === 103)) {
+        r = 130;
+        g = 130;
+        b = 135;
+      }
+    }
+
+    // Placa da fechadura com um brilho dourado
+    const dx = x - 64;
+    const dy = y - 64;
+    const d = Math.hypot(dx, dy);
+
+    if (d < 13) {
+      const brilho = 0.7 + (1 - d / 13) * 0.6;
+
+      r = 190 * brilho;
+      g = 150 * brilho;
+      b = 50 * brilho;
+
+      if (Math.hypot(dx, dy + 2) < 3.4 || (Math.abs(dx) < 1.8 && dy > 0 && dy < 9)) {
+        r = 8;
+        g = 6;
+        b = 6;
+      }
+    }
+
+    return [r, g, b];
+  });
+}
+
+function labTexChao() {
+  return labFazerTextura((x, y) => {
+    const lx = x & 31;
+    const ly = y & 31;
+    const ladrilho = (x >> 5) + (y >> 5) * 4;
+    const grao = labFbm(x, y, 61);
+    let f = 0.55 + labHash(ladrilho, 1, 61) * 0.35;
+
+    f *= 0.55 + grao * 0.9;
+
+    if (lx < 2 || ly < 2) f *= 0.4;
+    else if (lx > 29 || ly > 29) f *= 0.8;
+
+    // manchas escuras e poças
+    const mancha = labFbm(x * 0.7, y * 0.7, 66);
+
+    if (mancha > 0.62) f *= 0.55;
+
+    return [88 * f, 84 * f, 80 * f];
+  });
+}
+
+function labTexTeto() {
+  return labFazerTextura((x, y) => {
+    const grao = labFbm(x, y, 71);
+    let f = 0.45 + grao * 0.8;
+    let r = 70 * f;
+    let g = 66 * f;
+    let b = 62 * f;
+
+    if ((y & 63) < 6) {
+      const madeira = 0.5 + labRuido(x * 3, y, 32, 72) * 0.6;
+
+      r = 70 * madeira;
+      g = 44 * madeira;
+      b = 26 * madeira;
+    }
+
+    if (labFbm(x * 0.8, y * 0.8, 74) > 0.64) {
+      r *= 0.6;
+      g *= 0.7;
+      b *= 0.6;
+    }
+
+    return [r, g, b];
+  });
+}
+
+function labCriarTexturas() {
+  return {
+    paredes: [
+      null,
+      labTexTijolo([120, 62, 48], 11, false),
+      labTexPedra(false),
+      labTexPedra(true),
+      labTexTijolo([112, 62, 50], 13, true),
+      labTexPorta(),
+    ],
+    chao: labTexChao(),
+    teto: labTexTeto(),
+  };
+}
+
+// ----- Figuras (sprites): desenhadas num canvas escondido e guardadas como pixels -----
+
+function labCanvasParaSprite(canvas, ehLuminoso) {
+  const w = canvas.width;
+  const h = canvas.height;
+  const dados = canvas.getContext("2d").getImageData(0, 0, w, h).data;
+  const px = new Uint32Array(dados.buffer.slice(0));
+  const luz = new Uint8Array(w * h);
+
+  for (let i = 0; i < px.length; i++) {
+    const c = px[i];
+    const r = c & 255;
+    const g = (c >>> 8) & 255;
+    const b = (c >>> 16) & 255;
+
+    if (ehLuminoso(r, g, b)) luz[i] = 1;
+  }
+
+  return { w, h, px, luz };
+}
+
+function labDesenharCriatura() {
+  const c = document.createElement("canvas");
+
+  c.width = 128;
+  c.height = 256;
+
+  const g = c.getContext("2d");
+
+  // corpo magro e alto, curvado, com braços compridos
+  const corpo = g.createLinearGradient(0, 0, 0, 256);
+
+  corpo.addColorStop(0, "#1b1618");
+  corpo.addColorStop(0.5, "#0f0b0d");
+  corpo.addColorStop(1, "#050304");
+  g.fillStyle = corpo;
+
+  g.beginPath();
+  g.moveTo(64, 58);
+  g.bezierCurveTo(40, 66, 34, 96, 38, 130);
+  g.bezierCurveTo(30, 170, 36, 210, 30, 252);
+  g.lineTo(52, 252);
+  g.lineTo(58, 190);
+  g.lineTo(70, 190);
+  g.lineTo(76, 252);
+  g.lineTo(98, 252);
+  g.bezierCurveTo(92, 210, 98, 170, 90, 130);
+  g.bezierCurveTo(94, 96, 88, 66, 64, 58);
+  g.closePath();
+  g.fill();
+
+  // braços longos até os joelhos, com dedos finos
+  g.strokeStyle = "#120d0f";
+  g.lineCap = "round";
+
+  for (const lado of [-1, 1]) {
+    const x0 = 64 + lado * 26;
+
+    g.lineWidth = 9;
+    g.beginPath();
+    g.moveTo(x0, 82);
+    g.bezierCurveTo(64 + lado * 52, 120, 64 + lado * 50, 170, 64 + lado * 44, 214);
+    g.stroke();
+
+    g.lineWidth = 2.5;
+
+    for (let d = -1; d <= 1; d++) {
+      g.beginPath();
+      g.moveTo(64 + lado * 44, 214);
+      g.lineTo(64 + lado * 44 + d * 5 + lado * 3, 242);
+      g.stroke();
+    }
+  }
+
+  // cabeça alongada e pálida, inclinada
+  const rosto = g.createRadialGradient(64, 40, 4, 64, 40, 34);
+
+  rosto.addColorStop(0, "#9b948a");
+  rosto.addColorStop(0.7, "#5b554f");
+  rosto.addColorStop(1, "#262224");
+  g.fillStyle = rosto;
+  g.beginPath();
+  g.ellipse(64, 40, 20, 33, -0.08, 0, Math.PI * 2);
+  g.fill();
+
+  // órbitas fundas
+  g.fillStyle = "#050203";
+  g.beginPath();
+  g.ellipse(55, 36, 6.5, 8.5, -0.25, 0, Math.PI * 2);
+  g.ellipse(73, 36, 6.5, 8.5, 0.25, 0, Math.PI * 2);
+  g.fill();
+
+  // boca torta e dentes
+  g.fillStyle = "#070304";
+  g.beginPath();
+  g.moveTo(52, 56);
+  g.quadraticCurveTo(64, 70, 77, 55);
+  g.quadraticCurveTo(64, 63, 52, 56);
+  g.fill();
+  g.strokeStyle = "#b9b1a4";
+  g.lineWidth = 1.2;
+
+  for (let i = 0; i < 6; i++) {
+    g.beginPath();
+    g.moveTo(54 + i * 4.2, 58 + Math.sin(i * 0.5) * 2);
+    g.lineTo(54 + i * 4.2, 62 + Math.sin(i * 0.5) * 3);
+    g.stroke();
+  }
+
+  // olhos acesos (vermelho vivo: são marcados como luminosos)
+  g.fillStyle = "#ff2a1a";
+  g.beginPath();
+  g.ellipse(55, 36, 2.6, 2, -0.25, 0, Math.PI * 2);
+  g.ellipse(73, 36, 2.6, 2, 0.25, 0, Math.PI * 2);
+  g.fill();
+
+  // textura de pano rasgado e sujeira
+  const img = g.getImageData(0, 0, 128, 256);
+  const d = img.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 8) continue;
+
+    const ruido = 0.8 + Math.random() * 0.4;
+
+    if (!(d[i] > 230 && d[i + 1] < 90)) {
+      d[i] = Math.min(255, d[i] * ruido);
+      d[i + 1] = Math.min(255, d[i + 1] * ruido);
+      d[i + 2] = Math.min(255, d[i + 2] * ruido);
+    }
+  }
+
+  g.putImageData(img, 0, 0);
+
+  return labCanvasParaSprite(c, (r, gg, b) => r > 220 && gg < 90 && b < 70);
+}
+
+function labDesenharChave() {
+  const c = document.createElement("canvas");
+
+  c.width = 64;
+  c.height = 64;
+
+  const g = c.getContext("2d");
+  const ouro = g.createLinearGradient(10, 10, 54, 54);
+
+  ouro.addColorStop(0, "#fff3a6");
+  ouro.addColorStop(0.5, "#e2b43a");
+  ouro.addColorStop(1, "#8d6410");
+  g.strokeStyle = ouro;
+  g.fillStyle = ouro;
+  g.lineWidth = 6;
+  g.lineCap = "round";
+
+  g.beginPath();
+  g.arc(20, 22, 11, 0, Math.PI * 2);
+  g.stroke();
+
+  g.beginPath();
+  g.moveTo(28, 30);
+  g.lineTo(52, 54);
+  g.stroke();
+
+  g.lineWidth = 5;
+  g.beginPath();
+  g.moveTo(42, 44);
+  g.lineTo(50, 36);
+  g.moveTo(48, 50);
+  g.lineTo(56, 42);
+  g.stroke();
+
+  return labCanvasParaSprite(c, () => true);
+}
+
+function labDesenharPilha() {
+  const c = document.createElement("canvas");
+
+  c.width = 64;
+  c.height = 64;
+
+  const g = c.getContext("2d");
+
+  g.fillStyle = "#2c8f3f";
+  g.fillRect(20, 14, 24, 42);
+  g.fillStyle = "#e9e6dc";
+  g.fillRect(20, 14, 24, 10);
+  g.fillStyle = "#c9c4b4";
+  g.fillRect(28, 8, 8, 6);
+  g.fillStyle = "#101010";
+  g.fillRect(20, 34, 24, 5);
+  g.fillStyle = "#9dffb0";
+  g.fillRect(24, 28, 4, 24);
+
+  return labCanvasParaSprite(c, () => true);
+}
+
+function labCriarFiguras() {
+  return { criatura: labDesenharCriatura(), chave: labDesenharChave(), pilha: labDesenharPilha() };
+}

@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.32.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.33.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -223,6 +223,8 @@ npm test             # roda os testes automatizados
 ---
 
 **Investidor Idle (desde a 4.31.0):** quarto jogo da escolha de jogos, trazido de um HTML pronto: renda fixa, mercado de risco, reserva de emergência, quiz, diversificação, conquistas e aposentadoria com Legado. Roda numa tela própria dentro de um Shadow DOM, dividido em `js/investidor/jogo.js` (lógica), `js/investidor/dados/` (ativos, mercado, quiz, dicas), `js/investidor/interface/` (HTML) e `css/investidor/jogo.css` (estilo), então o estilo e os ids dele não misturam com os outros jogos. O relógio só anda com a tela aberta e, ao reabrir, o progresso salvo (`jogo-investimentos-v1`) rende o ganho de quem ficou fora. O som segue o botão OPÇÕES do projeto. **Idiomas (desde a 4.32.0):** o jogo todo segue o idioma escolhido em OPÇÕES (português, inglês e espanhol), inclusive no meio da partida e do quiz. As traduções ficam em `js/investidor/idiomas/` (`nucleo.js` com a função de tradução, `en/` e `es/` com `jogo.js` e `quiz.js`); o texto em português é a própria chave, e um teste confere que nenhum texto ficou sem tradução. O ranking online não está disponível nesta versão.
+
+**Labirinto Sombrio (desde a 4.33.0):** quinto jogo da escolha de jogos: terror em primeira pessoa num labirinto gerado a cada nível, com corredores estreitos (1 bloco) e salões e passagens largas (3 blocos). Ache as chaves no escuro (3, e 4 a partir do nível 4), volte à porta de saída e escape da criatura, que patrulha, ouve passos (mais longe se você corre) e te vê de longe com a lanterna ligada. A lanterna gasta pilha (há pilhas espalhadas), correr gasta fôlego, e o coração acelera e a tela pisca quando ele chega perto. Cada nível é maior e a criatura mais rápida. A imagem é um raycaster por software com texturas desenhadas por código (tijolo, pedra, pedra úmida, sangue, porta, chão e teto), luz por pixel (cone quente da lanterna, penumbra azulada, queda por distância) e resolução que acompanha a tela e baixa sozinha se o aparelho não der conta. Controles: WASD, mouse ou setas, SHIFT corre, F lanterna, ESC pausa; no celular, analógico fixo, arrastar para olhar e botões LANTERNA e CORRER. Código em `js/labirinto/` (`dados`, `mapa`, `texturas`, `motor`, `monstro`, `entrada`, `jogo`) e `css/estilos/labirinto.css`; textos em pt, en e es.
 
 ## 🔄 Histórico de versões
 

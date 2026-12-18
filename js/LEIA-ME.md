@@ -26,6 +26,7 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 | `tiro/` | Jogo de tiro em primeira pessoa (4.16.0): raycaster, inimigos, entrada, mochila (granada, bomba, faca, atordoante) e partida; independente da corrida |
 | `defesa/` | Defesa de torres (4.21.0): dados (caminho, torres, robôs, ondas) e partida/desenho/entrada; independente da corrida |
 | `investidor/` | Investidor Idle (4.31.0): `jogo.js` (lógica e abrir/fechar), `dados/` (ativos, mercado, quiz, dicas) e `interface/` (HTML), `idiomas/` (traduções pt/en/es, 4.32.0); o estilo está em `css/investidor/jogo.css`. Isolado num Shadow DOM; progresso em localStorage |
+| `labirinto/` | Labirinto Sombrio (4.33.0): `dados.js` (constantes e níveis), `mapa.js` (gerador do labirinto e buscas), `texturas.js` (texturas e figuras desenhadas por código), `motor.js` (raycaster com luz por pixel), `monstro.js` (a criatura), `entrada.js` (teclado, mouse e toque) e `jogo.js` (partida, HUD, sons e telas) |
 | `tela-inicial/` | Menu, opções, recordes, `carros.js` (tela de escolha do carro) e `oficina.js` (Oficina, 4.5.0) |
 | `upgrades/` | Oficina (4.5.0): `parametros.js`, `estado.js` (moedas e upgrades por carro) e `aparencia.js` (pintura, rodas e neon) |
 | `audio/` | `gerenciador.js` (efeitos em arquivo), `sintetizador.js` (sons gerados no navegador) e `motor.js` (som do motor, 4.4.0) |

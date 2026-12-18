@@ -60,6 +60,11 @@ function tratarCliqueNoInvestidor() {
   if (typeof abrirInvestidor === "function") abrirInvestidor();
 }
 
+function tratarCliqueNoLabirinto() {
+  // O Labirinto Sombrio também abre numa tela própria, por cima (js/labirinto/jogo.js)
+  if (typeof abrirLabirinto === "function") abrirLabirinto();
+}
+
 function iniciarHub() {
   const corrida = elementoDoHub("hubCorridaBtn");
   const tiro = elementoDoHub("hubTiroBtn");
@@ -71,6 +76,7 @@ function iniciarHub() {
   tiro.addEventListener("click", tratarCliqueNoTiro);
   elementoDoHub("hubDefesaBtn")?.addEventListener("click", tratarCliqueNaDefesa);
   elementoDoHub("hubInvestidorBtn")?.addEventListener("click", tratarCliqueNoInvestidor);
+  elementoDoHub("hubLabirintoBtn")?.addEventListener("click", tratarCliqueNoLabirinto);
 
   if (voltar) {
     voltar.classList.remove("hidden");
