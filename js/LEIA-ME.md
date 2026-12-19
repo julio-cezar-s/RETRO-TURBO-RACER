@@ -29,7 +29,7 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 | `labirinto/` | Labirinto Sombrio (4.33.0): `dados.js` (constantes e níveis), `mapa.js` (gerador do labirinto e buscas), `texturas.js` (texturas e figuras desenhadas por código), `motor.js` (raycaster com luz por pixel), `monstro.js` (a criatura), `entrada.js` (teclado, mouse e toque) e `jogo.js` (partida, HUD, sons e telas); `moveis/` (4.35.0): `modelos.js` (peças 3D dos móveis), `madeira.js` (texturas) e `desenho.js` (desenho por raios, fixo no mundo) |
 | `tela-inicial/` | Menu, opções, recordes, `carros.js` (tela de escolha do carro) e `oficina.js` (Oficina, 4.5.0) |
 | `upgrades/` | Oficina (4.5.0): `parametros.js`, `estado.js` (moedas e upgrades por carro) e `aparencia.js` (pintura, rodas e neon) |
-| `audio/` | `gerenciador.js` (efeitos em arquivo), `sintetizador.js` (sons gerados no navegador) e `motor.js` (som do motor, 4.4.0) |
+| `audio/` | `gerenciador.js` (efeitos em arquivo), `sintetizador.js` (sons gerados no navegador), `amostras.js` (efeitos gravados de `audio/sons/`, 4.37.0) e `motor.js` (som do motor, 4.4.0) |
 | `entities.js`, `input.js` | Lista de obstáculos/partículas; teclado e área de toque do turbo (3.7.0) |
 | `controles/` | `direcao-toque.js`: direção por toque nas metades da tela (veja "Direção por toque"); `modo-de-controle.js`: modo escolhido em Opções (tela toda / um lado / botões ◀ ▶), onde o toque vale e os botões visíveis |
 | `../css/estilos/layout.css` | Visual da barra, da área de toque do turbo (sobre o indicador do canvas) e do aviso "gire o aparelho" (as medidas vêm de `layout/`) |

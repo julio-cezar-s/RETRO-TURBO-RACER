@@ -61,6 +61,7 @@ function tiroSomDeTiro(id = "pistola") {
 }
 
 function tiroSomDeTroca() {
+  if (typeof tocarAmostra === "function" && tocarAmostra("tiroTroca", { volume: 0.7 })) return;
   sonRuido({ dur: 0.07, volume: 0.25, tipo: "bandpass", freq: 1800, q: 1.5 });
   sonRuido({ atraso: 0.08, dur: 0.04, volume: 0.3, tipo: "bandpass", freq: 2800, q: 4 });
   sonTom({ atraso: 0.08, freq: 200, freqFim: 130, dur: 0.06, volume: 0.15 });
@@ -76,6 +77,11 @@ function tiroSomDeTiroInimigo(distancia = 4) {
 }
 
 function tiroSomDeDano() {
+  if (typeof tocarAmostra === "function" && tocarAmostra("tiroDano", { volume: 0.9 })) {
+    sonVoz({ atraso: 0.02, freq: 150, freqFim: 105, dur: 0.22, volume: 0.17, f1: 600, f2: 1100 });
+    return;
+  }
+
   sonTom({ freq: 85, freqFim: 38, dur: 0.3, volume: 0.5 });
   sonRuido({ dur: 0.18, volume: 0.3, tipo: "lowpass", freq: 600, freqFim: 200 });
   sonVoz({ atraso: 0.02, freq: 150, freqFim: 105, dur: 0.22, volume: 0.17, f1: 600, f2: 1100 });
@@ -83,6 +89,7 @@ function tiroSomDeDano() {
 
 // Acerto no inimigo: um "tec" seco, como o impacto de uma bala
 function tiroSomDeAcerto() {
+  if (typeof tocarAmostra === "function" && tocarAmostra("tiroAcerto", { volume: 0.7, taxa: 0.95 + Math.random() * 0.15 })) return;
   sonRuido({ dur: 0.05, volume: 0.3, tipo: "bandpass", freq: 2200, q: 2 });
   sonTom({ freq: 1300, freqFim: 900, dur: 0.05, volume: 0.07 });
 }
@@ -98,11 +105,13 @@ function tiroSomDeMorte(tipo) {
 }
 
 function tiroSomDeGolpe() {
+  if (typeof tocarAmostra === "function" && tocarAmostra("tiroGolpe", { volume: 0.9 })) return;
   sonRuido({ dur: 0.07, volume: 0.35, tipo: "bandpass", freq: 700, q: 1 });
   sonTom({ freq: 110, freqFim: 55, dur: 0.14, volume: 0.4 });
 }
 
 function tiroSomDeItem() {
+  if (typeof tocarAmostra === "function" && tocarAmostra("tiroItem", { volume: 0.7 })) return;
   sonSino(880, 0, 0.5, 0.09);
   sonSino(1318, 0.09, 0.6, 0.08);
 }
@@ -110,6 +119,11 @@ function tiroSomDeItem() {
 // Recarga em três tempos: solta o pente, encaixa outro, puxa o ferrolho
 function tiroSomDeRecarga() {
   const total = tiroArmaAtual().recarga || 1;
+
+  if (typeof tocarAmostra === "function" && tocarAmostra("tiroRecargaA", { volume: 0.7 })) {
+    tocarAmostra("tiroRecargaB", { volume: 0.7, atraso: total * 0.6 });
+    return;
+  }
 
   sonRuido({ dur: 0.05, volume: 0.35, tipo: "bandpass", freq: 2400, q: 3 });
   sonTom({ freq: 160, freqFim: 100, dur: 0.07, volume: 0.15 });
@@ -120,6 +134,7 @@ function tiroSomDeRecarga() {
 }
 
 function tiroSomVazio() {
+  if (typeof tocarAmostra === "function" && tocarAmostra("tiroVazio", { volume: 0.6 })) return;
   sonRuido({ dur: 0.025, volume: 0.35, tipo: "bandpass", freq: 3200, q: 5 });
   sonTom({ freq: 150, freqFim: 100, dur: 0.04, volume: 0.1 });
 }
@@ -133,11 +148,17 @@ function tiroSomDePasso(lado) {
 
 // Início de onda: buzina grave e suave, com eco
 function tiroSomDeOnda() {
+  if (typeof tocarAmostra === "function" && tocarAmostra("tiroOnda", { volume: 0.7 })) return;
   sonTom({ freq: 110, freqFim: 116, dur: 0.9, volume: 0.22, tipo: "sawtooth", filtro: 500, ataque: 0.08, eco: 0.5 });
   sonTom({ freq: 165, freqFim: 172, dur: 0.9, volume: 0.15, tipo: "sawtooth", filtro: 600, ataque: 0.08, eco: 0.5 });
 }
 
 function tiroSomDeFim() {
+  if (typeof tocarAmostra === "function" && tocarAmostra("tiroFimA", { volume: 0.8 })) {
+    tocarAmostra("tiroFimB", { volume: 0.8, atraso: 0.5 });
+    return;
+  }
+
   [293, 247, 220, 165].forEach((f, i) => sonSino(f, i * 0.3, 0.9, 0.12));
   sonTom({ atraso: 0.9, freq: 70, freqFim: 40, dur: 0.8, volume: 0.35, eco: 0.4 });
 }

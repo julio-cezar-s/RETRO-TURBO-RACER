@@ -133,6 +133,28 @@ const DEFESA_SONS = {
   fim: [500, () => { [294, 247, 220, 165].forEach((f, i) => sonSino(f, i * 0.3, 0.9, 0.11)); sonTom({ atraso: 0.9, freq: 70, freqFim: 38, dur: 0.8, volume: 0.35, eco: 0.4 }); }],
 };
 
+// Efeitos que têm arquivo gravado (audio/sons/); os tiros das torres seguem sintetizados
+const DEFESA_AMOSTRAS = {
+  impacto: { id: "defImpacto", volume: 0.5 },
+  explosao: { id: "defExplosao", volume: 0.6, taxa: 1.15 },
+  explosaoGrande: { id: "defExplosaoGrande", volume: 0.8 },
+  vazamento: { id: "defVazamento", volume: 0.8 },
+  ondaInicia: { id: "defOnda", volume: 0.7 },
+  chefeAlerta: { id: "defChefe", volume: 0.9 },
+  ondaVencida: { id: "defOndaVencida", volume: 0.8 },
+  construir: { id: "defConstruir", volume: 0.8 },
+  melhorar: { id: "defMelhorar", volume: 0.7 },
+  vender: { id: "defVender", volume: 0.7 },
+  semSucata: { id: "defSemSucata", volume: 0.6 },
+  escolher: { id: "defEscolher", volume: 0.5 },
+  autoLigado: { id: "defLigar", volume: 0.6 },
+  autoDesligado: { id: "defDesligar", volume: 0.6 },
+  velocidade: { id: "defVelocidade", volume: 0.5 },
+  comecar: { id: "defComecar", volume: 0.7 },
+  fim: { id: "defFim", volume: 0.8 },
+  gelo: { id: "defGelo", volume: 0.35 },
+};
+
 function defesaSom(nome) {
   const efeito = DEFESA_SONS[nome];
 
@@ -145,6 +167,11 @@ function defesaSom(nome) {
   defesaUltimoSom[nome] = agora;
 
   try {
+    // Efeito gravado quando existe (e já carregou); senão, o sintetizado da tabela acima
+    const gravado = DEFESA_AMOSTRAS[nome];
+
+    if (gravado && typeof tocarAmostra === "function" && tocarAmostra(gravado.id, { volume: gravado.volume, taxa: gravado.taxa || 1 })) return;
+
     efeito[1]();
   } catch (erro) {
     // som é um extra

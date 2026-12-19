@@ -3,6 +3,10 @@
 */
 
 function tocarSomDePowerUp(tipo) {
+  const gravado = { nitro: "powerNitro", escudo: "powerEscudo", lentidao: "powerLentidao", dobro: "powerDobro" }[tipo];
+
+  if (gravado && typeof tocarAmostra === "function" && tocarAmostra(gravado, { volume: 0.8 })) return;
+
   switch (tipo) {
     case "nitro":
       tocarRuidoVarrido({ de: 300, ate: 3200, duracao: 0.3, volume: 0.15 });
@@ -27,6 +31,8 @@ function tocarSomDePowerUp(tipo) {
 }
 
 function tocarSomDeEscudoQuebrando() {
+  if (typeof tocarAmostra === "function" && tocarAmostra("escudoQuebrou", { volume: 0.9 })) return;
+
   tocarRuidoVarrido({ de: 2400, ate: 200, duracao: 0.35, volume: 0.2, q: 0.9 });
   tocarNota({ freq: 220, freqFinal: 70, duracao: 0.3, volume: 0.15, tipo: "sawtooth" });
 }

@@ -33,6 +33,7 @@ function liberarAudioSintetizado() {
 
   try {
     obterContextoDeAudio();
+    if (typeof prepararAmostras === "function") prepararAmostras();
   } catch (erro) {
     // Áudio indisponível: o jogo segue normalmente
   }

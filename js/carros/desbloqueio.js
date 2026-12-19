@@ -48,6 +48,7 @@ function atualizarAvisoDeCarro(dt) {
 
 // Fanfarra curta e ascendente (sintetizada, como os sons do combo)
 function tocarSomDeCarroNovo() {
+  if (typeof tocarAmostra === "function" && tocarAmostra("carroNovo", { volume: 0.8 })) return;
   if (typeof tocarNota !== "function") return;
 
   [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {

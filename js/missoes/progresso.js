@@ -148,6 +148,7 @@ function finalizarMissoesDaPartida() {
 
 // Duas notas curtas, diferentes da fanfarra do carro
 function tocarSomDeMissao() {
+  if (typeof tocarAmostra === "function" && tocarAmostra("missaoCumprida", { volume: 0.8 })) return;
   if (typeof tocarNota !== "function") return;
 
   [659.25, 880].forEach((freq, i) => {

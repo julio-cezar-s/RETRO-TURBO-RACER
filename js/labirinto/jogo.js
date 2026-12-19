@@ -53,6 +53,7 @@ function labSomPasso(correndo) {
 
 function labSomBatida(forca) {
   labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra("labBatida", { volume: 0.35 + forca * 0.65 })) return;
     sonTom({ freq: 60, freqFim: 38, dur: 0.14, volume: 0.1 + forca * 0.18, tipo: "sine" });
     sonTom({ atraso: 0.17, freq: 54, freqFim: 36, dur: 0.16, volume: 0.07 + forca * 0.14, tipo: "sine" });
   });
@@ -60,17 +61,24 @@ function labSomBatida(forca) {
 
 function labSomChave() {
   labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra("labChave", { volume: 0.8 })) return;
     sonSino(880, 0, 0.7, 0.12);
     sonSino(1318, 0.09, 0.7, 0.09);
   });
 }
 
 function labSomPilha() {
-  labSom(() => sonTom({ freq: 420, freqFim: 760, dur: 0.12, volume: 0.1, tipo: "square" }));
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra("labPilha", { volume: 0.7 })) return;
+    sonTom({ freq: 420, freqFim: 760, dur: 0.12, volume: 0.1, tipo: "square" });
+  });
 }
 
 function labSomLanterna() {
-  labSom(() => sonTom({ freq: 900, freqFim: 560, dur: 0.035, volume: 0.06, tipo: "square" }));
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra("labLanterna", { volume: 0.5 })) return;
+    sonTom({ freq: 900, freqFim: 560, dur: 0.035, volume: 0.06, tipo: "square" });
+  });
 }
 
 function labSomRosnado() {
@@ -78,11 +86,16 @@ function labSomRosnado() {
 }
 
 function labSomPortaTrancada() {
-  labSom(() => sonTom({ freq: 150, freqFim: 90, dur: 0.12, volume: 0.12, tipo: "square" }));
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra("labPortaTrancada", { volume: 0.7 })) return;
+    sonTom({ freq: 150, freqFim: 90, dur: 0.12, volume: 0.12, tipo: "square" });
+  });
 }
 
 function labSomAmbiente() {
   labSom(() => {
+    if (Math.random() < 0.3 && typeof tocarAmostra === "function" && tocarAmostra("labGoteira", { volume: 0.25 })) return;
+
     if (Math.random() < 0.5) sonRuido({ dur: 0.5, volume: 0.03, freq: 500, freqFim: 140, q: 2, eco: 0.5 });
     else sonVoz({ freq: 90, freqFim: 70, dur: 1.2, volume: 0.05, f1: 260, f2: 520, eco: 0.5 });
   });
@@ -90,13 +103,16 @@ function labSomAmbiente() {
 
 function labSomSusto() {
   labSom(() => {
-    sonExplosao({ peso: 1.3 });
+    if (!(typeof tocarAmostra === "function" && tocarAmostra("labSusto", { volume: 1 }))) sonExplosao({ peso: 1.3 });
     sonVoz({ freq: 210, freqFim: 55, dur: 0.8, volume: 0.32, f1: 900, f2: 1800, eco: 0.2 });
   });
 }
 
 function labSomVitoria() {
-  labSom(() => [523, 659, 784, 1046].forEach((f, i) => sonSino(f, i * 0.14, 0.9, 0.1)));
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra("labVitoria", { volume: 0.8 })) return;
+    [523, 659, 784, 1046].forEach((f, i) => sonSino(f, i * 0.14, 0.9, 0.1));
+  });
 }
 
 // ----- Nível -----

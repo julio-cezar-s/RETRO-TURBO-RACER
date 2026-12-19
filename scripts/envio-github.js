@@ -29,7 +29,7 @@ const FORA_DO_ENVIO = [/^\.git(\/|$)/, /^node_modules(\/|$)/, /^www(\/|$)/, /^an
 const LOTES = [
   {
     nome: "Base, recursos, scripts e testes",
-    itens: ["index.html", "README.md", "package.json", "capacitor.config.json", ".gitignore", "css/", "audio/", "scripts/", "tests/"],
+    itens: ["index.html", "README.md", "package.json", "capacitor.config.json", ".gitignore", "css/", "audio/*", "scripts/", "tests/"],
   },
   {
     nome: "Motor do jogo: partida, pista, cenário, carros, oficina, obstáculos e dificuldade",
@@ -54,6 +54,10 @@ const LOTES = [
   {
     nome: "Jogo Labirinto",
     itens: ["js/labirinto/"],
+  },
+  {
+    nome: "Efeitos sonoros gravados (CC0)",
+    itens: ["audio/sons/"],
   },
 ];
 
