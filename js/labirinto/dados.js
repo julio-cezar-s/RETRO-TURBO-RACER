@@ -50,6 +50,19 @@ const LAB = {
     perdeDepois: 6,           // segundos caçando sem sentir o jogador até desistir
     captura: 0.62,
     atualizaCaminho: 0.3,     // segundos entre cálculos do mapa de distâncias
+    procura: 1.7,             // velocidade ao procurar o jogador que ela perdeu (4.39.0)
+    procuraTempo: 9,          // segundos procurando perto do último lugar em que sentiu o jogador
+    perdeEscondido: 3,        // com o jogador escondido o rastro se perde 3x mais rápido
+    farejaAlcance: 1.8,       // perto assim do esconderijo, ela pode farejar quem está dentro
+    farejaChance: 0.22,       // chance por segundo de achar o esconderijo ao farejar
+  },
+  esconderijo: {
+    tipos: [6, 7],            // armário e cama velha
+    alcance: 1.0,             // distância da borda do móvel para poder se esconder
+    anguloMaximo: 1.0,        // rad: o móvel precisa estar mais ou menos na frente
+    descansoAoSair: 1.2,      // segundos até poder se esconder de novo
+    vistaMaxima: 10,          // se ela está caçando e te vê a esta distância ao entrar, sabe onde você está
+    minimoPorNivel: 0.5,      // esconderijos garantidos = células do nível x isto (mínimo 2)
   },
   itens: {
     chaves: 3,

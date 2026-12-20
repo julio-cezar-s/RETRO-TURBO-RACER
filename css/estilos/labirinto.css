@@ -48,6 +48,19 @@
   font-size: 0.62rem;
 }
 
+.lab-botao-esconder {
+  right: 122px;
+  bottom: 70px;
+  width: 72px;
+  height: 72px;
+  background: rgba(150, 110, 200, 0.34);
+  font-size: 0.6rem;
+}
+
+.lab-botao-esconder.hidden {
+  display: none;
+}
+
 .lab-pausa {
   left: auto;
   right: 10px;

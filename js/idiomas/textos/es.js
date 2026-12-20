@@ -63,7 +63,7 @@ registrarIdioma({
       rotulo: "Juego de terror en un laberinto",
       titulo: "LABERINTO OSCURO",
       subtitulo: "Pasillos anchos y estrechos, poca luz y algo que oye cada paso. Encuentra las llaves y abre la puerta de salida.",
-      controlesPc: "WASD se mueve · el ratón o las flechas giran · SHIFT corre · F enciende y apaga la linterna · ESC pausa",
+      controlesPc: "WASD se mueve · el ratón o las flechas giran · SHIFT corre · F enciende y apaga la linterna · ESPACIO esconde en armario o cama · ESC pausa",
       controlesToque: "Palanca a la izquierda: se mueve · arrastra el resto de la pantalla para mirar · botones: linterna y correr",
       comecar: "ENTRAR YA",
       proximo: "SIGUIENTE NIVEL",
@@ -86,6 +86,13 @@ registrarIdioma({
       dicaNivel: "Nivel más difícil. Encuentra {n} llaves.",
       lanternaBtn: "LINTERNA",
       correrBtn: "ESPRINTAR",
+      dicaEsconder: "Pulsa ESPACIO para esconderte.",
+      dicaEsconderToque: "Toca ESCONDER para esconderte.",
+      escondeu: "Quieto... puede que pase de largo.",
+      perdeuRastro: "Perdió tu rastro.",
+      descoberto: "¡Sabe dónde estás! ¡SAL!",
+      esconderBtn: "ESCONDERSE",
+      sairBtn: "SALIR YA",
     },
 
     tiro: {

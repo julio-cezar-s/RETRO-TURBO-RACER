@@ -12,6 +12,7 @@ const labJogo = {
   chaves: 0, chavesTotal: 3, bateria: 100, lanterna: true, folego: 100, exausto: false,
   monstro: null, rnd: null, tempo: 0, tempoDeNivel: 0,
   passo: 0, balanco: 0, ruido: 0, velocidade: 0,
+  escondido: false, esconderijo: null, lanternaAntes: true, descanso: 0, fresta: 0, dicaDoEsconderijo: false,
   mensagem: null, susto: 0, batimento: 0, ambiente: 5, piscar: 1, piscarTempo: 0, perigo: 0,
   qualidade: 1, dpr: 1, largura: 320, altura: LAB.tela.alturaInterna,
   quadroPedido: 0, ultimoInstante: 0, resultado: null,
@@ -108,6 +109,13 @@ function labSomSusto() {
   });
 }
 
+function labSomEsconder(entrando) {
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra(entrando ? "labEsconder" : "labSair", { volume: 0.7 })) return;
+    sonTom({ freq: entrando ? 110 : 140, freqFim: entrando ? 70 : 90, dur: 0.14, volume: 0.14, tipo: "square" });
+  });
+}
+
 function labSomVitoria() {
   labSom(() => {
     if (typeof tocarAmostra === "function" && tocarAmostra("labVitoria", { volume: 0.8 })) return;
@@ -160,6 +168,11 @@ function labNovoNivel(nivel) {
   j.balanco = 0;
   j.perigo = 0;
   j.mensagem = null;
+  j.escondido = false;
+  j.esconderijo = null;
+  j.descanso = 0;
+  j.fresta = 0;
+  j.dicaDoEsconderijo = false;
   j.batimento = 0;
   j.ambiente = 4 + Math.random() * 4;
 }
@@ -207,6 +220,11 @@ function labAtualizar(j, dt) {
     lado /= mod;
   }
 
+  if (j.escondido) {
+    frente = 0;
+    lado = 0;
+  }
+
   const querAndar = Math.hypot(frente, lado) > 0.12;
 
   if (j.exausto && j.folego >= cfg.folegoMinimoParaCorrer) j.exausto = false;
@@ -251,7 +269,9 @@ function labAtualizar(j, dt) {
   if (e.alternarLanterna) {
     e.alternarLanterna = false;
 
-    if (j.bateria > 0) {
+    if (j.escondido) {
+      // escondido a lanterna fica apagada
+    } else if (j.bateria > 0) {
       j.lanterna = !j.lanterna;
       labSomLanterna();
     } else {
@@ -307,6 +327,8 @@ function labAtualizar(j, dt) {
     }
   }
 
+  labAtualizarEsconderijo(j, dt);
+
   // criatura
   const m = j.monstro;
   const eventos = labAtualizarMonstro(m, j.mapa, j, dt, j.ruido, j.lanterna);
@@ -314,7 +336,12 @@ function labAtualizar(j, dt) {
   for (const ev of eventos) {
     if (ev === "comecouCaca") {
       labSomRosnado();
-      labAviso(() => traduzir("labirinto.ouviu"), 2.4);
+      if (!j.escondido) labAviso(() => traduzir("labirinto.ouviu"), 2.4);
+    } else if (ev === "perdeu" && j.escondido) {
+      labAviso(() => traduzir("labirinto.perdeuRastro"), 3);
+    } else if (ev === "descoberto") {
+      labSomRosnado();
+      labAviso(() => traduzir("labirinto.descoberto"), 3);
     }
   }
 
@@ -446,6 +473,8 @@ function labDesenharHud() {
 
   g.fillStyle = labVinhetaCache.grad;
   g.fillRect(0, 0, cw, ch);
+
+  labDesenharFresta(g, cw, ch, j);
 
   // pulso vermelho do medo (acompanha o batimento)
   const pulso = j.perigo * (0.35 + 0.65 * Math.max(0, Math.sin(j.tempo * (5 + j.perigo * 7))));

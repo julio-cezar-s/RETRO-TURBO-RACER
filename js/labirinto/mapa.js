@@ -215,6 +215,20 @@ function labGerarMapa(celulas, semente, chavesPedidas, pilhasPedidas) {
     }
   }
 
+  // Esconderijos garantidos (4.39.0): se o sorteio deu poucos armários e camas, troca alguns móveis por eles
+  const ehEsconderijo = (mv) => LAB.esconderijo.tipos.includes(mv.tipo);
+  const minimo = Math.max(2, Math.floor(n * LAB.esconderijo.minimoPorNivel));
+  const candidatos = mapa.moveis.filter((mv) => !ehEsconderijo(mv)).sort(() => rnd() - 0.5);
+  let quantos = mapa.moveis.filter(ehEsconderijo).length;
+
+  while (quantos < minimo && candidatos.length) {
+    const mv = candidatos.pop();
+
+    mv.tipo = LAB.esconderijo.tipos[Math.floor(rnd() * LAB.esconderijo.tipos.length)];
+    mv.r = LAB_RAIO_DOS_MOVEIS[mv.tipo];
+    quantos++;
+  }
+
   return mapa;
 }
 

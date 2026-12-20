@@ -19,6 +19,11 @@ function labNovoMonstro(mapa, fator, rnd) {
     rosnou: false,
     distanciaDeCaminho: 999,
     paradoPor: 0,
+    ultimaPos: null,       // onde sentiu o jogador pela última vez
+    campoUltima: null,
+    sabe: false,           // true: viu o jogador entrar no esconderijo (ou o achou farejando)
+    procuraResta: 0,
+    fareja: 0,
   };
 }
 
@@ -88,7 +93,30 @@ function labMonstroAndarPeloCampo(m, mapa, campo, passo) {
   m.y += (dy / dist) * anda;
 }
 
-// Devolve eventos: "comecouCaca", "perdeu"
+// Escolhe um ponto para procurar: perto (em caminho) do último lugar em que sentiu o jogador
+function labEscolherPontoDeProcura(m, mapa) {
+  const base = m.ultimaPos || { x: m.x, y: m.y };
+  const campo = labDistancias(mapa, Math.floor(base.x), Math.floor(base.y));
+  const tam = mapa.tam;
+
+  for (let t = 0; t < 40; t++) {
+    const i = Math.floor(m.rnd() * tam * tam);
+
+    if (campo[i] >= 2 && campo[i] <= 10) {
+      const x = i % tam;
+
+      m.alvo = { x, y: (i - x) / tam };
+      m.campoAlvo = labDistancias(mapa, m.alvo.x, m.alvo.y);
+
+      return;
+    }
+  }
+
+  m.alvo = { x: Math.floor(base.x), y: Math.floor(base.y) };
+  m.campoAlvo = labDistancias(mapa, m.alvo.x, m.alvo.y);
+}
+
+// Devolve eventos: "comecouCaca", "perdeu" (começou a procurar), "desistiu" (voltou a patrulhar), "descoberto" (achou o esconderijo)
 function labAtualizarMonstro(m, mapa, jogador, dt, nivelDeRuido, lanternaLigada) {
   const eventos = [];
   const tam = mapa.tam;
@@ -109,9 +137,29 @@ function labAtualizarMonstro(m, mapa, jogador, dt, nivelDeRuido, lanternaLigada)
   const audicao = nivelDeRuido === 2 ? cfg.audicaoCorrendo : nivelDeRuido === 1 ? cfg.audicaoAndando : cfg.audicaoParado;
   const euclides = Math.hypot(jogador.x - m.x, jogador.y - m.y);
   const alcanceVisao = lanternaLigada ? cfg.visao : cfg.visaoSemLanterna;
-  const ouve = m.distanciaDeCaminho <= audicao * (m.estado === "cacando" ? 1.4 : 1);
-  const ve = euclides <= alcanceVisao && labLinhaLivre(mapa, m.x, m.y, jogador.x, jogador.y);
-  const sente = ouve || ve;
+  const escondido = Boolean(jogador.escondido);
+  // Escondido e não descoberto: quieto e fora de vista (só o faro, mais abaixo, pode achá-lo)
+  const invisivel = escondido && !m.sabe;
+  const ouve = !invisivel && m.distanciaDeCaminho <= audicao * (m.estado === "cacando" ? 1.4 : 1);
+  const ve = !invisivel && euclides <= alcanceVisao && labLinhaLivre(mapa, m.x, m.y, jogador.x, jogador.y);
+  let sente = ouve || ve;
+
+  // Procurando perto de um esconderijo, ela pode farejar quem está dentro
+  if (escondido && !m.sabe && m.estado !== "patrulha" && euclides < cfg.farejaAlcance) {
+    m.fareja += dt;
+
+    if (m.fareja >= 1) {
+      m.fareja -= 1;
+
+      if (m.rnd() < cfg.farejaChance) {
+        m.sabe = true;
+        sente = true;
+        eventos.push("descoberto");
+      }
+    }
+  } else {
+    m.fareja = 0;
+  }
 
   if (sente) {
     if (m.estado !== "cacando") {
@@ -120,20 +168,49 @@ function labAtualizarMonstro(m, mapa, jogador, dt, nivelDeRuido, lanternaLigada)
     }
 
     m.semRastro = 0;
+    m.ultimaPos = { x: jogador.x, y: jogador.y };
+    m.campoUltima = null;
   } else if (m.estado === "cacando") {
-    m.semRastro += dt;
+    m.semRastro += dt * (escondido ? cfg.perdeEscondido : 1);
+
+    if (!m.campoUltima && m.ultimaPos) m.campoUltima = labDistancias(mapa, Math.floor(m.ultimaPos.x), Math.floor(m.ultimaPos.y));
 
     if (m.semRastro > cfg.perdeDepois) {
+      // perdeu o rastro: procura por perto antes de voltar a patrulhar
+      m.estado = "procurando";
+      m.procuraResta = cfg.procuraTempo;
+      m.alvo = null;
+      m.paradoPor = 0;
+      eventos.push("perdeu");
+    }
+  } else if (m.estado === "procurando") {
+    m.procuraResta -= dt;
+
+    if (m.procuraResta <= 0) {
       m.estado = "patrulha";
       m.alvo = null;
-      eventos.push("perdeu");
+      eventos.push("desistiu");
     }
   }
 
-  if (m.estado === "cacando") {
+  if (m.estado === "procurando") {
+    if (!m.alvo || !m.campoAlvo || m.campoAlvo[Math.floor(m.y) * tam + Math.floor(m.x)] <= 1) {
+      m.paradoPor += dt;
+
+      if (!m.alvo || m.paradoPor > 0.8) {
+        m.paradoPor = 0;
+        labEscolherPontoDeProcura(m, mapa);
+      }
+    } else {
+      labMonstroAndarPeloCampo(m, mapa, m.campoAlvo, cfg.procura * m.fator * dt);
+    }
+  } else if (m.estado === "cacando") {
     const passo = cfg.cacada * m.fator * dt;
 
-    if (ve && euclides < 5 && labLinhaLivre(mapa, m.x, m.y, jogador.x, jogador.y)) {
+    if (!sente && m.campoUltima) {
+      // sem sentir o jogador: vai até o último lugar em que o sentiu (não o segue "por mágica")
+      labMonstroAndarPeloCampo(m, mapa, m.campoUltima, passo);
+    } else if (ve && euclides < 5 && labLinhaLivre(mapa, m.x, m.y, jogador.x, jogador.y)) {
       // à vista e perto: vai em linha reta (não trava em quina)
       const dx = jogador.x - m.x;
       const dy = jogador.y - m.y;
@@ -161,7 +238,7 @@ function labAtualizarMonstro(m, mapa, jogador, dt, nivelDeRuido, lanternaLigada)
     }
   }
 
-  m.capturou = euclides < cfg.captura;
+  m.capturou = euclides < cfg.captura && !invisivel;
 
   return eventos;
 }

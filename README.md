@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.38.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.39.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -274,6 +274,8 @@ Sons do tiro (desde a 4.23.1): estampido próprio de cada arma (com a bombeada d
 **Labirinto mais claro (4.37.1):** luz ambiente mais que o dobro, lanterna mais forte e com cone maior, queda de luz com a distância bem mais suave e vinheta das bordas menos escura. Os valores ficam em `LAB_LUZ` (`js/labirinto/motor.js`).
 
 **Aviso de atualização (desde a 4.38.0):** ao abrir o jogo (e a cada 10 min, ou ao voltar para a aba), ele confere o arquivo `ultima-versao.js` da raiz (carregado por `<script>`, sem cache). Se o número for maior que o da versão rodando, aparece uma janelinha "Nova atualização!" na escolha de jogos (nunca no meio de uma partida). **Atualizar agora** recarrega a página com os arquivos novos (`?atualizado=versão` força o navegador a buscar o `index.html` novo); **Depois** fecha até a próxima visita. O progresso (moedas, carros, recordes, missões, opções) fica no `localStorage` e não é tocado. Sem internet, ou no app Android, nada aparece. **Ao publicar uma versão nova, `ultima-versao.js` precisa subir junto** (o número é trocado no mesmo Localizar e Substituir do `versao.js`). Código em `js/inicio/atualizacao.js` e `css/estilos/atualizacao.css`; textos em pt, en e es.
+
+**Esconderijos no labirinto (desde a 4.39.0):** armários e camas velhas viram esconderijo (sempre há pelo menos 2 por nível). Perto de um e olhando para ele, **ESPAÇO** (ou **C**, ou o botão ESCONDER no celular) entra; de novo para sair. Escondido você não anda, não faz barulho, a lanterna apaga e a tela vira uma fresta. Se a criatura estava te caçando e **não te viu entrar**, ela perde o rastro (3x mais rápido), vai ao último lugar em que te sentiu e **procura por perto** por uns 9 segundos antes de voltar a patrulhar; se estiver bem ao lado do esconderijo, pode **farejar** (22% por segundo). Se ela **te viu entrar**, sabe onde você está e vem direto: dá para vê-la chegar pela fresta e sair correndo antes (ou ser pego). Também mudou: ao perder você de vista, ela agora vai ao último lugar em que te sentiu (antes seguia seu caminho exato) e passa pelo novo estado "procurando". Ajustes em `LAB.monstro` e `LAB.esconderijo` (`js/labirinto/dados.js`); código em `js/labirinto/esconderijo.js` e `js/labirinto/monstro.js`.
 
 **Foco em grandes (desde a 4.26.0):** na barra da torre selecionada, o botão FOCO EM GRANDES custa 80 de sucata (uma vez por torre, vale também depois de melhorar, e entra no valor de venda). Ligado, a torre mira primeiro os robôs grandes (tanque e chefe) e, se não houver nenhum no alcance, atira nos pequenos; depois de comprado, liga e desliga de graça (tecla G). A torre com foco ligado ganha uma mira vermelha em volta.
 
