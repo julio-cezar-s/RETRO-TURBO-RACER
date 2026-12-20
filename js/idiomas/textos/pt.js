@@ -53,6 +53,13 @@ registrarIdioma({
       rotulo: "Jogo Investidor Idle",
     },
 
+    atualizacao: {
+      titulo: "Nova atualização!",
+      texto: "A versão {versao} do jogo já está disponível. Seu progresso fica guardado: nada será apagado.",
+      botao: "Atualizar agora",
+      depois: "Depois",
+    },
+
     labirinto: {
       rotulo: "Jogo de terror em labirinto",
       titulo: "LABIRINTO SOMBRIO",

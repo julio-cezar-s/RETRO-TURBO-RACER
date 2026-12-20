@@ -52,6 +52,13 @@ registrarIdioma({
       rotulo: "Investor Idle game",
     },
 
+    atualizacao: {
+      titulo: "New update!",
+      texto: "Version {versao} of the game is available. Your progress is kept safe: nothing will be erased.",
+      botao: "Update now",
+      depois: "Later",
+    },
+
     labirinto: {
       rotulo: "Horror maze game",
       titulo: "DARK MAZE",

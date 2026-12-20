@@ -4,7 +4,7 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 
 | Pasta / arquivo | O que faz |
 |---|---|
-| `inicio/` | Primeiros e últimos scripts: `versao.js`, `diagnostico.js` (faixa de erro na tela), `compatibilidade.js` (recursos que faltam em navegadores antigos) e `pronto.js` (libera o botão JOGAR) |
+| `inicio/` | Primeiros e últimos scripts: `versao.js`, `diagnostico.js` (faixa de erro na tela), `compatibilidade.js` (recursos que faltam em navegadores antigos) e `pronto.js` (libera o botão JOGAR) e `atualizacao.js` (aviso de nova versão, 4.38.0) |
 | `config.js` | Canvas, estado global (`gameState`), jogador e constantes de tamanho (`GAME_HEIGHT` = 360 lógicos fixos; `GAME_WIDTH` = 640 é a largura-base — a largura real da vista é `VISTA.largura`; `RENDER_SCALE` = resolução interna, ajustada pelo layout) |
 | `idiomas/` | Idiomas: `nucleo.js` (registro, `traduzir`, fallback, preferência salva), `formatacao.js` (números, unidades, ordinais, datas), `interface.js` (HTML e seletor), `unidades.js` (km/h, mph, km, mi), `textos/pt.js`, `en.js` e `es.js` (TODOS os textos do jogo) |
 | `layout/` | Layout responsivo: `vista.js` (largura lógica do mundo, `VISTA`), `calculo.js` (onde fica cada parte da tela), `responsivo.js` (aplica na página, rotação, redimensionamento), `tela-cheia.js` e `desempenho.js` (baixa a resolução se o aparelho for lento) |

@@ -52,6 +52,13 @@ registrarIdioma({
       rotulo: "Juego Inversor Idle",
     },
 
+    atualizacao: {
+      titulo: "¡Nueva actualización!",
+      texto: "Ya está disponible la versión {versao} del juego. Tu progreso queda guardado: no se borrará nada.",
+      botao: "Actualizar ahora",
+      depois: "Más tarde",
+    },
+
     labirinto: {
       rotulo: "Juego de terror en un laberinto",
       titulo: "LABERINTO OSCURO",
