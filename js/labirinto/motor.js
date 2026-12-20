@@ -8,11 +8,11 @@
 const labMotor = { zmov: null, sujos: [], canvas: null, ctx: null, img: null, buf: null, zbuf: null, topo: null, base: null, cone: null, w: 0, h: 0 };
 
 const LAB_LUZ = {
-  ambiente: [0.09, 0.105, 0.16],   // luz fraquinha e azulada do corredor
-  lanterna: [1.45, 1.24, 0.9],     // luz quente da lanterna
-  quedaLanterna: 0.06,
-  quedaAmbiente: 0.55,
-  raioDoCone: 0.62,                // em alturas da tela
+  ambiente: [0.2, 0.225, 0.3],   // luz fraquinha e azulada do corredor
+  lanterna: [1.9, 1.64, 1.2],     // luz quente da lanterna
+  quedaLanterna: 0.032,
+  quedaAmbiente: 0.28,
+  raioDoCone: 0.82,                // em alturas da tela
 };
 
 function labMotorPreparar(canvas, w, h) {

@@ -440,7 +440,7 @@ function labDesenharHud() {
     const grad = g.createRadialGradient(cw / 2, ch * 0.54, Math.min(cw, ch) * 0.28, cw / 2, ch * 0.54, Math.hypot(cw, ch) * 0.58);
 
     grad.addColorStop(0, "rgba(0,0,0,0)");
-    grad.addColorStop(1, "rgba(0,0,0,0.78)");
+    grad.addColorStop(1, "rgba(0,0,0,0.5)");
     labVinhetaCache = { w: cw, h: ch, grad };
   }
 
