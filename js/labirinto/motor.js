@@ -51,7 +51,7 @@ function labMotorPreparar(canvas, w, h) {
   }
 }
 
-// p: { mapa, x, y, ang, balanco (-1..1), lanterna (0..1+), tempo, figuras: [{x,y,fig,alt,z}], tex }
+// p: { mapa, x, y, ang, balanco (-1..1), olho (altura da câmera, 0.5 em pé), lanterna (0..1+), tempo, figuras: [{x,y,fig,alt,z}], tex }
 function labRenderizar(p) {
   const m = labMotor;
   const w = m.w;
@@ -70,6 +70,7 @@ function labRenderizar(p) {
   const planoX = -dirY * fov;
   const planoY = dirX * fov;
   const hz = Math.round(h * 0.5 + p.balanco * h * 0.012);
+  const olho = p.olho || 0.5;              // altura da câmera (0.5 = em pé; sobe ao pular)
   const AR = LAB_LUZ.ambiente[0];
   const AG = LAB_LUZ.ambiente[1];
   const AB = LAB_LUZ.ambiente[2];
@@ -128,7 +129,7 @@ function labRenderizar(p) {
     if ((lado === 0 && rdx > 0) || (lado === 1 && rdy < 0)) tx = LAB_TEX - 1 - tx;
 
     const altura = h / perp;
-    let ini = hz - altura * 0.5;
+    let ini = hz - altura * (1 - olho);
     const passoTex = LAB_TEX / altura;
     let texPos = 0;
 
@@ -137,7 +138,7 @@ function labRenderizar(p) {
       ini = 0;
     }
 
-    let fim = hz + altura * 0.5;
+    let fim = hz + altura * olho;
 
     if (fim > h) fim = h;
 
@@ -191,7 +192,7 @@ function labRenderizar(p) {
       continue;
     }
 
-    const linhaDist = (0.5 * h) / dist;
+    const linhaDist = ((ehChao ? olho : 1 - olho) * h) / dist;
     const aF = 1 / (1 + kF * linhaDist * linhaDist);
     const aA = 1 / (1 + kA * linhaDist * linhaDist);
     const ar = AR * aA;
@@ -226,7 +227,7 @@ function labRenderizar(p) {
   // ---- Móveis (objetos 3D fixos no mundo; ver moveis/desenho.js) ----
   if (typeof labDesenharMoveis === "function") {
     labDesenharMoveis({
-      m, p, dirX, dirY, planoX, planoY, fov, hz,
+      m, p, dirX, dirY, planoX, planoY, fov, hz, olho,
       luz: { AR, AG, AB, FR, FG, FB, kF, kA },
     });
   }
@@ -250,7 +251,7 @@ function labRenderizar(p) {
     const altSprite = escala * f.alt;
     const largSprite = altSprite * (fig.w / fig.h);
     const telaX = (w / 2) * (1 + tX / tY);
-    const base = hz + (0.5 - f.z) * escala;
+    const base = hz + (olho - f.z) * escala;
     const topoY = base - altSprite;
     const x0 = Math.max(0, Math.floor(telaX - largSprite / 2));
     const x1 = Math.min(w, Math.ceil(telaX + largSprite / 2));

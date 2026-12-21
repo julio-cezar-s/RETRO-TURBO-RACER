@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.40.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.41.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -278,6 +278,8 @@ Sons do tiro (desde a 4.23.1): estampido próprio de cada arma (com a bombeada d
 **Esconderijos no labirinto (desde a 4.39.0):** armários e camas velhas viram esconderijo (sempre há pelo menos 2 por nível). Perto de um e olhando para ele, **ESPAÇO** (ou **C**, ou o botão ESCONDER no celular) entra; de novo para sair. Escondido você não anda, não faz barulho, a lanterna apaga e a tela vira uma fresta. Se a criatura estava te caçando e **não te viu entrar**, ela perde o rastro (3x mais rápido), vai ao último lugar em que te sentiu e **procura por perto** por uns 9 segundos antes de voltar a patrulhar; se estiver bem ao lado do esconderijo, pode **farejar** (22% por segundo). Se ela **te viu entrar**, sabe onde você está e vem direto: dá para vê-la chegar pela fresta e sair correndo antes (ou ser pego). Também mudou: ao perder você de vista, ela agora vai ao último lugar em que te sentiu (antes seguia seu caminho exato) e passa pelo novo estado "procurando". Ajustes em `LAB.monstro` e `LAB.esconderijo` (`js/labirinto/dados.js`); código em `js/labirinto/esconderijo.js` e `js/labirinto/monstro.js`.
 
 **Isca de barulho (desde a 4.40.0):** tecla **G** (ou botão ISCA no celular) joga um objeto para onde você olha (até 7 blocos, para na parede). Ao cair faz barulho: se a criatura **não está te vendo** e está a até 20 blocos de caminho, ela vai conferir o local (mais depressa) e depois procura por perto por uns 9 segundos. Se ela te vê, ignora o barulho. Você começa cada nível com 2 iscas e ganha 1 a cada chave achada (máximo 4); o contador aparece no HUD. Valores em `LAB.isca` (`js/labirinto/dados.js`); código em `js/labirinto/isca.js` e `labMonstroOuvirIsca` em `monstro.js`.
+
+**Pulo no labirinto (desde a 4.41.0):** tecla **V** (ou botão PULAR no celular) pula. Dá para passar por cima de móveis baixos (caixote, cadeiras, estante tombada) e até pisar em cima deles; mesa, barril, armário e cama são altos demais. A câmera sobe junto (mais devagar, para não passar da altura da parede). Aterrissar faz barulho, que a criatura pode ouvir. Valores em `LAB.pulo` (`js/labirinto/dados.js`); a altura da câmera (`olho`) passa por `motor.js` e `moveis/desenho.js`.
 
 **Foco em grandes (desde a 4.26.0):** na barra da torre selecionada, o botão FOCO EM GRANDES custa 80 de sucata (uma vez por torre, vale também depois de melhorar, e entra no valor de venda). Ligado, a torre mira primeiro os robôs grandes (tanque e chefe) e, se não houver nenhum no alcance, atira nos pequenos; depois de comprado, liga e desliga de graça (tecla G). A torre com foco ligado ganha uma mira vermelha em volta.
 

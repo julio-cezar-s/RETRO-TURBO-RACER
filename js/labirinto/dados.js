@@ -56,6 +56,12 @@ const LAB = {
     farejaAlcance: 1.8,       // perto assim do esconderijo, ela pode farejar quem está dentro
     farejaChance: 0.22,       // chance por segundo de achar o esconderijo ao farejar
   },
+  pulo: {
+    impulso: 2.9,             // velocidade inicial do pulo (altura dos pés: ~0,6 do pé-direito)
+    gravidade: 9,
+    efeitoNaCamera: 0.55,     // quanto da altura do pulo a câmera acompanha (não passa da altura da parede)
+    toleranciaDeSubida: 0.03, // folga ao passar por cima de um móvel baixo
+  },
   isca: {
     quantidade: 2,            // iscas no começo de cada nível
     maximo: 4,                // e o mais que se carrega (ganha uma a cada chave)

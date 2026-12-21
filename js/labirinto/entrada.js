@@ -11,6 +11,7 @@ const labEntrada = {
   giraEsquerda: false, giraDireita: false,
   correr: false,
   alternarLanterna: false,   // vira true por um quadro
+  pular: false,              // V ou o botão PULAR (pula objetos baixos)
   isca: false,               // G ou o botão ISCA (joga um objeto que faz barulho)
   esconder: false,           // idem: ESPAÇO/C ou o botão (esconde e sai do esconderijo)
   olhar: 0,                  // giro acumulado (radianos) a aplicar no próximo quadro
@@ -31,7 +32,7 @@ const LAB_TECLAS = {
 };
 
 function labLimparEntrada() {
-  for (const k of ["frente", "tras", "esquerda", "direita", "giraEsquerda", "giraDireita", "correr", "alternarLanterna", "esconder", "isca"]) labEntrada[k] = false;
+  for (const k of ["frente", "tras", "esquerda", "direita", "giraEsquerda", "giraDireita", "correr", "alternarLanterna", "esconder", "isca", "pular"]) labEntrada[k] = false;
 
   labEntrada.olhar = 0;
   labEntrada.joyX = 0;
@@ -64,6 +65,8 @@ function labTeclaPressionada(e) {
     e.stopPropagation();
   } else if (e.code === "KeyF" && !e.repeat) {
     labEntrada.alternarLanterna = true;
+  } else if (e.code === "KeyV" && !e.repeat) {
+    labEntrada.pular = true;
   } else if (e.code === "KeyG" && !e.repeat) {
     labEntrada.isca = true;
   } else if ((e.code === "Space" || e.code === "KeyC") && !e.repeat) {
@@ -227,6 +230,7 @@ function labLigarEntrada() {
   document.addEventListener("mousemove", labMouseMove);
 
   labLigarBotao("labLanternaBtn", () => { labEntrada.alternarLanterna = true; });
+  labLigarBotao("labPularBtn", () => { labEntrada.pular = true; });
   labLigarBotao("labIscaBtn", () => { labEntrada.isca = true; });
   labLigarBotao("labEsconderBtn", () => { labEntrada.esconder = true; });
   labLigarBotao("labCorrerBtn", () => { labEntrada.correr = true; }, () => { labEntrada.correr = false; });

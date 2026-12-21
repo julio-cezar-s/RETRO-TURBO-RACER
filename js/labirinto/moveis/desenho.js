@@ -171,7 +171,7 @@ function labAreaDoMovel(c, mv, mod) {
 
         const lat = (-rx * c.dirY + ry * c.dirX) / (D * c.fov);
         const sx = ((lat + 1) / 2) * w;
-        const sy = c.hz + (0.5 - z) * (h / D);
+        const sy = c.hz + (c.olho - z) * (h / D);
 
         xMin = Math.min(xMin, sx);
         xMax = Math.max(xMax, sx);
@@ -236,7 +236,7 @@ function labDesenharMoveis(c) {
     // origem da câmera no referencial do móvel (girado -ang)
     const ox = ca * -dx0 + sa * -dy0;
     const oy = -sa * -dx0 + ca * -dy0;
-    const oz = 0.5;
+    const oz = c.olho;
     const util = [];
 
     for (let x = area.x0; x < area.x1; x++) {
@@ -278,8 +278,8 @@ function labDesenharMoveis(c) {
       if (tnMin >= parede) continue;
 
       // linhas da tela em que o raio, entre tnMin e tfMax, passa pela altura do móvel (0 a z1)
-      const dzMax = Math.max((mod.z1 - 0.5) / tnMin, (mod.z1 - 0.5) / tfMax);
-      const dzMin = -0.5 / tnMin;
+      const dzMax = Math.max((mod.z1 - c.olho) / tnMin, (mod.z1 - c.olho) / tfMax);
+      const dzMin = -c.olho / tnMin;
       const yIni = Math.max(area.y0, Math.floor(c.hz - dzMax * h) - 1);
       const yFim = Math.min(area.y1, Math.ceil(c.hz - dzMin * h) + 1);
 

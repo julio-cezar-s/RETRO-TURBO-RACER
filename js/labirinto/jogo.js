@@ -12,6 +12,7 @@ const labJogo = {
   chaves: 0, chavesTotal: 3, bateria: 100, lanterna: true, folego: 100, exausto: false,
   monstro: null, rnd: null, tempo: 0, tempoDeNivel: 0,
   passo: 0, balanco: 0, ruido: 0, velocidade: 0,
+  z: 0, vz: 0, noChao: true,
   iscas: 0, iscasNoAr: [],
   escondido: false, esconderijo: null, lanternaAntes: true, descanso: 0, fresta: 0, dicaDoEsconderijo: false,
   mensagem: null, susto: 0, batimento: 0, ambiente: 5, piscar: 1, piscarTempo: 0, perigo: 0,
@@ -135,6 +136,13 @@ function labSomIsca(distancia) {
   });
 }
 
+function labSomPulo(subindo) {
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra(subindo ? "labPulo" : "labPouso", { volume: subindo ? 0.35 : 0.5 })) return;
+    sonTom({ freq: subindo ? 260 : 120, freqFim: subindo ? 420 : 70, dur: 0.09, volume: 0.07, tipo: "triangle" });
+  });
+}
+
 function labSomVitoria() {
   labSom(() => {
     if (typeof tocarAmostra === "function" && tocarAmostra("labVitoria", { volume: 0.8 })) return;
@@ -187,6 +195,9 @@ function labNovoNivel(nivel) {
   j.balanco = 0;
   j.perigo = 0;
   j.mensagem = null;
+  j.z = 0;
+  j.vz = 0;
+  j.noChao = true;
   j.iscas = LAB.isca.quantidade;
   j.iscasNoAr = [];
   j.escondido = false;
@@ -211,9 +222,73 @@ function labAviso(texto, duracao) {
 
 // ----- Movimento e colisão -----
 
+function labAlturaDoMovel(j, mv) {
+  const modelo = j.modelosDeMoveis && j.modelosDeMoveis[mv.tipo];
+
+  return modelo ? modelo.z1 : 0.6;
+}
+
+// Onde estão os pés: no chão, ou em cima do móvel baixo em que se pisa
+function labChaoSobOsPes(j) {
+  let chao = 0;
+
+  for (const m of j.mapa.moveis) {
+    const alt = labAlturaDoMovel(j, m);
+
+    if (alt < 0.66 && Math.hypot(m.x - j.x, m.y - j.y) <= m.r + LAB.jogador.raio * 0.5) chao = Math.max(chao, alt);
+  }
+
+  return chao;
+}
+
+// Pulo (tecla V ou botão PULAR): física simples dos pés; a câmera sobe junto, mais devagar
+function labAtualizarPulo(j, dt) {
+  const cfg = LAB.pulo;
+  const pede = labEntrada.pular;
+
+  labEntrada.pular = false;
+
+  if (j.escondido) {
+    j.z = 0;
+    j.vz = 0;
+    j.noChao = true;
+
+    return;
+  }
+
+  if (pede && j.noChao) {
+    j.vz = cfg.impulso;
+    j.noChao = false;
+    labSomPulo(true);
+  }
+
+  const chao = labChaoSobOsPes(j);
+
+  if (!j.noChao || j.z > chao + 0.001) {
+    j.vz -= cfg.gravidade * dt;
+    j.z += j.vz * dt;
+
+    if (j.z <= chao) {
+      const queda = -j.vz;
+
+      j.z = chao;
+      j.vz = 0;
+
+      if (!j.noChao) {
+        j.noChao = true;
+        labSomPulo(false);
+        if (queda > 1.5) j.ruidoDoPouso = 0.4;      // aterrissagem faz barulho (a criatura pode ouvir)
+      }
+    }
+  } else {
+    j.z = chao;
+  }
+}
+
 function labMover(j, dx, dy) {
   const r = LAB.jogador.raio;
-  const semMovel = (x, y) => j.mapa.moveis.every((m) => Math.hypot(m.x - x, m.y - y) > m.r + r);
+  // com os pés acima do topo do móvel (pulo) dá para passar por cima
+  const semMovel = (x, y) => j.mapa.moveis.every((m) => Math.hypot(m.x - x, m.y - y) > m.r + r || j.z + LAB.pulo.toleranciaDeSubida >= labAlturaDoMovel(j, m));
   const livre = (x, y) => semMovel(x, y) && !labSolido(j.mapa, x - r, y - r) && !labSolido(j.mapa, x + r, y - r) && !labSolido(j.mapa, x - r, y + r) && !labSolido(j.mapa, x + r, y + r);
 
   if (livre(j.x + dx, j.y)) j.x += dx;
@@ -246,6 +321,8 @@ function labAtualizar(j, dt) {
     lado = 0;
   }
 
+  labAtualizarPulo(j, dt);
+
   const querAndar = Math.hypot(frente, lado) > 0.12;
 
   if (j.exausto && j.folego >= cfg.folegoMinimoParaCorrer) j.exausto = false;
@@ -260,7 +337,8 @@ function labAtualizar(j, dt) {
   labMover(j, dx, dy);
 
   j.velocidade = querAndar ? vel * Math.min(1, Math.hypot(frente, lado)) : 0;
-  j.ruido = !querAndar ? 0 : correndo ? 2 : 1;
+  j.ruidoDoPouso = Math.max(0, (j.ruidoDoPouso || 0) - dt);
+  j.ruido = j.ruidoDoPouso > 0 ? 2 : !querAndar ? 0 : correndo ? 2 : 1;
 
   if (correndo) {
     j.folego = Math.max(0, j.folego - cfg.folegoGasto * dt);
@@ -466,7 +544,7 @@ function labDesenharQuadro() {
     luz = Math.random() < 0.5 ? 1.6 : 0.5;
   }
 
-  labRenderizar({ mapa: j.mapa, x: j.x, y: j.y, ang: j.ang, balanco, lanterna: luz, tex: j.tex, figuras, moveis: j.mapa.moveis, modelosDeMoveis: j.modelosDeMoveis });
+  labRenderizar({ mapa: j.mapa, x: j.x, y: j.y, ang: j.ang, balanco, olho: 0.5 + j.z * LAB.pulo.efeitoNaCamera, lanterna: luz, tex: j.tex, figuras, moveis: j.mapa.moveis, modelosDeMoveis: j.modelosDeMoveis });
 
   labDesenharHud();
 }
