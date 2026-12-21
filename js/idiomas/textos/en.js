@@ -63,7 +63,7 @@ registrarIdioma({
       rotulo: "Horror maze game",
       titulo: "DARK MAZE",
       subtitulo: "Wide and narrow corridors, little light and something that hears every step. Find the keys and open the exit door.",
-      controlesPc: "WASD moves - mouse or arrows look - SHIFT runs - F toggles the flashlight - SPACE hides in a wardrobe or bed - ESC pauses",
+      controlesPc: "WASD moves - mouse or arrows look - SHIFT runs - F toggles the flashlight - SPACE hides in a wardrobe or bed - G throws a noise decoy - ESC pauses",
       controlesToque: "Stick on the left: move - drag the rest of the screen to look - buttons: flashlight and run",
       comecar: "ENTER",
       proximo: "NEXT LEVEL",
@@ -93,6 +93,10 @@ registrarIdioma({
       descoberto: "It knows where you are! GET OUT!",
       esconderBtn: "HIDE",
       sairBtn: "COME OUT",
+      semIscas: "No decoys left.",
+      iscaAtraiu: "It went to check the noise!",
+      iscaBtn: "DECOY",
+      iscas: "DECOYS: {n}",
     },
 
     tiro: {

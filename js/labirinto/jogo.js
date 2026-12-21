@@ -12,6 +12,7 @@ const labJogo = {
   chaves: 0, chavesTotal: 3, bateria: 100, lanterna: true, folego: 100, exausto: false,
   monstro: null, rnd: null, tempo: 0, tempoDeNivel: 0,
   passo: 0, balanco: 0, ruido: 0, velocidade: 0,
+  iscas: 0, iscasNoAr: [],
   escondido: false, esconderijo: null, lanternaAntes: true, descanso: 0, fresta: 0, dicaDoEsconderijo: false,
   mensagem: null, susto: 0, batimento: 0, ambiente: 5, piscar: 1, piscarTempo: 0, perigo: 0,
   qualidade: 1, dpr: 1, largura: 320, altura: LAB.tela.alturaInterna,
@@ -116,6 +117,24 @@ function labSomEsconder(entrando) {
   });
 }
 
+function labSomLancamento() {
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra("labLancar", { volume: 0.5 })) return;
+    sonRuido({ dur: 0.15, volume: 0.12, tipo: "bandpass", freq: 1800, freqFim: 700, q: 1.5 });
+  });
+}
+
+// O objeto bate no chão: mais baixo quanto mais longe do jogador
+function labSomIsca(distancia) {
+  labSom(() => {
+    const v = Math.max(0.2, 1 / (1 + distancia * 0.12));
+
+    if (typeof tocarAmostra === "function" && tocarAmostra("labIsca", { volume: v })) return;
+    sonTom({ freq: 900, freqFim: 500, dur: 0.2, volume: 0.15 * v, tipo: "triangle" });
+    sonRuido({ dur: 0.2, volume: 0.2 * v, tipo: "highpass", freq: 2500 });
+  });
+}
+
 function labSomVitoria() {
   labSom(() => {
     if (typeof tocarAmostra === "function" && tocarAmostra("labVitoria", { volume: 0.8 })) return;
@@ -168,6 +187,8 @@ function labNovoNivel(nivel) {
   j.balanco = 0;
   j.perigo = 0;
   j.mensagem = null;
+  j.iscas = LAB.isca.quantidade;
+  j.iscasNoAr = [];
   j.escondido = false;
   j.esconderijo = null;
   j.descanso = 0;
@@ -294,6 +315,7 @@ function labAtualizar(j, dt) {
     if (!k.pego && Math.hypot(k.x - j.x, k.y - j.y) < LAB.itens.raioDePegar) {
       k.pego = true;
       j.chaves++;
+      j.iscas = Math.min(LAB.isca.maximo, j.iscas + 1);
       labSomChave();
       labAviso(() => traduzir("labirinto.achouChave", { n: j.chaves, t: j.chavesTotal }), 2.6);
 
@@ -328,6 +350,7 @@ function labAtualizar(j, dt) {
   }
 
   labAtualizarEsconderijo(j, dt);
+  labAtualizarIscas(j, dt);
 
   // criatura
   const m = j.monstro;
@@ -430,6 +453,8 @@ function labDesenharQuadro() {
   for (const p of j.mapa.pilhas) {
     if (!p.pego) figuras.push({ x: p.x, y: p.y, fig: j.figuras.pilha, alt: 0.18, z: 0.02, luminoso: false });
   }
+
+  figuras.push(...labFigurasDasIscas(j));
 
   if (m) figuras.push({ x: m.x, y: m.y, fig: j.figuras.criatura, alt: 0.98 + Math.sin(j.tempo * 1.7) * 0.015, z: 0, claridade: j.estado === "susto" ? 0.5 : 0.1 });
 
@@ -538,6 +563,10 @@ function labDesenharHud() {
 
   barra(pad + 22, j.bateria / LAB.lanterna.bateriaMax, j.bateria < LAB.lanterna.fracaAbaixoDe ? "#d9482b" : "#e8c95a", traduzir("labirinto.lanterna"));
   barra(pad + 38, j.folego / LAB.jogador.folegoMax, j.exausto ? "#b03a2e" : "#6bb0d6", traduzir("labirinto.folego"));
+
+  g.fillStyle = "rgba(230,220,200,0.8)";
+  g.font = `11px ${fonte}`;
+  g.fillText(traduzir("labirinto.iscas", { n: j.iscas }), pad, pad + 54);
 
   // chaves
   const total = j.chavesTotal;

@@ -56,6 +56,15 @@ const LAB = {
     farejaAlcance: 1.8,       // perto assim do esconderijo, ela pode farejar quem está dentro
     farejaChance: 0.22,       // chance por segundo de achar o esconderijo ao farejar
   },
+  isca: {
+    quantidade: 2,            // iscas no começo de cada nível
+    maximo: 4,                // e o mais que se carrega (ganha uma a cada chave)
+    alcance: 7,               // blocos de distância do arremesso
+    voo: 0.55,                // segundos no ar
+    permanece: 8,             // segundos que o objeto fica no chão (só visual)
+    ouvidoAlcance: 20,        // a criatura ouve o barulho até esta distância de caminho
+    velocidade: 2,            // velocidade dela indo conferir o barulho (x fator do nível)
+  },
   esconderijo: {
     tipos: [6, 7],            // armário e cama velha
     alcance: 1.0,             // distância da borda do móvel para poder se esconder

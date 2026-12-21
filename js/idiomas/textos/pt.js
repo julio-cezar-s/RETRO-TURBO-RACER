@@ -64,7 +64,7 @@ registrarIdioma({
       rotulo: "Jogo de terror em labirinto",
       titulo: "LABIRINTO SOMBRIO",
       subtitulo: "Corredores largos e estreitos, pouca luz e algo que ouve cada passo. Ache as chaves e abra a porta de saída.",
-      controlesPc: "WASD anda · mouse ou setas giram · SHIFT corre · F liga e desliga a lanterna · ESPAÇO esconde em armário ou cama · ESC pausa",
+      controlesPc: "WASD anda · mouse ou setas giram · SHIFT corre · F liga e desliga a lanterna · ESPAÇO esconde em armário ou cama · G joga uma isca de barulho · ESC pausa",
       controlesToque: "Analógico no canto esquerdo: anda · arraste o resto da tela para olhar · botões: lanterna e correr",
       comecar: "ENTRAR",
       proximo: "PRÓXIMO NÍVEL",
@@ -94,6 +94,10 @@ registrarIdioma({
       descoberto: "Ele sabe onde você está! SAIA!",
       esconderBtn: "ESCONDER",
       sairBtn: "SAIR AGORA",
+      semIscas: "Sem iscas.",
+      iscaAtraiu: "Ele foi ver o barulho!",
+      iscaBtn: "ISCA",
+      iscas: "ISCAS: {n}",
     },
 
     tiro: {

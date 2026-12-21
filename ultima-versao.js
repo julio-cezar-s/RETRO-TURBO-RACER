@@ -4,4 +4,4 @@
    de atualização (js/inicio/atualizacao.js). Sobe junto com cada versão nova (o número é trocado
    no mesmo "Localizar e Substituir" do versao.js).
 */
-window.ULTIMA_VERSAO_DO_JOGO = "4.39.0";
+window.ULTIMA_VERSAO_DO_JOGO = "4.40.0";

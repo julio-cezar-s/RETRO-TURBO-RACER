@@ -21,6 +21,8 @@ function labNovoMonstro(mapa, fator, rnd) {
     paradoPor: 0,
     ultimaPos: null,       // onde sentiu o jogador pela última vez
     campoUltima: null,
+    vendo: false,          // tem o jogador à vista neste quadro
+    iscaAte: 0,            // > 0 enquanto está indo conferir uma isca
     sabe: false,           // true: viu o jogador entrar no esconderijo (ou o achou farejando)
     procuraResta: 0,
     fareja: 0,
@@ -116,6 +118,29 @@ function labEscolherPontoDeProcura(m, mapa) {
   m.campoAlvo = labDistancias(mapa, m.alvo.x, m.alvo.y);
 }
 
+// A isca caiu em (x, y): se a criatura não está vendo o jogador e ouve o barulho, vai conferir e depois procura por perto.
+// Devolve true se ela se distraiu.
+function labMonstroOuvirIsca(m, mapa, x, y) {
+  if (m.vendo) return false;                                       // te vendo, ela não liga para o barulho
+
+  const campo = labDistancias(mapa, Math.floor(x), Math.floor(y));
+  const d = campo[Math.floor(m.y) * mapa.tam + Math.floor(m.x)];
+
+  if (d < 0 || d > LAB.isca.ouvidoAlcance) return false;
+
+  m.estado = "procurando";
+  m.procuraResta = LAB.monstro.procuraTempo;
+  m.ultimaPos = { x, y };
+  m.alvo = { x: Math.floor(x), y: Math.floor(y) };
+  m.campoAlvo = campo;
+  m.paradoPor = 0;
+  m.sabe = false;
+  m.iscaAte = LAB.monstro.procuraTempo;                            // enquanto durar, vai mais depressa ao ponto do barulho
+  m.semRastro = 0;
+
+  return true;
+}
+
 // Devolve eventos: "comecouCaca", "perdeu" (começou a procurar), "desistiu" (voltou a patrulhar), "descoberto" (achou o esconderijo)
 function labAtualizarMonstro(m, mapa, jogador, dt, nivelDeRuido, lanternaLigada) {
   const eventos = [];
@@ -143,6 +168,8 @@ function labAtualizarMonstro(m, mapa, jogador, dt, nivelDeRuido, lanternaLigada)
   const ouve = !invisivel && m.distanciaDeCaminho <= audicao * (m.estado === "cacando" ? 1.4 : 1);
   const ve = !invisivel && euclides <= alcanceVisao && labLinhaLivre(mapa, m.x, m.y, jogador.x, jogador.y);
   let sente = ouve || ve;
+
+  m.vendo = ve;
 
   // Procurando perto de um esconderijo, ela pode farejar quem está dentro
   if (escondido && !m.sabe && m.estado !== "patrulha" && euclides < cfg.farejaAlcance) {
@@ -202,8 +229,10 @@ function labAtualizarMonstro(m, mapa, jogador, dt, nivelDeRuido, lanternaLigada)
         labEscolherPontoDeProcura(m, mapa);
       }
     } else {
-      labMonstroAndarPeloCampo(m, mapa, m.campoAlvo, cfg.procura * m.fator * dt);
+      labMonstroAndarPeloCampo(m, mapa, m.campoAlvo, (m.iscaAte > 0 ? LAB.isca.velocidade : cfg.procura) * m.fator * dt);
     }
+
+    if (m.iscaAte > 0) m.iscaAte -= dt;
   } else if (m.estado === "cacando") {
     const passo = cfg.cacada * m.fator * dt;
 

@@ -48,6 +48,15 @@
   font-size: 0.62rem;
 }
 
+.lab-botao-isca {
+  right: 122px;
+  bottom: 150px;
+  width: 64px;
+  height: 64px;
+  background: rgba(214, 120, 70, 0.34);
+  font-size: 0.62rem;
+}
+
 .lab-botao-esconder {
   right: 122px;
   bottom: 70px;

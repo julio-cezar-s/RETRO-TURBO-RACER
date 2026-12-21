@@ -44,6 +44,7 @@ const AMOSTRAS = {
   // Labirinto
   labChave: "notification-success-pluck", labPilha: "pop-large-in", labLanterna: "click-toggle-firm",
   labPortaTrancada: "mechanical-lock-heavy", labBatida: "impact-deep-soft", labSusto: "cinematic-slam-big",
+  labLancar: "swish-hard", labIsca: "foley-glass-touch",
   labEsconder: "mechanical-latch-heavy", labSair: "mechanical-latch-light",
   labVitoria: "notification-success-fanfare", labGoteira: "props-drip",
 };
