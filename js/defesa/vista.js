@@ -10,17 +10,24 @@
 */
 
 const DEFESA_VISTA = {
-  inclinacao: 0.64,        // 1 = de cima; menor = mais "de frente"
+  minima: 0.64,            // inclinação mais forte permitida (telas largas)
+  inclinacao: 0.64,        // valor atual: 1 = de cima; menor = mais "de frente". Sobe sozinho em telas altas (celular em pé)
   folgaDeCima: 1.0,        // espaço (em células) acima do mapa para os robôs e torres da primeira fileira
   alturaDoTiro: 0.42,      // altura dos tiros e efeitos acima do chão (em células)
 };
 
 // Tamanho da célula: o mapa achatado ocupa menos altura, então a célula pode crescer
 function defesaCalcularMedidas(w, h, colunas, linhas) {
-  const k = DEFESA_VISTA.inclinacao;
-  const cel = Math.max(8, Math.floor(Math.min(w / colunas, h / (linhas * k + DEFESA_VISTA.folgaDeCima))));
+  const kMin = DEFESA_VISTA.minima;
+  const cel = Math.max(8, Math.floor(Math.min(w / colunas, h / (linhas * kMin + DEFESA_VISTA.folgaDeCima))));
+
+  // Tela alta (celular em pé): sobra altura, então o chão se levanta em vez de ficar uma faixa achatada
+  const k = Math.max(kMin, Math.min(1, (h / cel - DEFESA_VISTA.folgaDeCima) / linhas));
+
+  DEFESA_VISTA.inclinacao = k;
+
   const alturaTotal = linhas * k * cel + DEFESA_VISTA.folgaDeCima * cel;
-  const topo = Math.floor((h - alturaTotal) / 2);
+  const topo = Math.max(0, Math.floor((h - alturaTotal) / 2));
 
   return { cel, ox: Math.floor((w - cel * colunas) / 2), oy: topo + Math.round(DEFESA_VISTA.folgaDeCima * cel) };
 }
