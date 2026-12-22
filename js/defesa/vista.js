@@ -133,7 +133,7 @@ function defesaDesenhar() {
   // Alcance da torre selecionada (elipse no chão)
   if (j.selecionada) {
     const t = j.selecionada;
-    const atr = defesaAtributos(t.tipo, t.nivel);
+    const atr = defesaAtributos(t.tipo, t.nivel, t.ramo);
 
     ctx.fillStyle = "rgba(255,255,255,0.08)";
     ctx.strokeStyle = "rgba(255,255,255,0.5)";
@@ -148,6 +148,8 @@ function defesaDesenhar() {
     ctx.stroke();
   }
 
+  defesaDesenharEfeitosSolo(ctx);
+
   // Torres e robôs de trás para a frente (quem está mais abaixo na tela fica por cima)
   const objetos = [];
 
@@ -156,6 +158,7 @@ function defesaDesenhar() {
 
   objetos.sort((a, b) => a.y - b.y);
   for (const o of objetos) o.desenhar();
+  defesaDesenharEfeitosAlto(ctx);
 
   for (const tiro of j.tiros) {
     const tx = defesaTelaX(tiro.x);
@@ -175,7 +178,7 @@ function defesaDesenhar() {
     ctx.lineTo(tx - dx * rastro, ty - dy * rastro);
     ctx.stroke();
     ctx.lineCap = "butt";
-    defesaBrilho(ctx, tx, ty, cel * (tiro.raio > 0 ? 0.3 : 0.2), tiro.cor, 0.8);
+    defesaBrilho(ctx, tx, ty, cel * (tiro.raio > 0 ? 0.3 : tiro.forte ? 0.32 : 0.2), tiro.cor, 0.8);
     defesaCirculo(ctx, tx, ty, Math.max(2, cel * (tiro.raio > 0 ? 0.08 : 0.045)), "#ffffff");
   }
 
@@ -190,7 +193,7 @@ function defesaDesenhar() {
       defesaElipseNoChao(ctx, px, py - lift * 0.5, cel * p.anel * (1 - f * 0.8));
       ctx.stroke();
     } else {
-      defesaBrilho(ctx, px, py - lift * 0.8, 3 + 5 * f, p.cor, 0.9 * f);
+      defesaBrilho(ctx, px, py - lift * 0.8, (3 + 5 * f) * (p.tam || 1) * (cel / 48 + 0.4), p.cor, 0.9 * f);
     }
   }
 

@@ -33,9 +33,15 @@ const DEFESA_TORRES = {
   canhao: { custo: 130, alcance: 2.8, intervalo: 1.6, dano: 30, vel: 5, cor: "#ff7a2e", tecla: "3", raio: 1.1 },
   gelo: { custo: 100, alcance: 2.3, intervalo: 0.9, dano: 3, vel: 8, cor: "#8fd9ff", tecla: "4", lento: 0.5, lentoTempo: 1.6 },
   sniper: { custo: 160, alcance: 5.6, intervalo: 2.2, dano: 100, vel: 22, cor: "#c77dff", tecla: "5" },
+  // 4.43.0: laser contínuo (dano por segundo, esquenta no mesmo alvo), tesla (raio em cadeia), lança-chamas (queima em cone)
+  // e apoio (aura que reforça as torres vizinhas; não atira)
+  laser: { custo: 140, alcance: 3.0, intervalo: 0, dano: 16, vel: 0, cor: "#ff5ccf", tecla: "6", continuo: true, aquece: 0.5, rampaMax: 1.5, alvos: 1 },
+  tesla: { custo: 150, alcance: 2.4, intervalo: 1.2, dano: 12, vel: 0, cor: "#6f7bff", tecla: "7", cadeia: 2, salto: 1.6 },
+  chama: { custo: 120, alcance: 1.7, intervalo: 0.25, dano: 2.5, vel: 0, cor: "#ff4d2e", tecla: "8", continuo: true, queima: 7, queimaTempo: 2, cone: 0.62 },
+  apoio: { custo: 110, alcance: 1.9, intervalo: 0, dano: 0, vel: 0, cor: "#4dffb0", tecla: "9", apoio: true, buffDano: 0.25, buffCadencia: 0.1 },
 };
 
-const DEFESA_ORDEM_TORRES = ["atiradora", "metralhadora", "canhao", "gelo", "sniper"];
+const DEFESA_ORDEM_TORRES = ["atiradora", "metralhadora", "canhao", "gelo", "sniper", "laser", "tesla", "chama", "apoio"];
 const DEFESA_NIVEL_MAX = 3;
 
 // vel em células por segundo; vida = energia perdida se chegar à base; premio = sucata ao destruir
@@ -53,18 +59,72 @@ function defesaCustoDeMelhoria(tipo, nivel) {
   return Math.round(base * (nivel === 1 ? 0.6 : 0.9));
 }
 
-function defesaAtributos(tipo, nivel) {
+// Habilidade do nível 2 de cada torre e as duas especializações do nível 3 (ramos "a" e "b").
+// Cada pacote altera os atributos: xNome multiplica, maisNome soma, qualquer outro campo é definido.
+const DEFESA_HABILIDADES = {
+  atiradora: { n2: { critico: 0.2 }, a: { xIntervalo: 0.6 }, b: { xDano: 1.3, ricochete: 0.6 } },
+  metralhadora: { n2: { rajadaN: 8, rajadaMult: 3 }, a: { xIntervalo: 0.55, rajadaN: 5 }, b: { queima: 4, queimaTempo: 2 } },
+  canhao: { n2: { lento: 0.6, lentoTempo: 1.2 }, a: { maisRaio: 0.5, xDano: 0.9 }, b: { xDano: 1.8, xIntervalo: 1.3, maisAlcance: 0.8 } },
+  gelo: { n2: { congelaCada: 5 }, a: { raio: 1.0 }, b: { bonusLento: 6 } },
+  sniper: { n2: { bonusGrande: 1.5 }, a: { xDano: 1.4, bonusGrande: 2.2, maisAlcance: 1.0 }, b: { execucao: 0.25 } },
+  laser: { n2: { aquece: 1.0 }, a: { alvos: 2 }, b: { aquece: 2.4, rampaMax: 3.5 } },
+  tesla: { n2: { cadeia: 4 }, a: { cadeia: 7, salto: 2.0, semQueda: true }, b: { xDano: 2, atordoa: 0.45 } },
+  chama: { n2: { queima: 11, queimaTempo: 2.5 }, a: { maisAlcance: 0.6, xDano: 1.5, queima: 16 }, b: { veneno: true, queima: 9, queimaTempo: 5, vulnerabilidade: 0.25 } },
+  apoio: { n2: { maisAlcance: 0.5, buffDano: 0.35 }, a: { minaIntervalo: 5, minaDano: 40, minaRaio: 0.9 }, b: { buffDano: 0.6, buffCadencia: 0.25, bonusSucata: 2 } },
+};
+
+function defesaAplicarPacote(atr, pacote) {
+  if (!pacote) return;
+
+  for (const [chave, valor] of Object.entries(pacote)) {
+    if (chave.startsWith("x") && chave.length > 1 && chave[1] === chave[1].toUpperCase()) {
+      const campo = chave[1].toLowerCase() + chave.slice(2);
+
+      atr[campo] = (atr[campo] || 0) * valor;
+    } else if (chave.startsWith("mais") && chave.length > 4) {
+      const campo = chave[4].toLowerCase() + chave.slice(5);
+
+      atr[campo] = (atr[campo] || 0) + valor;
+    } else {
+      atr[chave] = valor;
+    }
+  }
+}
+
+function defesaAtributos(tipo, nivel, ramo = null) {
   const t = DEFESA_TORRES[tipo];
   const n = Math.max(1, Math.min(DEFESA_NIVEL_MAX, nivel)) - 1;
 
-  return {
+  const atr = {
     alcance: t.alcance + 0.25 * n,
     intervalo: t.intervalo * Math.pow(0.88, n),
     dano: t.dano * (1 + 0.7 * n),
     raio: t.raio ? t.raio + 0.1 * n : 0,
     lento: t.lento ? Math.max(0.25, t.lento - 0.08 * n) : 0,
     lentoTempo: t.lentoTempo || 0,
+    aquece: t.aquece || 0,
+    rampaMax: t.rampaMax || 0,
+    alvos: t.alvos || 1,
+    cadeia: t.cadeia || 0,
+    salto: t.salto || 0,
+    queima: t.queima || 0,
+    queimaTempo: t.queimaTempo || 0,
+    cone: t.cone || 0,
+    buffDano: t.buffDano || 0,
+    buffCadencia: t.buffCadencia || 0,
   };
+
+  if (t.apoio) {
+    atr.dano = 0;
+    atr.intervalo = 0;
+  }
+
+  const hab = DEFESA_HABILIDADES[tipo];
+
+  if (hab && n >= 1) defesaAplicarPacote(atr, hab.n2);
+  if (hab && n >= 2 && (ramo === "a" || ramo === "b")) defesaAplicarPacote(atr, hab[ramo]);
+
+  return atr;
 }
 
 // Multiplicador de vida dos robôs por onda

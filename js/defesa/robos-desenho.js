@@ -210,6 +210,18 @@ function defesaDesenharRobo(ctx, r, cel, ox, oy) {
     defesaBrilho(ctx, x, centro, rad * 1.5, "#8fd9ff", 0.28);
   }
 
+  if (r.queimaTempo > 0) {
+    // queimando (laranja) ou envenenado (verde)
+    defesaBrilho(ctx, x, centro, rad * 1.4, r.veneno ? "#7dff4a" : "#ff7a2e", 0.3 + 0.12 * Math.sin(t * 18));
+  }
+
+  if (r.vulnTempo > 0) {
+    ctx.strokeStyle = `rgba(200,120,255,${0.5 + 0.3 * Math.sin(t * 8)})`;
+    ctx.lineWidth = 2;
+    defesaElipseNoChao(ctx, x, y, rad * 1.5);
+    ctx.stroke();
+  }
+
   if (r.vida < r.vidaMax) {
     const larg = Math.max(rad * 2, cel * 0.5);
     const topo = y - rad * DEFESA_ALTURA_DOS_ROBOS[r.tipo] - altura;

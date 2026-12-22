@@ -1467,3 +1467,71 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
+
+/* 4.43.0: loja com 9 torres (rola de lado) e barra da torre com estatísticas, habilidades e escolha de ramo */
+.defesa-loja-torres {
+  display: flex;
+  flex: 1 1 0;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.defesa-loja-torres::-webkit-scrollbar {
+  display: none;
+}
+
+.defesa-loja-torres .defesa-torre {
+  flex: 0 0 66px;
+}
+
+.defesa-onda-btn {
+  flex: 0 0 22%;
+}
+
+.defesa-sel-stats,
+.defesa-sel-hab {
+  flex: 1 1 100%;
+  order: 5;
+  font: 600 0.66rem monospace;
+  line-height: 1.25;
+  color: #cfe6ff;
+}
+
+.defesa-sel-hab {
+  color: #ffe9a8;
+  font-weight: 500;
+  font-size: 0.6rem;
+}
+
+.defesa-sel-hab:empty {
+  display: none;
+}
+
+.defesa-acao.hidden {
+  display: none;
+}
+
+.defesa-acao.defesa-ramo {
+  border-color: #ffd23f;
+  background: rgba(80, 70, 20, 0.85);
+  max-width: 48%;
+}
+
+/* barra da torre mais compacta: não cobre tanto do mapa */
+.defesa-selecao {
+  gap: 5px;
+  padding: 5px 8px;
+}
+
+.defesa-selecao .defesa-acao {
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 0.64rem;
+}
+
+.defesa-selecao .defesa-sel-nome {
+  font-size: 0.74rem;
+}

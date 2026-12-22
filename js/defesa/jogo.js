@@ -22,6 +22,8 @@ const defesaJogo = {
   robos: [],
   tiros: [],
   particulas: [],
+  minas: [],
+  raios: [],
   energia: DEFESA.energiaInicial,
   sucata: DEFESA.sucataInicial,
   onda: 0,
@@ -114,6 +116,10 @@ const DEFESA_SONS = {
   gelo: [90, () => { sonSino(2400, 0, 0.35, 0.07); sonSino(3200, 0.05, 0.3, 0.05); sonRuido({ dur: 0.12, volume: 0.08, tipo: "highpass", freq: 6000 }); }],
   // sniper: estampido forte com eco longo
   sniper: [150, () => sonTiro({ peso: 1.6, corpo: 0.28, agudo: 2600, eco: 0.55 })],
+  // 4.43.0: torres especiais
+  laser: [260, () => sonTom({ freq: 880, freqFim: 760, dur: 0.3, volume: 0.05, tipo: "sawtooth", filtro: 2400, eco: 0.1 })],
+  tesla: [110, () => { sonRuido({ dur: 0.07, volume: 0.22, tipo: "highpass", freq: 3000 }); sonTom({ freq: 160, freqFim: 1700, dur: 0.12, volume: 0.07, tipo: "square", filtro: 3000, eco: 0.15 }); }],
+  chama: [220, () => sonRuido({ dur: 0.28, volume: 0.16, tipo: "bandpass", freq: 700, freqFim: 350, q: 0.6, ataque: 0.03 })],
   impacto: [50, () => { sonRuido({ dur: 0.04, volume: 0.22, tipo: "bandpass", freq: 1700, q: 2 }); sonTom({ freq: 260, freqFim: 130, dur: 0.05, volume: 0.06 }); }],
   explosao: [45, () => sonExplosao({ peso: 0.55 })],
   explosaoGrande: [120, () => sonExplosao({ peso: 1.5 })],
@@ -203,6 +209,8 @@ function defesaNovaPartida(fase = defesaJogo.faseEscolhida) {
   j.robos = [];
   j.tiros = [];
   j.particulas = [];
+  j.minas = [];
+  j.raios = [];
   j.energia = DEFESA.energiaInicial;
   j.sucata = cfg.sucata;
   j.onda = 0;
@@ -253,7 +261,7 @@ function defesaColocar(col, linha, tipo) {
     return false;
   }
 
-  const torre = { tipo, col, linha, x: col + 0.5, y: linha + 0.5, nivel: 1, recarga: 0.2, ang: -Math.PI / 2, investido: dados.custo, focoComprado: false, foco: false };
+  const torre = { tipo, col, linha, x: col + 0.5, y: linha + 0.5, nivel: 1, recarga: 0.2, ang: -Math.PI / 2, investido: dados.custo, focoComprado: false, foco: false, ramo: null, contagem: 0 };
 
   j.sucata -= dados.custo;
   j.torres.push(torre);
@@ -262,7 +270,8 @@ function defesaColocar(col, linha, tipo) {
   return true;
 }
 
-function defesaMelhorar(torre) {
+// No nível 2 a melhoria é uma escolha: ramo "a" ou "b" (especialização). Sem ramo informado, vale o "a".
+function defesaMelhorar(torre, ramo = "a") {
   const j = defesaJogo;
 
   if (!torre || torre.nivel >= DEFESA_NIVEL_MAX) return false;
@@ -280,6 +289,11 @@ function defesaMelhorar(torre) {
   j.sucata -= custo;
   torre.nivel += 1;
   torre.investido += custo;
+
+  if (torre.nivel >= DEFESA_NIVEL_MAX) torre.ramo = ramo === "b" ? "b" : "a";
+
+  torre.brilho = 0.7;
+
   defesaSom("melhorar");
 
   return true;
@@ -323,6 +337,7 @@ function defesaVender(torre) {
 
   j.sucata += Math.floor(torre.investido * DEFESA.venda);
   j.torres.splice(indice, 1);
+  j.minas = j.minas.filter((m) => m.dono !== torre);
 
   if (j.selecionada === torre) j.selecionada = null;
 
@@ -372,11 +387,11 @@ function defesaDanificar(robo, dano) {
 
   if (robo.morto) return;
 
-  robo.vida -= dano;
+  robo.vida -= robo.vulnTempo > 0 ? dano * (1 + (robo.vuln || 0)) : dano;
 
   if (robo.vida <= 0) {
     robo.morto = true;
-    j.sucata += DEFESA_ROBOS[robo.tipo].premio;
+    j.sucata += DEFESA_ROBOS[robo.tipo].premio + defesaBonusDeAbate(robo);
     j.abates += 1;
     defesaEfeito(robo.x, robo.y, DEFESA_ROBOS[robo.tipo].cor, 10, 2.2);
     j.particulas.push({ x: robo.x, y: robo.y, vx: 0, vy: 0, vida: 0.45, total: 0.45, cor: "#ffd9a0", anel: 0.9 });
@@ -400,45 +415,45 @@ function defesaEscolherAlvo(torre, alcance) {
 }
 
 function defesaDisparar(torre, alvo, atr) {
-  const dados = DEFESA_TORRES[torre.tipo];
-
   torre.ang = Math.atan2(alvo.y - torre.y, alvo.x - torre.x);
   torre.coice = 0.12;
-  defesaJogo.tiros.push({
-    x: torre.x + Math.cos(torre.ang) * 0.35,
-    y: torre.y + Math.sin(torre.ang) * 0.35,
-    alvo, alvoX: alvo.x, alvoY: alvo.y,
-    vel: dados.vel, dano: atr.dano, raio: atr.raio, lento: atr.lento, lentoTempo: atr.lentoTempo,
-    cor: dados.cor, tipo: torre.tipo,
-  });
 
+  if (DEFESA_TORRES[torre.tipo].cadeia) {
+    defesaDispararTesla(torre, alvo, atr);
+
+    return;
+  }
+
+  defesaJogo.tiros.push(defesaMontarTiro(torre, alvo, atr));
   defesaSom(torre.tipo);
 }
 
 function defesaAcertar(tiro) {
   const j = defesaJogo;
+  const atr = tiro.atr || {};
 
   if (tiro.raio > 0) {
     for (const r of j.robos) {
-      if (!r.morto && Math.hypot(r.x - tiro.x, r.y - tiro.y) <= tiro.raio) defesaDanificar(r, tiro.dano);
+      if (r.morto || Math.hypot(r.x - tiro.x, r.y - tiro.y) > tiro.raio) continue;
+
+      defesaGolpe(r, atr, tiro.dano);
+      if (tiro.lento > 0) defesaLentidao(r, tiro.lento, tiro.lentoTempo);
     }
 
     defesaEfeito(tiro.x, tiro.y, tiro.cor, 14, 3);
     j.particulas.push({ x: tiro.x, y: tiro.y, vx: 0, vy: 0, vida: 0.4, total: 0.4, cor: tiro.cor, anel: tiro.raio });
-    defesaSom("explosao");
+    defesaSom(tiro.tipo === "canhao" ? "explosao" : "impacto");
     return;
   }
 
   if (tiro.alvo && !tiro.alvo.morto) {
-    defesaDanificar(tiro.alvo, tiro.dano);
+    defesaGolpe(tiro.alvo, atr, tiro.dano);
 
-    if (tiro.lento > 0) {
-      tiro.alvo.lentoFator = tiro.lento;
-      tiro.alvo.lentoTempo = tiro.lentoTempo;
-    }
+    if (tiro.lento > 0 && !tiro.alvo.morto) defesaLentidao(tiro.alvo, tiro.lento, tiro.lentoTempo);
+    if (tiro.ricochete) defesaRicochete(tiro);
   }
 
-  defesaEfeito(tiro.x, tiro.y, tiro.cor, 3, 1.2);
+  defesaEfeito(tiro.x, tiro.y, tiro.forte ? "#ffffff" : tiro.cor, tiro.forte ? 7 : 3, tiro.forte ? 2 : 1.2);
   defesaSom("impacto");
 }
 
@@ -454,6 +469,10 @@ function defesaPasso(dt) {
   }
 
   for (const r of j.robos) {
+    if (r.morto) continue;
+
+    defesaAtualizarEstados(r, dt);
+
     if (r.morto) continue;
 
     const fator = r.lentoTempo > 0 ? r.lentoFator : 1;
@@ -477,10 +496,13 @@ function defesaPasso(dt) {
   }
 
   for (const t of j.torres) {
-    const atr = defesaAtributos(t.tipo, t.nivel);
+    const atr = defesaAtributosDaTorre(t);
 
     t.recarga -= dt;
     t.coice = Math.max(0, (t.coice || 0) - dt);
+    t.brilho = Math.max(0, (t.brilho || 0) - dt);
+
+    if (defesaTorreEspecial(t, atr, dt)) continue;
 
     if (t.recarga > 0) continue;
 
@@ -518,6 +540,12 @@ function defesaPasso(dt) {
       tiro.y += tiro.diry * andar;
     }
   }
+
+  defesaAtualizarMinas();
+
+  for (const rz of j.raios) rz.vida -= dt;
+
+  j.raios = j.raios.filter((rz) => rz.vida > 0);
 
   for (const p of j.particulas) {
     p.x += p.vx * dt;
@@ -1183,6 +1211,10 @@ function defesaNomeDaTorre(tipo) {
     canhao: traduzir("defesa.torreCanhao"),
     gelo: traduzir("defesa.torreGelo"),
     sniper: traduzir("defesa.torreSniper"),
+    laser: traduzir("defesa.torreLaser"),
+    tesla: traduzir("defesa.torreTesla"),
+    chama: traduzir("defesa.torreChama"),
+    apoio: traduzir("defesa.torreApoio"),
   };
 
   return nomes[tipo] || tipo;
@@ -1245,13 +1277,29 @@ function defesaAtualizarSelecao() {
 
   const custo = defesaCustoDeMelhoria(t.tipo, t.nivel);
   const melhorar = document.getElementById("defesaMelhorarBtn");
+  const escolhendo = t.nivel === DEFESA_NIVEL_MAX - 1;   // nível 2: a melhoria é escolher o ramo
 
   defesaDefinirTexto("defesaMelhorarBtn", t.nivel >= DEFESA_NIVEL_MAX ? traduzir("defesa.nivelMax") : traduzir("defesa.melhorar", { custo }));
 
   if (melhorar) {
+    melhorar.classList.toggle("hidden", escolhendo);
     melhorar.disabled = t.nivel >= DEFESA_NIVEL_MAX;
     melhorar.classList.toggle("sem-sucata", t.nivel < DEFESA_NIVEL_MAX && j.sucata < custo);
   }
+
+  for (const ramo of ["a", "b"]) {
+    const botao = document.getElementById(ramo === "a" ? "defesaRamoABtn" : "defesaRamoBBtn");
+
+    if (!botao) continue;
+
+    botao.classList.toggle("hidden", !escolhendo);
+    botao.classList.toggle("sem-sucata", escolhendo && j.sucata < custo);
+
+    if (escolhendo) defesaDefinirTexto(botao.id, traduzir("defesa.ramoBtn", { letra: ramo.toUpperCase(), nome: defesaTextoRamo(t.tipo, ramo).nome, custo }));
+  }
+
+  defesaDefinirTexto("defesaSelStats", defesaEstatisticas(t));
+  defesaDefinirTexto("defesaSelHab", defesaDescricaoDaTorre(t));
 
   const foco = document.getElementById("defesaFocoBtn");
 
@@ -1489,6 +1537,24 @@ function defesaEscolherTorre(tipo) {
   defesaSom("escolher");
 }
 
+// Teclado: U melhora; no nível 2 é preciso escolher o ramo com J (A) ou K (B)
+function defesaMelhorarPorTecla(torre, ramo, simples) {
+  if (!torre) return;
+
+  const escolhendo = torre.nivel === DEFESA_NIVEL_MAX - 1;
+
+  if (simples && escolhendo) {
+    defesaAvisar(traduzir("defesa.escolhaRamo"));
+    defesaSom("semSucata");
+
+    return;
+  }
+
+  if (!simples && !escolhendo) return;
+
+  defesaMelhorar(torre, ramo);
+}
+
 // Modo automático: as ondas se encadeiam sem parar até o jogador tocar no botão de novo
 function defesaLigarAuto() {
   const j = defesaJogo;
@@ -1567,7 +1633,9 @@ function defesaTecla(evento) {
 
   if (tipo) defesaEscolherTorre(tipo);
   else if (tecla === " " || tecla === "Enter") defesaIniciarOnda();
-  else if (tecla === "u" || tecla === "U") defesaMelhorar(j.selecionada);
+  else if (tecla === "u" || tecla === "U") defesaMelhorarPorTecla(j.selecionada, "a", true);
+  else if (tecla === "j" || tecla === "J") defesaMelhorarPorTecla(j.selecionada, "a", false);
+  else if (tecla === "k" || tecla === "K") defesaMelhorarPorTecla(j.selecionada, "b", false);
   else if (tecla === "g" || tecla === "G") defesaFoco(j.selecionada);
   else if (tecla === "Delete" || tecla === "Backspace") defesaVender(j.selecionada);
   else if (tecla === "f" || tecla === "F") defesaAlternarVelocidade();
@@ -1702,6 +1770,8 @@ function iniciarDefesa() {
     });
   }
   ligar("defesaMelhorarBtn", () => defesaMelhorar(defesaJogo.selecionada));
+  ligar("defesaRamoABtn", () => defesaMelhorar(defesaJogo.selecionada, "a"));
+  ligar("defesaRamoBBtn", () => defesaMelhorar(defesaJogo.selecionada, "b"));
   ligar("defesaFocoBtn", () => defesaFoco(defesaJogo.selecionada));
   ligar("defesaVenderBtn", () => defesaVender(defesaJogo.selecionada));
 
