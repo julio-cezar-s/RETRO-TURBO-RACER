@@ -119,6 +119,7 @@ const DEFESA_SONS = {
   // 4.43.0: torres especiais
   laser: [260, () => sonTom({ freq: 880, freqFim: 760, dur: 0.3, volume: 0.05, tipo: "sawtooth", filtro: 2400, eco: 0.1 })],
   tesla: [110, () => { sonRuido({ dur: 0.07, volume: 0.22, tipo: "highpass", freq: 3000 }); sonTom({ freq: 160, freqFim: 1700, dur: 0.12, volume: 0.07, tipo: "square", filtro: 3000, eco: 0.15 }); }],
+  emp: [600, () => { sonTom({ freq: 90, freqFim: 40, dur: 0.6, volume: 0.35, eco: 0.3 }); sonRuido({ dur: 0.4, volume: 0.2, tipo: "bandpass", freq: 1200, freqFim: 200, q: 0.8 }); }],
   chama: [220, () => sonRuido({ dur: 0.28, volume: 0.16, tipo: "bandpass", freq: 700, freqFim: 350, q: 0.6, ataque: 0.03 })],
   impacto: [50, () => { sonRuido({ dur: 0.04, volume: 0.22, tipo: "bandpass", freq: 1700, q: 2 }); sonTom({ freq: 260, freqFim: 130, dur: 0.05, volume: 0.06 }); }],
   explosao: [45, () => sonExplosao({ peso: 0.55 })],
@@ -352,7 +353,7 @@ function defesaIniciarOnda() {
   if (j.ondaAtiva || j.estado !== "jogando") return false;
 
   j.onda += 1;
-  j.fila = defesaMontarOnda(j.onda);
+  j.fila = defesaMontarOnda(j.onda, j.fase);
   j.tempoOnda = 0;
   j.ondaAtiva = true;
   defesaSom("ondaInicia");
@@ -361,16 +362,48 @@ function defesaIniciarOnda() {
   return true;
 }
 
-function defesaCriarRobo(tipo) {
+// opcoes: variante (qual chefe), d (ponto do caminho onde nasce; os filhotes nascem onde o pai morreu)
+function defesaCriarRobo(tipo, opcoes = {}) {
   const j = defesaJogo;
   const modelo = DEFESA_ROBOS[tipo];
+  const chefe = tipo === "chefe" ? DEFESA_CHEFES[(opcoes.variante || 0) % DEFESA_CHEFES.length] : null;
   const vida = Math.round(modelo.vida * defesaVidaDaOnda(j.onda) * j.vidaFase);
-  const p = defesaPontoNoCaminho(j.caminho, 0);
+  const d = Math.max(0, Math.min(j.caminho.total - 0.01, opcoes.d || 0));
+  const p = defesaPontoNoCaminho(j.caminho, d);
 
-  j.robos.push({
-    tipo, d: 0, x: p.x, y: p.y, ang: p.ang, vida, vidaMax: vida, vel: modelo.vel,
+  const robo = {
+    tipo, d, x: p.x, y: p.y, ang: p.ang, vida, vidaMax: vida, vel: modelo.vel,
     lentoTempo: 0, lentoFator: 1, morto: false, fase: Math.random() * 6,
-  });
+    reducao: (chefe && chefe.reducao) || modelo.reducao || 0,
+    esquiva: modelo.esquiva || 0,
+    escudo: Math.round(vida * (modelo.escudo || (chefe && chefe.escudo) || 0)),
+    hab: chefe ? chefe.hab : [],
+    relogioHab: 0,
+    cor: chefe ? chefe.cor : modelo.cor,
+    chefeId: chefe ? chefe.id : null,
+    flash: 0,
+  };
+
+  robo.escudoMax = robo.escudo;
+  j.robos.push(robo);
+
+  if (chefe) {
+    defesaAvisar(traduzir("defesa.chefeAviso", { nome: defesaNomeDoChefe(chefe.id) }));
+  }
+
+  return robo;
+}
+
+function defesaNomeDoChefe(id) {
+  const nomes = {
+    colosso: traduzir("defesa.chefe.colosso"),
+    invocador: traduzir("defesa.chefe.invocador"),
+    gelido: traduzir("defesa.chefe.gelido"),
+    titan: traduzir("defesa.chefe.titan"),
+    mestre: traduzir("defesa.chefe.mestre"),
+  };
+
+  return nomes[id] || id;
 }
 
 function defesaEfeito(x, y, cor, qtd, forca) {
@@ -387,15 +420,37 @@ function defesaDanificar(robo, dano) {
 
   if (robo.morto) return;
 
-  robo.vida -= robo.vulnTempo > 0 ? dano * (1 + (robo.vuln || 0)) : dano;
+  let d = dano;
+
+  if (robo.reducao) d *= 1 - robo.reducao;
+  if (robo.vulnTempo > 0) d *= 1 + (robo.vuln || 0);
+
+  // o escudo absorve primeiro
+  if (robo.escudo > 0) {
+    const absorvido = Math.min(robo.escudo, d);
+
+    robo.escudo -= absorvido;
+    d -= absorvido;
+    if (dano >= 2) robo.flashEscudo = 0.15;
+  }
+
+  robo.vida -= d;
+
+  if (dano >= 2) robo.flash = 0.1;
 
   if (robo.vida <= 0) {
+    const modelo = DEFESA_ROBOS[robo.tipo];
+
     robo.morto = true;
-    j.sucata += DEFESA_ROBOS[robo.tipo].premio + defesaBonusDeAbate(robo);
+    j.sucata += modelo.premio + defesaBonusDeAbate(robo);
     j.abates += 1;
-    defesaEfeito(robo.x, robo.y, DEFESA_ROBOS[robo.tipo].cor, 10, 2.2);
+    defesaEfeito(robo.x, robo.y, robo.cor || modelo.cor, 10, 2.2);
+    defesaDestroços(robo);
     j.particulas.push({ x: robo.x, y: robo.y, vx: 0, vy: 0, vida: 0.45, total: 0.45, cor: "#ffd9a0", anel: 0.9 });
     defesaSom(robo.tipo === "chefe" ? "explosaoGrande" : "explosao");
+
+    // divisor: solta filhotes onde morreu
+    for (let i = 0; i < (modelo.divide || 0); i += 1) defesaCriarRobo("filhote", { d: robo.d + (i - 0.5) * 0.35 });
   }
 }
 
@@ -405,7 +460,7 @@ function defesaEscolherAlvo(torre, alcance) {
   let melhorGrande = null;
 
   for (const r of defesaJogo.robos) {
-    if (r.morto) continue;
+    if (r.morto || r.oculto) continue;
     if (Math.hypot(r.x - torre.x, r.y - torre.y) > alcance) continue;
     if (!melhor || r.d > melhor.d) melhor = r;
     if (torre.foco && DEFESA_ROBOS[r.tipo].grande && (!melhorGrande || r.d > melhorGrande.d)) melhorGrande = r;
@@ -446,6 +501,13 @@ function defesaAcertar(tiro) {
     return;
   }
 
+  if (tiro.alvo && !tiro.alvo.morto && tiro.alvo.esquiva && Math.random() < tiro.alvo.esquiva) {
+    // errou: o robô desviou
+    defesaEfeito(tiro.alvo.x, tiro.alvo.y, "#ffffff", 2, 1.5);
+    tiro.alvo.esquivou = 0.25;
+    return;
+  }
+
   if (tiro.alvo && !tiro.alvo.morto) {
     defesaGolpe(tiro.alvo, atr, tiro.dano);
 
@@ -465,20 +527,30 @@ function defesaPasso(dt) {
   if (j.ondaAtiva) {
     j.tempoOnda += dt;
 
-    while (j.fila.length && j.fila[0].atraso <= j.tempoOnda) defesaCriarRobo(j.fila.shift().tipo);
+    while (j.fila.length && j.fila[0].atraso <= j.tempoOnda) {
+      const item = j.fila.shift();
+
+      defesaCriarRobo(item.tipo, { variante: item.variante });
+    }
   }
 
   for (const r of j.robos) {
     if (r.morto) continue;
 
     defesaAtualizarEstados(r, dt);
+    defesaHabilidadesDoRobo(r, dt);
 
     if (r.morto) continue;
 
-    const fator = r.lentoTempo > 0 ? r.lentoFator : 1;
+    const modeloR = DEFESA_ROBOS[r.tipo];
+    const imune = r.hab.includes("imune");
+    const fator = r.lentoTempo > 0 && !imune ? r.lentoFator : 1;
+    const adrenalina = modeloR.adrenalina && r.vida < r.vidaMax * 0.5 ? 1.35 : 1;
 
     r.lentoTempo = Math.max(0, r.lentoTempo - dt);
-    r.d += r.vel * fator * dt;
+    r.flash = Math.max(0, r.flash - dt);
+    r.flashEscudo = Math.max(0, (r.flashEscudo || 0) - dt);
+    r.d += r.vel * fator * adrenalina * dt;
 
     if (r.d >= j.caminho.total) {
       r.morto = true;
@@ -497,6 +569,12 @@ function defesaPasso(dt) {
 
   for (const t of j.torres) {
     const atr = defesaAtributosDaTorre(t);
+
+    if (t.desligada > 0) {
+      t.desligada -= dt;
+      t.feixes = [];
+      continue;
+    }
 
     t.recarga -= dt;
     t.coice = Math.max(0, (t.coice || 0) - dt);
@@ -548,6 +626,7 @@ function defesaPasso(dt) {
   j.raios = j.raios.filter((rz) => rz.vida > 0);
 
   for (const p of j.particulas) {
+    p.vy += (p.g || 0) * dt;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     p.vida -= dt;

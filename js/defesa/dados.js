@@ -45,13 +45,32 @@ const DEFESA_ORDEM_TORRES = ["atiradora", "metralhadora", "canhao", "gelo", "sni
 const DEFESA_NIVEL_MAX = 3;
 
 // vel em células por segundo; vida = energia perdida se chegar à base; premio = sucata ao destruir
+// Extras (4.44.0): reducao = parte do dano que a blindagem tira; esquiva = chance de desviar de tiro; adrenalina = corre mais
+// quando está ferido; escudo = vida extra (fração da vida) que absorve primeiro; cura = cura os aliados em volta;
+// furtivo = fica invisível para as torres por períodos; divide = quantos filhotes solta ao morrer.
 const DEFESA_ROBOS = {
   batedor: { vida: 30, vel: 1.7, premio: 6, dano: 1, raio: 0.26, cor: "#7dffb0", voa: true },
-  zangao: { vida: 110, vel: 1.25, premio: 12, dano: 1, raio: 0.3, cor: "#ffcf4a", voa: true },
-  soldado: { vida: 75, vel: 1.05, premio: 9, dano: 1, raio: 0.3, cor: "#ff9f43" },
-  tanque: { vida: 240, vel: 0.62, premio: 18, dano: 2, raio: 0.38, cor: "#ff5470", grande: true },
-  chefe: { vida: 1400, vel: 0.45, premio: 140, dano: 5, raio: 0.48, cor: "#c77dff", grande: true },
+  zangao: { vida: 110, vel: 1.25, premio: 12, dano: 1, raio: 0.3, cor: "#ffcf4a", voa: true, esquiva: 0.2 },
+  soldado: { vida: 75, vel: 1.05, premio: 9, dano: 1, raio: 0.3, cor: "#ff9f43", adrenalina: true },
+  tanque: { vida: 240, vel: 0.62, premio: 18, dano: 2, raio: 0.38, cor: "#ff5470", grande: true, reducao: 0.2 },
+  chefe: { vida: 1400, vel: 0.45, premio: 140, dano: 5, raio: 0.48, cor: "#c77dff", grande: true, reducao: 0.15 },
+  escudeiro: { vida: 90, vel: 0.95, premio: 14, dano: 1, raio: 0.32, cor: "#5aa9ff", escudo: 0.9 },
+  curandeiro: { vida: 70, vel: 0.9, premio: 16, dano: 1, raio: 0.3, cor: "#52e0b0", cura: { raio: 1.8, taxa: 0.06, intervalo: 1 } },
+  fantasma: { vida: 85, vel: 1.35, premio: 15, dano: 1, raio: 0.3, cor: "#b8c0ff", furtivo: { oculto: 2.0, visivel: 1.6 } },
+  divisor: { vida: 170, vel: 0.8, premio: 14, dano: 1, raio: 0.36, cor: "#ff7ad9", divide: 2 },
+  filhote: { vida: 28, vel: 1.7, premio: 3, dano: 1, raio: 0.2, cor: "#ff9de6" },
 };
+
+// Chefes: um por fase (o ramo do chefe segue a fase). hab: habilidades que ele usa durante a luta.
+//   emp = desliga as torres por perto; invocar = chama batedores; escudoRegen = escudo que se recompõe; imune = ignora lentidão;
+//   cura = cura os robôs em volta
+const DEFESA_CHEFES = [
+  { id: "colosso", cor: "#c77dff", hab: ["emp"] },
+  { id: "invocador", cor: "#ffb347", hab: ["invocar"] },
+  { id: "gelido", cor: "#7fd9ff", hab: ["escudoRegen"], escudo: 0.3 },
+  { id: "titan", cor: "#ff6a3d", hab: ["imune"], reducao: 0.32 },
+  { id: "mestre", cor: "#ff5ccf", hab: ["emp", "cura"] },
+];
 
 function defesaCustoDeMelhoria(tipo, nivel) {
   const base = DEFESA_TORRES[tipo].custo;
@@ -134,26 +153,51 @@ function defesaVidaDaOnda(onda) {
   return 1 + 0.16 * n + 0.012 * n * n;
 }
 
-// Lista de robôs de uma onda: [{ tipo, atraso }] (atraso em segundos desde o início da onda)
-function defesaMontarOnda(onda) {
+// Lista de robôs de uma onda: [{ tipo, atraso, variante? }] (atraso em segundos desde o início da onda)
+// Ondas 1 e 2 são simples; da 3 em diante cada onda tem um tema: blindada, especial, mista ou enxame.
+function defesaMontarOnda(onda, fase = 0) {
   const lista = [];
   const total = 6 + onda * 2;
   const passo = Math.max(0.45, 1.0 - onda * 0.04);
   let t = 0;
 
-  for (let i = 0; i < total; i += 1) {
+  const tema = onda < 3 ? "inicio" : ["enxame", "mista", "blindada", "especial"][onda % 4];
+  const quantidade = tema === "enxame" ? Math.round(total * 1.6) : tema === "blindada" ? Math.round(total * 0.8) : total;
+  const intervalo = tema === "enxame" ? passo * 0.55 : passo;
+
+  for (let i = 0; i < quantidade; i += 1) {
     let tipo = "batedor";
 
-    if (onda >= 2 && i % 3 === 1) tipo = "soldado";
-    if (onda >= 3 && i % 4 === 2) tipo = "zangao";
-    if (onda >= 4 && i % 5 === 4) tipo = "tanque";
-    if (onda >= 7 && i % 4 === 3) tipo = "tanque";
+    if (tema === "enxame") {
+      if (i % 4 === 3 && onda >= 3) tipo = "zangao";
+      if (i % 9 === 8 && onda >= 6) tipo = "soldado";
+    } else if (tema === "blindada") {
+      tipo = ["soldado", "escudeiro", "tanque"][i % 3];
+      if (onda < 4 && tipo === "tanque") tipo = "soldado";
+    } else if (tema === "especial") {
+      const ciclo = ["soldado", "divisor", "fantasma", "zangao", "curandeiro"];
+
+      tipo = ciclo[i % ciclo.length];
+      if (tipo === "curandeiro" && onda < 5) tipo = "soldado";
+      if ((tipo === "fantasma" || tipo === "divisor") && onda < 4) tipo = "batedor";
+    } else {
+      if (onda >= 2 && i % 3 === 1) tipo = "soldado";
+      if (onda >= 3 && i % 4 === 2) tipo = "zangao";
+      if (onda >= 4 && i % 5 === 4) tipo = "tanque";
+      if (onda >= 7 && i % 4 === 3) tipo = "tanque";
+      if (tema === "mista" && onda >= 4 && i % 7 === 5) tipo = "escudeiro";
+    }
 
     lista.push({ tipo, atraso: t });
-    t += passo * (tipo === "tanque" ? 1.5 : 1);
+    t += intervalo * (tipo === "tanque" ? 1.5 : 1);
   }
 
-  if (onda % 5 === 0) lista.push({ tipo: "chefe", atraso: t + 1.5 });
+  if (onda % 5 === 0) {
+    lista.push({ tipo: "chefe", atraso: t + 1.5, variante: fase % DEFESA_CHEFES.length });
+
+    // a partir da onda 10 vem um segundo chefe, de outro tipo
+    if (onda >= 10) lista.push({ tipo: "chefe", atraso: t + 7, variante: (fase + 1) % DEFESA_CHEFES.length });
+  }
 
   return lista;
 }

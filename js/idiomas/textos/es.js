@@ -188,6 +188,8 @@ registrarIdioma({
       torreTesla: "BOBINA TESLA",
       torreChama: "LANZALLAMAS",
       torreApoio: "APOYO",
+      chefeAviso: "¡Jefe: {nome}!",
+      chefe: { colosso: "COLOSO", invocador: "CONVOCADOR", gelido: "HELADO", titan: "TITÁN", mestre: "MAESTRO" },
       statsTiro: "DAÑO {dano} · ALCANCE {alc} · {cad} DISPAROS/s",
       statsContinuo: "DAÑO {dano}/s · ALCANCE {alc}",
       statsApoio: "REFUERZO +{dano}% DAÑO · +{cad}% VELOCIDAD · ALCANCE {alc}",

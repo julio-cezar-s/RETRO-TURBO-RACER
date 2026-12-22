@@ -276,6 +276,22 @@ function defesaDesenharTorre(ctx, t, x, y, cel, alpha = 1) {
     defesaCirculo(ctx, x + cel * 0.3, y - alturaPedestal - cel * 0.3, cel * 0.06, "#ff465a");
   }
 
+  // desligada por pulso EMP: faíscas azuis e um "X" apagado
+  if (t.desligada > 0) {
+    defesaBrilho(ctx, x, y - cel * 0.4, cel * 0.5, "#8fd9ff", 0.3 + 0.2 * Math.sin(tempo * 30));
+    ctx.strokeStyle = "rgba(190,230,255,0.9)";
+    ctx.lineWidth = Math.max(1, cel * 0.02);
+
+    for (let i = 0; i < 3; i += 1) {
+      const a = Math.random() * Math.PI * 2;
+
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a) * cel * 0.1, y - cel * 0.4 + Math.sin(a) * cel * 0.1);
+      ctx.lineTo(x + Math.cos(a + 0.4) * cel * 0.3, y - cel * 0.4 + Math.sin(a + 0.4) * cel * 0.3);
+      ctx.stroke();
+    }
+  }
+
   ctx.globalAlpha = 1;
 }
 

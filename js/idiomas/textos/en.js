@@ -188,6 +188,8 @@ registrarIdioma({
       torreTesla: "TESLA COIL",
       torreChama: "FLAMER",
       torreApoio: "SUPPORT",
+      chefeAviso: "Boss: {nome}!",
+      chefe: { colosso: "COLOSSUS", invocador: "SUMMONER", gelido: "FROSTBORN", titan: "TITAN", mestre: "MASTER" },
       statsTiro: "DAMAGE {dano} / RANGE {alc} / {cad} SHOTS/s",
       statsContinuo: "DAMAGE {dano}/s / RANGE {alc}",
       statsApoio: "BOOST +{dano}% DAMAGE / +{cad}% SPEED / RANGE {alc}",
