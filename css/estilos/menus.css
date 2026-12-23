@@ -1535,3 +1535,55 @@
 .defesa-selecao .defesa-sel-nome {
   font-size: 0.74rem;
 }
+
+
+/* Botões organizados (4.46.4) */
+
+/* A escolha de jogos tem as Opções sempre à vista no canto de cima (antes ficavam no fim da lista e sumiam no celular) */
+#hubScreen .hub-opcoes {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 12px;
+  min-height: 0;
+  font-size: 0.75rem;
+  z-index: 2;
+}
+
+/* Pausa do tiro no alto, no meio da tela: a base é do joystick e dos botões, e o canto de cima direito é do mapa */
+.tiro-pausa {
+  top: 8px;
+  bottom: auto;
+}
+
+.tiro-pausa.lab-pausa {
+  left: auto;
+  margin-left: 0;
+}
+
+/* Celular deitado: os painéis do tiro, do labirinto e da defesa usam duas colunas, para o Sair não ficar escondido */
+@media (max-height: 420px) and (min-aspect-ratio: 1/1) {
+  .tiro-painel-caixa {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    width: min(94%, 600px);
+    gap: 5px 8px;
+  }
+
+  .tiro-painel-caixa > * {
+    flex: 1 1 100%;
+  }
+
+  .tiro-painel-caixa > .menu-btn {
+    flex: 1 1 44%;
+  }
+
+  .tiro-painel-caixa > .hidden {
+    display: none;
+  }
+}

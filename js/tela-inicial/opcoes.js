@@ -4,8 +4,10 @@
 
 // Chamado por inicio/pronto.js quando todos os scripts já carregaram.
 function iniciarOpcoes() {
+  // Além dos botões fixos, os painéis do tiro, do labirinto e da defesa têm um botão rápido de som (data-botao-som, 4.46.4)
   const botoesSom = ["optionsSoundBtn", "soundBtn"]
-    .map((id) => document.getElementById(id));
+    .map((id) => document.getElementById(id))
+    .concat([...document.querySelectorAll("[data-botao-som]")]);
 
   const botoesParticulas = ["optionsParticlesBtn", "particlesBtn"]
     .map((id) => document.getElementById(id));
