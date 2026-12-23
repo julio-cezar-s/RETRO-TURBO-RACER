@@ -4,8 +4,41 @@
    quando anda para cima ou para baixo na tela aparece de frente (olhos no meio).
 */
 
-// Perna articulada: do quadril ao pé, com o joelho dobrado
-function defesaPerna(ctx, x0, y0, x1, y1, dobra, largura, cor) {
+// Pinça de aço: duas garras curvas que se abrem e fecham (abre: 0 = fechada, 1 = bem aberta)
+function defesaPinca(ctx, x, y, ang, tam, abre, largura, aco) {
+  const dx = Math.cos(ang);
+  const dy = Math.sin(ang);
+  const px = -dy;
+  const py = dx;
+
+  ctx.lineCap = "round";
+
+  for (const lado of [-1, 1]) {
+    const bx = x + px * lado * largura * 0.3;
+    const by = y + py * lado * largura * 0.3;
+    const cx = x + dx * tam * 0.55 + px * lado * tam * (0.3 + 0.35 * abre);
+    const cy = y + dy * tam * 0.55 + py * lado * tam * (0.3 + 0.35 * abre);
+    const tx = x + dx * tam + px * lado * tam * (0.04 + 0.3 * abre);
+    const ty = y + dy * tam + py * lado * tam * (0.04 + 0.3 * abre);
+
+    for (const [w, c] of [[largura * 0.8 + 2, "#0b0f1a"], [largura * 0.8, aco], [Math.max(1, largura * 0.18), "rgba(255,255,255,0.55)"]]) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.quadraticCurveTo(cx, cy, tx, ty);
+      ctx.stroke();
+    }
+
+    defesaCirculo(ctx, tx, ty, Math.max(1, largura * 0.2), "#f4f8ff");     // ponta afiada brilhando
+  }
+
+  ctx.lineCap = "butt";
+}
+
+// Perna de aço articulada: coxa, canela com pistão hidráulico, junta parafusada e pinça no lugar do pé.
+// A pinça abre quando o pé está levantado e fecha ao pisar (a não ser que "abre" seja informado).
+function defesaPerna(ctx, x0, y0, x1, y1, dobra, largura, cor, abre) {
   const mx = (x0 + x1) / 2;
   const my = (y0 + y1) / 2;
   const dx = x1 - x0;
@@ -13,26 +46,56 @@ function defesaPerna(ctx, x0, y0, x1, y1, dobra, largura, cor) {
   const comp = Math.hypot(dx, dy) || 1;
   const jx = mx - (dy / comp) * dobra;
   const jy = my + (dx / comp) * dobra;
+  const aco = defesaMisturar(cor, "#b4bfd6", 0.55);
+  const escuro = defesaMisturar(cor, "#0b0f1a", 0.3);
 
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  for (const [w, c] of [[largura + 2, "rgba(5,8,16,0.8)"], [largura, cor], [Math.max(1, largura * 0.25), "rgba(255,255,255,0.28)"]]) {
-    ctx.strokeStyle = c;
-    ctx.lineWidth = w;
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.lineTo(jx, jy);
-    ctx.lineTo(x1, y1);
-    ctx.stroke();
+  // pistão hidráulico acompanhando a perna
+  const nx = -(jy - y0);
+  const ny = jx - x0;
+  const nc = Math.hypot(nx, ny) || 1;
+  const off = largura * 0.85;
+
+  ctx.strokeStyle = "rgba(10,14,24,0.85)";
+  ctx.lineWidth = Math.max(1.5, largura * 0.32);
+  ctx.beginPath();
+  ctx.moveTo(x0 + (jx - x0) * 0.25 + (nx / nc) * off, y0 + (jy - y0) * 0.25 + (ny / nc) * off);
+  ctx.lineTo(jx + (x1 - jx) * 0.35 + (nx / nc) * off * 0.4, jy + (y1 - jy) * 0.35 + (ny / nc) * off * 0.4);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(220,230,255,0.7)";
+  ctx.lineWidth = Math.max(1, largura * 0.12);
+  ctx.stroke();
+
+  // coxa (mais grossa) e canela (mais fina), cada uma com contorno, aço e brilho
+  for (const [ax, ay, bx, by, w] of [[x0, y0, jx, jy, largura], [jx, jy, x1, y1, largura * 0.78]]) {
+    for (const [ww, c] of [[w + 2.5, "rgba(5,8,16,0.9)"], [w, escuro], [w * 0.66, aco], [Math.max(1, w * 0.18), "rgba(255,255,255,0.45)"]]) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = ww;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+    }
   }
 
   ctx.lineCap = "butt";
-  defesaCirculo(ctx, x1, y1, largura * 0.75, cor);
-  defesaCirculo(ctx, x0, y0, largura * 0.8, cor);
+
+  // junta do joelho e do quadril com parafuso
+  for (const [jx0, jy0, r] of [[jx, jy, largura * 0.85], [x0, y0, largura * 0.8]]) {
+    defesaCirculo(ctx, jx0, jy0, r, aco, "#0b0f1a", 1.2);
+    defesaCirculo(ctx, jx0, jy0, r * 0.42, "#2a3350");
+    defesaCirculo(ctx, jx0 - r * 0.15, jy0 - r * 0.15, r * 0.14, "#f4f8ff");
+  }
+
+  const levanta = Math.max(0, Math.min(1, -y1 / Math.max(1, largura * 3)));
+  const angCanela = Math.atan2(y1 - jy, x1 - jx);
+
+  defesaPinca(ctx, x1, y1, Math.atan2(Math.sin(angCanela) + 0.25, Math.cos(angCanela) + 0.35), largura * 3.2, abre === undefined ? 0.2 + levanta * 0.8 : abre, largura, aco);
 }
 
-// Corpo oval com luz do alto
+// Corpo oval de aço: luz do alto, aro chanfrado, linha de junção do casco e rebites
 function defesaOval(ctx, x, y, rx, ry, cor, contorno, linha = 1.5) {
   const g = ctx.createRadialGradient(x - rx * 0.35, y - ry * 0.45, Math.min(rx, ry) * 0.1, x, y, Math.max(rx, ry));
 
@@ -48,6 +111,30 @@ function defesaOval(ctx, x, y, rx, ry, cor, contorno, linha = 1.5) {
     ctx.strokeStyle = contorno;
     ctx.lineWidth = linha;
     ctx.stroke();
+  }
+
+  if (Math.min(rx, ry) < 4) return;
+
+  // brilho no aro de cima e sombra no de baixo
+  ctx.lineWidth = Math.max(1, Math.min(rx, ry) * 0.09);
+  ctx.strokeStyle = "rgba(255,255,255,0.4)";
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx * 0.9, ry * 0.9, 0, Math.PI * 1.05, Math.PI * 1.75);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(0,0,0,0.35)";
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx * 0.9, ry * 0.9, 0, Math.PI * 0.05, Math.PI * 0.75);
+  ctx.stroke();
+
+  // emenda do casco e rebites
+  if (rx > 9) {
+    ctx.strokeStyle = "rgba(0,0,0,0.3)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(x, y + ry * 0.1, rx * 0.97, ry * 0.5, 0, Math.PI * 0.08, Math.PI * 0.92);
+    ctx.stroke();
+
+    for (const a of [0.2, 0.5, 0.8]) defesaCirculo(ctx, x + Math.cos(Math.PI * a) * rx * 0.78, y + Math.sin(Math.PI * a) * ry * 0.78, Math.max(0.8, rx * 0.035), "#cfd8ee");
   }
 }
 
@@ -108,6 +195,11 @@ function defesaDesenharRobo(ctx, r, cel, ox, oy) {
       ctx.stroke();
     }
 
+    // pinças recolhidas embaixo, como o trem de pouso de um drone
+    for (const lx of [-1, 1]) {
+      defesaPerna(ctx, lx * rad * 0.3, cy + rad * 0.45, lx * rad * 0.55, cy + rad * 1.05 + Math.sin(t * 4 + lx) * rad * 0.06, rad * 0.14 * lx, rad * 0.1, "#1f2740", 0.25 + 0.2 * Math.sin(t * 5 + lx));
+    }
+
     defesaCirculo(ctx, 0, cy, rad * 0.64, cor, "#14301f", 1.5);
     defesaOlho(ctx, rad * 0.3 * ex, cy - rad * 0.02, rad * 0.22, olho);
 
@@ -134,6 +226,10 @@ function defesaDesenharRobo(ctx, r, cel, ox, oy) {
     }
 
     defesaLinha(ctx, -rad * 0.9, cy + rad * 0.05, -rad * 1.35, cy + rad * 0.25, rad * 0.16, "#2a3350");
+    for (const lx of [-0.5, 0, 0.5]) {
+      defesaPerna(ctx, lx * rad, cy + rad * 0.35, lx * rad * 1.2 + rad * 0.15, cy + rad * 1.0 + Math.sin(t * 6 + lx * 4) * rad * 0.07, rad * 0.1, rad * 0.09, "#3a2410", 0.3);
+    }
+
     defesaOval(ctx, 0, cy, rad * 1.0, rad * 0.6, cor, "#3a2410", 1.5);
     defesaCirculo(ctx, rad * 0.55 * (ex ? 1 : 0.2), cy - rad * 0.05, rad * 0.3, "#2a3350");
     defesaOlho(ctx, rad * 0.62 * ex, cy - rad * 0.05, rad * 0.16, olho);
@@ -187,6 +283,14 @@ function defesaDesenharRobo(ctx, r, cel, ox, oy) {
     pernas("#2e0e16", -1, 1.1);                            // pernas do lado de lá
     defesaOval(ctx, 0, quadril - rad * 0.1, rad * 1.05, rad * 0.62, cor, "#4a1520", 2);
     pernas("#4a1520", 1, 1.25);                            // pernas do lado de cá, na frente do corpo
+
+    // duas garras grandes na frente, abrindo e fechando como as de um caranguejo
+    for (const [lado2, dyp] of [[-1, -0.2], [1, 0.05]]) {
+      const ab = 0.55 + 0.45 * Math.sin(t * 3.2 + lado2 * 1.4 + r.fase);
+      const gx = (ex ? 1.55 : 0.5) * rad;
+
+      defesaPerna(ctx, rad * 0.75 * (ex ? 1 : 0.5), quadril - rad * (0.25 - dyp), gx, -rad * (0.55 - dyp * 0.6) - Math.abs(Math.sin(passo)) * rad * 0.08, rad * 0.35 * lado2, rad * 0.17, lado2 < 0 ? "#2e0e16" : "#5a1a28", ab);
+    }
     defesaOval(ctx, -rad * 0.1, quadril - rad * 0.62, rad * 0.45, rad * 0.32, "#7a2335", "#2a0c14", 1.5);
     defesaLinha(ctx, rad * 0.1, quadril - rad * 0.65, rad * 1.0 * (ex ? 1 : 0.4), quadril - rad * 0.58, rad * 0.16, "#cfd8ee");
     defesaOlho(ctx, rad * 0.62 * ex, quadril - rad * 0.2, rad * 0.14, olho);
@@ -318,6 +422,13 @@ function defesaDesenharRobo(ctx, r, cel, ox, oy) {
     defesaOval(ctx, rad * 0.05 * ex, quadril - rad * 0.55, rad * 0.62, rad * 0.6, "#8a4ad0", "#2a1450", 2);
     defesaCirculo(ctx, rad * 0.05 * ex, quadril - rad * 0.55, rad * (0.3 + 0.05 * Math.sin(t * 6)), frio ? "#bff0ff" : "#ff5a7a");
     defesaLinha(ctx, rad * 0.2, quadril - rad * 1.2, rad * 1.25 * (ex ? 1 : 0.4), quadril - rad * 1.12, rad * 0.24, "#cfd8ee");
+    // garras de aço nos braços, na frente do corpo
+    for (const lado2 of [-1, 1]) {
+      const ab = 0.5 + 0.5 * Math.sin(t * 2.4 + lado2 * 1.7 + r.fase);
+
+      defesaPerna(ctx, rad * 0.45 * (ex ? 1 : 0.4), quadril - rad * 1.0, (ex ? 1.75 : 0.9) * rad, -rad * (0.7 + 0.1 * lado2), rad * 0.5 * lado2, rad * 0.22, lado2 < 0 ? "#241540" : "#3a2060", ab);
+    }
+
     defesaCirculo(ctx, rad * 0.1 * ex, quadril - rad * 1.45, rad * 0.35, "#1a1030", "#4a2a80", 1.5);
     defesaOlho(ctx, rad * 0.16 * ex, quadril - rad * 1.45, rad * 0.12, olho);
 
