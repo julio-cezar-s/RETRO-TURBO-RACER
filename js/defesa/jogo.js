@@ -24,6 +24,7 @@ const defesaJogo = {
   particulas: [],
   minas: [],
   raios: [],
+  tirosInimigos: [],
   energia: DEFESA.energiaInicial,
   sucata: DEFESA.sucataInicial,
   onda: 0,
@@ -119,6 +120,7 @@ const DEFESA_SONS = {
   // 4.43.0: torres especiais
   laser: [260, () => sonTom({ freq: 880, freqFim: 760, dur: 0.3, volume: 0.05, tipo: "sawtooth", filtro: 2400, eco: 0.1 })],
   tesla: [110, () => { sonRuido({ dur: 0.07, volume: 0.22, tipo: "highpass", freq: 3000 }); sonTom({ freq: 160, freqFim: 1700, dur: 0.12, volume: 0.07, tipo: "square", filtro: 3000, eco: 0.15 }); }],
+  ataqueRobo: [160, () => { sonTom({ freq: 320, freqFim: 80, dur: 0.28, volume: 0.28, tipo: "sawtooth", filtro: 1600, eco: 0.1 }); sonRuido({ dur: 0.1, volume: 0.18, tipo: "lowpass", freq: 900 }); }],
   emp: [600, () => { sonTom({ freq: 90, freqFim: 40, dur: 0.6, volume: 0.35, eco: 0.3 }); sonRuido({ dur: 0.4, volume: 0.2, tipo: "bandpass", freq: 1200, freqFim: 200, q: 0.8 }); }],
   chama: [220, () => sonRuido({ dur: 0.28, volume: 0.16, tipo: "bandpass", freq: 700, freqFim: 350, q: 0.6, ataque: 0.03 })],
   impacto: [50, () => { sonRuido({ dur: 0.04, volume: 0.22, tipo: "bandpass", freq: 1700, q: 2 }); sonTom({ freq: 260, freqFim: 130, dur: 0.05, volume: 0.06 }); }],
@@ -212,6 +214,7 @@ function defesaNovaPartida(fase = defesaJogo.faseEscolhida) {
   j.particulas = [];
   j.minas = [];
   j.raios = [];
+  j.tirosInimigos = [];
   j.energia = DEFESA.energiaInicial;
   j.sucata = cfg.sucata;
   j.onda = 0;
@@ -262,7 +265,7 @@ function defesaColocar(col, linha, tipo) {
     return false;
   }
 
-  const torre = { tipo, col, linha, x: col + 0.5, y: linha + 0.5, nivel: 1, recarga: 0.2, ang: -Math.PI / 2, investido: dados.custo, focoComprado: false, foco: false, ramo: null, contagem: 0 };
+  const torre = { tipo, col, linha, x: col + 0.5, y: linha + 0.5, nivel: 1, recarga: 0.2, ang: -Math.PI / 2, investido: dados.custo, focoComprado: false, foco: false, ramo: null, contagem: 0, vida: defesaVidaDaTorre(1), vidaMax: defesaVidaDaTorre(1) };
 
   j.sucata -= dados.custo;
   j.torres.push(torre);
@@ -294,6 +297,8 @@ function defesaMelhorar(torre, ramo = "a") {
   if (torre.nivel >= DEFESA_NIVEL_MAX) torre.ramo = ramo === "b" ? "b" : "a";
 
   torre.brilho = 0.7;
+  torre.vidaMax = defesaVidaDaTorre(torre.nivel);
+  torre.vida = torre.vidaMax;
 
   defesaSom("melhorar");
 
@@ -550,7 +555,9 @@ function defesaPasso(dt) {
     r.lentoTempo = Math.max(0, r.lentoTempo - dt);
     r.flash = Math.max(0, r.flash - dt);
     r.flashEscudo = Math.max(0, (r.flashEscudo || 0) - dt);
-    r.d += r.vel * fator * adrenalina * dt;
+    const parado = defesaRoboAtaca(r, dt);        // tanque e chefe param para atirar numa torre
+
+    r.d += parado ? 0 : r.vel * fator * adrenalina * dt;
 
     if (r.d >= j.caminho.total) {
       r.morto = true;
@@ -578,6 +585,7 @@ function defesaPasso(dt) {
 
     t.recarga -= dt;
     t.coice = Math.max(0, (t.coice || 0) - dt);
+    t.flashDano = Math.max(0, (t.flashDano || 0) - dt);
     t.brilho = Math.max(0, (t.brilho || 0) - dt);
 
     if (defesaTorreEspecial(t, atr, dt)) continue;
@@ -622,6 +630,9 @@ function defesaPasso(dt) {
   defesaAtualizarMinas();
 
   for (const rz of j.raios) rz.vida -= dt;
+  for (const ti of j.tirosInimigos) ti.vida -= dt;
+
+  j.tirosInimigos = j.tirosInimigos.filter((ti) => ti.vida > 0);
 
   j.raios = j.raios.filter((rz) => rz.vida > 0);
 
@@ -646,6 +657,9 @@ function defesaPasso(dt) {
 
     j.ondaAtiva = false;
     j.sucata += bonus;
+
+    for (const t of j.torres) t.vida = t.vidaMax;     // as torres se consertam entre as ondas
+
     defesaAvisar(traduzir("defesa.ondaVencida", { n: j.onda, bonus }));
     defesaSom("ondaVencida");
 
@@ -1377,7 +1391,7 @@ function defesaAtualizarSelecao() {
     if (escolhendo) defesaDefinirTexto(botao.id, traduzir("defesa.ramoBtn", { letra: ramo.toUpperCase(), nome: defesaTextoRamo(t.tipo, ramo).nome, custo }));
   }
 
-  defesaDefinirTexto("defesaSelStats", defesaEstatisticas(t));
+  defesaDefinirTexto("defesaSelStats", `${defesaEstatisticas(t)}  ${traduzir("defesa.statsIntegridade", { v: Math.ceil(t.vida), m: t.vidaMax })}`);
   defesaDefinirTexto("defesaSelHab", defesaDescricaoDaTorre(t));
 
   const foco = document.getElementById("defesaFocoBtn");

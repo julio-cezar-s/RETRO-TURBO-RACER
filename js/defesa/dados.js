@@ -52,14 +52,22 @@ const DEFESA_ROBOS = {
   batedor: { vida: 30, vel: 1.7, premio: 6, dano: 1, raio: 0.26, cor: "#7dffb0", voa: true },
   zangao: { vida: 110, vel: 1.25, premio: 12, dano: 1, raio: 0.3, cor: "#ffcf4a", voa: true, esquiva: 0.2 },
   soldado: { vida: 75, vel: 1.05, premio: 9, dano: 1, raio: 0.3, cor: "#ff9f43", adrenalina: true },
-  tanque: { vida: 240, vel: 0.62, premio: 18, dano: 2, raio: 0.38, cor: "#ff5470", grande: true, reducao: 0.2 },
-  chefe: { vida: 1400, vel: 0.45, premio: 140, dano: 5, raio: 0.48, cor: "#c77dff", grande: true, reducao: 0.15 },
+  tanque: { vida: 240, vel: 0.62, premio: 18, dano: 2, raio: 0.38, cor: "#ff5470", grande: true, reducao: 0.2, ataque: { dano: 28, intervalo: 2.6, alcance: 1.9 } },
+  chefe: { vida: 1400, vel: 0.45, premio: 140, dano: 5, raio: 0.48, cor: "#c77dff", grande: true, reducao: 0.15, ataque: { dano: 42, intervalo: 2.0, alcance: 2.6 } },
   escudeiro: { vida: 90, vel: 0.95, premio: 14, dano: 1, raio: 0.32, cor: "#5aa9ff", escudo: 0.9 },
   curandeiro: { vida: 70, vel: 0.9, premio: 16, dano: 1, raio: 0.3, cor: "#52e0b0", cura: { raio: 1.8, taxa: 0.06, intervalo: 1 } },
   fantasma: { vida: 85, vel: 1.35, premio: 15, dano: 1, raio: 0.3, cor: "#b8c0ff", furtivo: { oculto: 2.0, visivel: 1.6 } },
   divisor: { vida: 170, vel: 0.8, premio: 14, dano: 1, raio: 0.36, cor: "#ff7ad9", divide: 2 },
   filhote: { vida: 28, vel: 1.7, premio: 3, dano: 1, raio: 0.2, cor: "#ff9de6" },
 };
+
+// Ataque dos robôs grandes às torres (4.45.0): da fase 2 em diante (índice 1) tanque e chefe PARAM quando há uma torre ao alcance
+// e atiram nela de tempos em tempos, até a torre explodir ou o robô ser destruído. Entre uma onda e outra as torres se consertam.
+const DEFESA_ATAQUE = { faseMinima: 1, vidaBase: 100, vidaPorNivel: 40, danoPorFase: 0.1 };
+
+function defesaVidaDaTorre(nivel) {
+  return DEFESA_ATAQUE.vidaBase + DEFESA_ATAQUE.vidaPorNivel * (Math.max(1, nivel) - 1);
+}
 
 // Chefes: um por fase (o ramo do chefe segue a fase). hab: habilidades que ele usa durante a luta.
 //   emp = desliga as torres por perto; invocar = chama batedores; escudoRegen = escudo que se recompõe; imune = ignora lentidão;

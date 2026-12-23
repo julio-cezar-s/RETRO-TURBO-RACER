@@ -386,6 +386,11 @@ function defesaDesenharRobo(ctx, r, cel, ox, oy) {
   // acertado agora há pouco: clarão branco; ferido: faíscas saindo do corpo
   if (r.flash > 0) defesaBrilho(ctx, x, centro, rad * 1.1, "#ffffff", 0.6 * (r.flash / 0.1));
 
+  // robô grande atirando numa torre: clarão na boca do canhão
+  if (r.disparou > 0 && r.mira !== undefined) {
+    defesaBrilho(ctx, x + Math.cos(r.mira) * rad * 1.3, centro + Math.sin(r.mira) * k * rad * 1.3, rad * 1.1, "#ff4d6d", 0.9 * (r.disparou / 0.25));
+  }
+
   if (r.vida / r.vidaMax < 0.6 && Math.sin(t * 23 + r.fase * 5) > 0.55) {
     defesaBrilho(ctx, x + Math.sin(t * 31 + r.fase) * rad * 0.6, centro + Math.cos(t * 17 + r.fase) * rad * 0.5, rad * 0.22, "#ffe08a", 0.9);
   }

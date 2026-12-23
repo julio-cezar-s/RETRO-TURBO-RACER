@@ -276,6 +276,33 @@ function defesaDesenharTorre(ctx, t, x, y, cel, alpha = 1) {
     defesaCirculo(ctx, x + cel * 0.3, y - alturaPedestal - cel * 0.3, cel * 0.06, "#ff465a");
   }
 
+  // ataque de robô grande: clarão, barra de integridade, fumaça e fogo quando está quase caindo
+  if (t.flashDano > 0) defesaBrilho(ctx, x, y - cel * 0.4, cel * 0.6, "#ff4d6d", 0.55 * (t.flashDano / 0.2));
+
+  if (t.vida < t.vidaMax) {
+    const frac = Math.max(0, t.vida / t.vidaMax);
+    const larg = cel * 0.62;
+    const by = cy - cel * 0.92;
+
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.fillRect(cx - larg / 2 - 1, by - 1, larg + 2, 6);
+    ctx.fillStyle = frac > 0.5 ? "#7dffb0" : frac > 0.25 ? "#ffd23f" : "#ff5470";
+    ctx.fillRect(cx - larg / 2, by, larg * frac, 4);
+
+    if (frac < 0.5) {
+      for (let i = 0; i < 2; i += 1) {
+        const f = (tempo * 1.2 + i * 0.5) % 1;
+
+        ctx.fillStyle = `rgba(55,55,65,${0.5 * (1 - f)})`;
+        ctx.beginPath();
+        ctx.arc(cx + Math.sin(tempo * 4 + i) * cel * 0.06, cy - cel * (0.1 + f * 0.5), cel * (0.05 + f * 0.1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    if (frac < 0.25 && Math.sin(tempo * 20) > 0) defesaBrilho(ctx, cx + cel * 0.08, cy - cel * 0.05, cel * 0.2, "#ff9a3a", 0.8);
+  }
+
   // desligada por pulso EMP: faíscas azuis e um "X" apagado
   if (t.desligada > 0) {
     defesaBrilho(ctx, x, y - cel * 0.4, cel * 0.5, "#8fd9ff", 0.3 + 0.2 * Math.sin(tempo * 30));
