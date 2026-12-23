@@ -222,6 +222,9 @@ function defesaNovaPartida(fase = defesaJogo.faseEscolhida) {
   j.auto = false;
   j.fila = [];
   j.tempoOnda = 0;
+  j.reforcos = 0;
+  j.reforcoRelogio = 0;
+  j.sucataFracao = 0;
   j.abates = 0;
   j.compra = null;
   j.selecionada = null;
@@ -360,6 +363,8 @@ function defesaIniciarOnda() {
   j.onda += 1;
   j.fila = defesaMontarOnda(j.onda, j.fase);
   j.tempoOnda = 0;
+  j.reforcos = 0;
+  j.reforcoRelogio = 0;
   j.ondaAtiva = true;
   defesaSom("ondaInicia");
   if (j.onda % 5 === 0) defesaSom("chefeAlerta");
@@ -537,6 +542,8 @@ function defesaPasso(dt) {
 
       defesaCriarRobo(item.tipo, { variante: item.variante });
     }
+
+    defesaReforcosDoCerco(dt);
   }
 
   for (const r of j.robos) {

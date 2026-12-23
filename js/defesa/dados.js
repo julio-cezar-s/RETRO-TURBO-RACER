@@ -63,7 +63,9 @@ const DEFESA_ROBOS = {
 
 // Ataque dos robôs grandes às torres (4.45.0): da fase 2 em diante (índice 1) tanque e chefe PARAM quando há uma torre ao alcance
 // e atiram nela de tempos em tempos, até a torre explodir ou o robô ser destruído. Entre uma onda e outra as torres se consertam.
-const DEFESA_ATAQUE = { faseMinima: 1, vidaBase: 100, vidaPorNivel: 40, danoPorFase: 0.1 };
+// Enquanto um robô grande segura a fila atirando numa torre (4.45.1) chegam reforços (batedores e soldados) e a base paga
+// uma ajuda em sucata por segundo, para o jogador não ficar sem dinheiro para construir mais torres.
+const DEFESA_ATAQUE = { faseMinima: 1, vidaBase: 100, vidaPorNivel: 40, danoPorFase: 0.1, reforcoIntervalo: 2.2, reforcoMax: 14, sucataPorSegundo: 2 };
 
 function defesaVidaDaTorre(nivel) {
   return DEFESA_ATAQUE.vidaBase + DEFESA_ATAQUE.vidaPorNivel * (Math.max(1, nivel) - 1);

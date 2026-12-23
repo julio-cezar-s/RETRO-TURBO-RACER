@@ -795,3 +795,29 @@ function defesaDesenharAtaquesDosRobos(ctx) {
     defesaBrilho(ctx, x1, y1, cel * (0.35 + 0.25 * (1 - f)), "#ff4d6d", 0.8 * f);
   }
 }
+
+// Enquanto algum robô grande está parado atirando numa torre: chegam reforços e a base ajuda com sucata
+function defesaReforcosDoCerco(dt) {
+  const j = defesaJogo;
+
+  if (!j.robos.some((r) => !r.morto && r.atacando)) {
+    j.reforcoRelogio = 0;
+
+    return;
+  }
+
+  j.sucataFracao = (j.sucataFracao || 0) + dt * DEFESA_ATAQUE.sucataPorSegundo;
+
+  while (j.sucataFracao >= 1) {
+    j.sucataFracao -= 1;
+    j.sucata += 1;
+  }
+
+  j.reforcoRelogio = (j.reforcoRelogio || 0) + dt;
+
+  if (j.reforcoRelogio >= DEFESA_ATAQUE.reforcoIntervalo && (j.reforcos || 0) < DEFESA_ATAQUE.reforcoMax) {
+    j.reforcoRelogio = 0;
+    j.reforcos = (j.reforcos || 0) + 1;
+    defesaCriarRobo(j.reforcos % 3 === 0 && j.onda >= 4 ? "soldado" : "batedor");
+  }
+}

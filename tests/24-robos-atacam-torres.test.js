@@ -74,3 +74,27 @@ test("defesa 4.45 — chefe também ataca (alcance maior) e o desenho da mira e 
   assert.doesNotThrow(() => j.avaliar("defesaDesenhar(); defesaJogo.selecionada = defesaJogo.torres[0]; defesaAtualizarHud()"));
   assert.match(j.elementos.defesaSelStats.textContent, /INTEGRIDADE/);
 });
+
+test("defesa 4.45.1 — enquanto um robô grande ataca, chegam reforços e a base paga sucata", () => {
+  const j = iniciar(1);
+
+  j.avaliar("defesaColocar(0, 0, 'atiradora'); defesaJogo.torres[0].recarga = 1e9");
+  j.avaliar(`${tanqueNaTorre()}; defesaJogo.robos[0].vida = defesaJogo.robos[0].vidaMax = 1e9; defesaJogo.ondaAtiva = true; defesaJogo.fila = [{ tipo: 'batedor', atraso: 1e9 }]`);
+  j.avaliar("defesaRoboAtaca(defesaJogo.robos[0], 0.01)");
+
+  const s0 = j.avaliar("defesaJogo.sucata");
+
+  j.avaliar("defesaReforcosDoCerco(2.3)");
+  assert.equal(j.avaliar("defesaJogo.robos.filter((r) => r.tipo === 'batedor').length"), 1, "um reforço chegou");
+  assert.ok(j.avaliar("defesaJogo.sucata") > s0, "ajuda em sucata");
+
+  for (let i = 0; i < 40; i++) j.avaliar("defesaReforcosDoCerco(2.3)");
+  assert.equal(j.avaliar("defesaJogo.reforcos"), j.avaliar("DEFESA_ATAQUE.reforcoMax"), "limite por onda");
+
+  // sem robô atacando não há reforço nem ajuda
+  j.avaliar("defesaJogo.robos[0].atacando = false; defesaJogo.reforcos = 0");
+  const s1 = j.avaliar("defesaJogo.sucata");
+
+  j.avaliar("defesaReforcosDoCerco(5)");
+  assert.equal(j.avaliar("defesaJogo.sucata"), s1);
+});
