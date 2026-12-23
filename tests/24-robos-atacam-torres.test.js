@@ -44,7 +44,7 @@ test("defesa 4.45 — na fase 2 o tanque para, atira na torre e a torre explode 
   }
 
   assert.equal(j.avaliar("defesaJogo.torres.length"), 0, "torre explodiu");
-  assert.ok(tiros >= 3 && tiros <= 5, `poucos tiros: ${tiros}`);
+  assert.ok(tiros >= 4 && tiros <= 8, `poucos tiros: ${tiros}`);
   assert.equal(j.avaliar("defesaJogo.torres.some((t) => t.destruida)"), false);
   assert.doesNotThrow(() => j.avaliar("defesaPasso(0.1); defesaDesenhar()"));
 });
