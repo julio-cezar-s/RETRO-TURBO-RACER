@@ -377,7 +377,7 @@ function defesaCriarRobo(tipo, opcoes = {}) {
   const j = defesaJogo;
   const modelo = DEFESA_ROBOS[tipo];
   const chefe = tipo === "chefe" ? DEFESA_CHEFES[(opcoes.variante || 0) % DEFESA_CHEFES.length] : null;
-  const vida = Math.round(modelo.vida * defesaVidaDaOnda(j.onda) * j.vidaFase);
+  const vida = defesaVidaDoRobo(modelo.vida, modelo.grande, j.onda, j.vidaFase);
   const d = Math.max(0, Math.min(j.caminho.total - 0.01, opcoes.d || 0));
   const p = defesaPontoNoCaminho(j.caminho, d);
 

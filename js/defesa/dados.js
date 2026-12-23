@@ -20,10 +20,10 @@ const DEFESA = {
 // tela à esquerda e termina na base), a meta de ondas, a força dos robôs e a sucata inicial.
 const DEFESA_FASES = [
   { id: "campo", tema: "campo", objetivo: 10, vida: 1.0, sucata: 150, caminho: [[-1, 1], [2, 1], [2, 5], [5, 5], [5, 2], [8, 2], [8, 6], [11, 6]] },
-  { id: "deserto", tema: "deserto", objetivo: 12, vida: 1.25, sucata: 170, caminho: [[-1, 6], [3, 6], [3, 1], [6, 1], [6, 5], [9, 5], [9, 2], [11, 2]] },
-  { id: "neve", tema: "neve", objetivo: 14, vida: 1.5, sucata: 190, caminho: [[-1, 0], [10, 0], [10, 3], [1, 3], [1, 6], [11, 6]] },
-  { id: "vulcao", tema: "vulcao", objetivo: 16, vida: 1.8, sucata: 210, caminho: [[-1, 2], [2, 2], [2, 6], [4, 6], [4, 1], [7, 1], [7, 6], [9, 6], [9, 3], [11, 3]] },
-  { id: "fabrica", tema: "fabrica", objetivo: 20, vida: 2.2, sucata: 240, caminho: [[-1, 4], [1, 4], [1, 1], [5, 1], [5, 6], [8, 6], [8, 1], [11, 1], [11, 5]] },
+  { id: "deserto", tema: "deserto", objetivo: 12, vida: 1.15, sucata: 170, caminho: [[-1, 6], [3, 6], [3, 1], [6, 1], [6, 5], [9, 5], [9, 2], [11, 2]] },
+  { id: "neve", tema: "neve", objetivo: 14, vida: 1.3, sucata: 190, caminho: [[-1, 0], [10, 0], [10, 3], [1, 3], [1, 6], [11, 6]] },
+  { id: "vulcao", tema: "vulcao", objetivo: 16, vida: 1.5, sucata: 210, caminho: [[-1, 2], [2, 2], [2, 6], [4, 6], [4, 1], [7, 1], [7, 6], [9, 6], [9, 3], [11, 3]] },
+  { id: "fabrica", tema: "fabrica", objetivo: 20, vida: 1.75, sucata: 240, caminho: [[-1, 4], [1, 4], [1, 1], [5, 1], [5, 6], [8, 6], [8, 1], [11, 1], [11, 5]] },
 ];
 
 // nivel 1: valores base; cada nível acima aumenta dano e alcance e acelera o tiro
@@ -52,8 +52,8 @@ const DEFESA_ROBOS = {
   batedor: { vida: 30, vel: 1.7, premio: 6, dano: 1, raio: 0.26, cor: "#7dffb0", voa: true },
   zangao: { vida: 110, vel: 1.25, premio: 12, dano: 1, raio: 0.3, cor: "#ffcf4a", voa: true, esquiva: 0.2 },
   soldado: { vida: 75, vel: 1.05, premio: 9, dano: 1, raio: 0.3, cor: "#ff9f43", adrenalina: true },
-  tanque: { vida: 240, vel: 0.62, premio: 18, dano: 2, raio: 0.38, cor: "#ff5470", grande: true, reducao: 0.2, ataque: { dano: 28, intervalo: 2.6, alcance: 1.9 } },
-  chefe: { vida: 1400, vel: 0.45, premio: 140, dano: 5, raio: 0.48, cor: "#c77dff", grande: true, reducao: 0.15, ataque: { dano: 42, intervalo: 2.0, alcance: 2.6 } },
+  tanque: { vida: 170, vel: 0.62, premio: 28, dano: 2, raio: 0.38, cor: "#ff5470", grande: true, reducao: 0.12, ataque: { dano: 28, intervalo: 2.6, alcance: 1.9 } },
+  chefe: { vida: 700, vel: 0.45, premio: 220, dano: 5, raio: 0.48, cor: "#c77dff", grande: true, reducao: 0.1, ataque: { dano: 42, intervalo: 2.0, alcance: 2.6 } },
   escudeiro: { vida: 90, vel: 0.95, premio: 14, dano: 1, raio: 0.32, cor: "#5aa9ff", escudo: 0.9 },
   curandeiro: { vida: 70, vel: 0.9, premio: 16, dano: 1, raio: 0.3, cor: "#52e0b0", cura: { raio: 1.8, taxa: 0.06, intervalo: 1 } },
   fantasma: { vida: 85, vel: 1.35, premio: 15, dano: 1, raio: 0.3, cor: "#b8c0ff", furtivo: { oculto: 2.0, visivel: 1.6 } },
@@ -78,7 +78,7 @@ const DEFESA_CHEFES = [
   { id: "colosso", cor: "#c77dff", hab: ["emp"] },
   { id: "invocador", cor: "#ffb347", hab: ["invocar"] },
   { id: "gelido", cor: "#7fd9ff", hab: ["escudoRegen"], escudo: 0.3 },
-  { id: "titan", cor: "#ff6a3d", hab: ["imune"], reducao: 0.32 },
+  { id: "titan", cor: "#ff6a3d", hab: ["imune"], reducao: 0.2 },
   { id: "mestre", cor: "#ff5ccf", hab: ["emp", "cura"] },
 ];
 
@@ -157,10 +157,17 @@ function defesaAtributos(tipo, nivel, ramo = null) {
 }
 
 // Multiplicador de vida dos robôs por onda
+// Os robôs grandes (tanque e chefe) crescem só metade do que os pequenos por onda e fase: eram vida demais para as torres (4.46.1)
+function defesaVidaDoRobo(vidaBase, grande, onda, vidaFase) {
+  const mult = defesaVidaDaOnda(onda) * vidaFase;
+
+  return Math.round(vidaBase * (grande ? 1 + (mult - 1) * 0.5 : mult));
+}
+
 function defesaVidaDaOnda(onda) {
   const n = Math.max(0, onda - 1);
 
-  return 1 + 0.16 * n + 0.012 * n * n;
+  return 1 + 0.15 * n + 0.008 * n * n;
 }
 
 // Lista de robôs de uma onda: [{ tipo, atraso, variante? }] (atraso em segundos desde o início da onda)

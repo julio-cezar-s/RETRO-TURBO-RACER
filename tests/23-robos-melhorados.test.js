@@ -37,7 +37,7 @@ test("defesa 4.44 — escudo absorve primeiro, blindagem reduz o dano e o diviso
   const v0 = j.avaliar("defesaJogo.robos[0].vida");
 
   j.avaliar("defesaDanificar(defesaJogo.robos[0], 100)");
-  assert.equal(Math.round(v0 - j.avaliar("defesaJogo.robos[0].vida")), 80, "tanque tira 20%");
+  assert.equal(Math.round(v0 - j.avaliar("defesaJogo.robos[0].vida")), 88, "tanque tira 12%");
 
   j.avaliar("defesaJogo.robos = []; defesaCriarRobo('divisor'); defesaJogo.robos[0].d = 3");
   j.avaliar("defesaDanificar(defesaJogo.robos[0], 99999)");
