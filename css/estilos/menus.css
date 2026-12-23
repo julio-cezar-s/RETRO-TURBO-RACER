@@ -1342,7 +1342,7 @@
 }
 
 .defesa-fase {
-  min-width: 84px;
+  min-width: 72px;
   padding: 6px 8px;
   display: flex;
   flex-direction: column;
@@ -1585,5 +1585,19 @@
 
   .tiro-painel-caixa > .hidden {
     display: none;
+  }
+
+  /* As 8 fases cabem numa linha só */
+  .defesa-fases {
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin: 2px 0;
+  }
+
+  .defesa-fase {
+    min-width: 0;
+    flex: 1 1 0;
+    padding: 3px 2px;
+    font-size: 0.5rem;
   }
 }

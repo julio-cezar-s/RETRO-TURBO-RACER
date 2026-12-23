@@ -24,6 +24,10 @@ const DEFESA_FASES = [
   { id: "neve", tema: "neve", objetivo: 14, vida: 1.3, sucata: 190, caminho: [[-1, 0], [10, 0], [10, 3], [1, 3], [1, 6], [11, 6]] },
   { id: "vulcao", tema: "vulcao", objetivo: 16, vida: 1.5, sucata: 210, caminho: [[-1, 2], [2, 2], [2, 6], [4, 6], [4, 1], [7, 1], [7, 6], [9, 6], [9, 3], [11, 3]] },
   { id: "fabrica", tema: "fabrica", objetivo: 20, vida: 1.75, sucata: 240, caminho: [[-1, 4], [1, 4], [1, 1], [5, 1], [5, 6], [8, 6], [8, 1], [11, 1], [11, 5]] },
+  // 4.47.0: três fases novas, mais longas e com robôs mais fortes
+  { id: "pantano", tema: "pantano", objetivo: 22, vida: 1.9, sucata: 260, caminho: [[-1, 3], [2, 3], [2, 0], [4, 0], [4, 5], [6, 5], [6, 2], [9, 2], [9, 6], [11, 6]] },
+  { id: "cidade", tema: "cidade", objetivo: 24, vida: 2.05, sucata: 280, caminho: [[-1, 1], [3, 1], [3, 4], [1, 4], [1, 7], [6, 7], [6, 3], [8, 3], [8, 0], [10, 0], [10, 5], [11, 5]] },
+  { id: "espaco", tema: "espaco", objetivo: 26, vida: 2.2, sucata: 300, caminho: [[-1, 5], [1, 5], [1, 2], [4, 2], [4, 6], [7, 6], [7, 1], [10, 1], [10, 4], [11, 4]] },
 ];
 
 // nivel 1: valores base; cada nível acima aumenta dano e alcance e acelera o tiro

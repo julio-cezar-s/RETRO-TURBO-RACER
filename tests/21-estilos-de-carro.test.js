@@ -1120,12 +1120,12 @@ test("tiro — todos os sons existem e não quebram (armas, passos, morte, onda,
   })()`));
 });
 
-test("defesa — 5 fases com ambientes e caminhos válidos nas duas orientações", () => {
+test("defesa — 8 fases com ambientes e caminhos válidos nas duas orientações", () => {
   const j = carregarJogo();
 
-  assert.equal(j.avaliar("DEFESA_FASES.length"), 5);
+  assert.equal(j.avaliar("DEFESA_FASES.length"), 8);
 
-  for (let fase = 0; fase < 5; fase++) {
+  for (let fase = 0; fase < 8; fase++) {
     for (const emPe of [false, true]) {
       const ok = j.avaliar(`(() => {
         const p = defesaCaminhoPara(${emPe}, ${fase});

@@ -742,6 +742,25 @@ const DEFESA_TEMAS = {
     pedra: ["#5d6879", "#404959", "#272d39"], caminho: ["#0c0f16", "#c9a227", "#394150", "#4b5668"], trilha: "rgba(80,220,255,0.28)",
     cascalho: ["rgba(80,220,255,0.28)", "rgba(0,0,0,0.38)"], decor: "antena", vinheta: "rgba(0,0,25,0.52)", luz: "rgba(120,200,255,0.1)", clima: "faisca", placas: true,
   },
+  // 4.47.0: pântano (lama e esporos), cidade em ruínas (concreto e postes) e espaço (rochas roxas e estrelas)
+  pantano: {
+    chao: ["#2c3b25", "#141f14"], manchas: ["rgba(120,170,60,0.2)", "rgba(0,12,6,0.4)"],
+    folhas: ["rgba(150,210,70,0.3)", "rgba(20,60,35,0.5)", "rgba(110,160,60,0.3)"],
+    pedra: ["#5f6b55", "#3c4636", "#222a20"], caminho: ["#0f140b", "#3a3220", "#544a2c", "#665a36"], trilha: "rgba(10,18,6,0.4)",
+    cascalho: ["rgba(190,230,120,0.2)", "rgba(10,16,6,0.4)"], decor: "junco", vinheta: "rgba(0,18,6,0.55)", luz: "rgba(170,255,120,0.08)", clima: "brasa", corClima: "#9dff5a",
+  },
+  cidade: {
+    chao: ["#4a4d55", "#2a2c33"], manchas: ["rgba(190,195,210,0.12)", "rgba(0,0,0,0.32)"],
+    folhas: ["rgba(200,205,220,0.12)", "rgba(0,0,0,0.3)", "rgba(240,190,60,0.1)"],
+    pedra: ["#7b7f8b", "#555963", "#30333b"], caminho: ["#0e0f13", "#22242b", "#30333c", "#3d414c"], trilha: "rgba(240,200,60,0.4)",
+    cascalho: ["rgba(220,224,235,0.22)", "rgba(0,0,0,0.38)"], decor: "poste", vinheta: "rgba(8,8,20,0.55)", luz: "rgba(255,210,120,0.08)", clima: "poeira", placas: true, rachaduras: true,
+  },
+  espaco: {
+    chao: ["#2a2145", "#120d24"], manchas: ["rgba(150,110,230,0.16)", "rgba(0,0,10,0.4)"],
+    folhas: ["rgba(190,160,255,0.16)", "rgba(0,0,0,0.4)", "rgba(90,220,255,0.12)"],
+    pedra: ["#6b6190", "#463e66", "#2a2440"], caminho: ["#08060f", "#2d2347", "#463a6b", "#5b4d85"], trilha: "rgba(170,140,255,0.35)",
+    cascalho: ["rgba(200,180,255,0.28)", "rgba(0,0,0,0.4)"], decor: "cristal", vinheta: "rgba(4,0,22,0.58)", luz: "rgba(180,140,255,0.1)", clima: "estrelas", rachaduras: true,
+  },
 };
 
 function defesaTemaAtual() {
@@ -799,6 +818,37 @@ function defesaPintarEnfeite(c, tema, px, py, cel, rnd) {
   } else if (tema.decor === "lava") {
     defesaPintarRocha(c, px, py, cel * (0.06 + rnd() * 0.04), "#6d5750", "#1d1411");
     defesaBrilho(c, px, py, cel * 0.16, "#ff6a1e", 0.35);
+  } else if (tema.decor === "junco") {
+    // pântano: tufo de juncos com uma bolha brilhante
+    c.strokeStyle = "#5c7a34";
+    c.lineWidth = Math.max(1.5, cel * 0.02);
+
+    for (let k = -1; k <= 1; k += 1) {
+      c.beginPath();
+      c.moveTo(px + k * r * 0.4, py + r * 0.4);
+      c.lineTo(px + k * r * 0.7, py - r * (0.7 + rnd() * 0.5));
+      c.stroke();
+    }
+
+    defesaBrilho(c, px + r * 0.5, py + r * 0.3, r * 0.5, "#9dff5a", 0.3);
+  } else if (tema.decor === "poste") {
+    // cidade: base de concreto e poste com luz âmbar
+    defesaPintarRocha(c, px, py, cel * 0.06, "#8a8e99", "#2b2e36");
+    c.fillStyle = "#1a1c22";
+    c.fillRect(px - 1, py - cel * 0.16, 2, cel * 0.16);
+    defesaBrilho(c, px, py - cel * 0.17, cel * 0.12, "#ffc24a", 0.55);
+  } else if (tema.decor === "cristal") {
+    // espaço: cristal roxo que brilha
+    defesaSombraSuave(c, px + 2, py + 3, r * 1.6, 0.4);
+    c.fillStyle = rnd() > 0.5 ? "#a77bff" : "#5fd9ff";
+    c.beginPath();
+    c.moveTo(px, py - r * 1.3);
+    c.lineTo(px + r * 0.5, py);
+    c.lineTo(px, py + r * 0.4);
+    c.lineTo(px - r * 0.5, py);
+    c.closePath();
+    c.fill();
+    defesaBrilho(c, px, py - r * 0.4, r * 1.2, "#b89bff", 0.3);
   } else {
     // antena / luminária da fábrica
     defesaCirculo(c, px, py, cel * 0.06, "#4d596d", "#10141c", 1);
@@ -1121,7 +1171,7 @@ function defesaDesenharClima(ctx) {
       const x = frac(a + Math.sin(t * 0.9 + i) * 0.03) * W;
       const y = (1 - frac(b + t * (0.05 + z * 0.07))) * H;
 
-      defesaBrilho(ctx, ox + x, oy + y, 3 + z * 4, "#ff8a2a", 0.7 * (0.4 + z * 0.6));
+      defesaBrilho(ctx, ox + x, oy + y, 3 + z * 4, defesaTemaAtual().corClima || "#ff8a2a", 0.7 * (0.4 + z * 0.6));
     } else if (clima === "poeira") {
       const x = frac(a + t * (0.03 + z * 0.04)) * W;
       const y = frac(b + Math.sin(t * 0.5 + i) * 0.03) * H;
@@ -1129,6 +1179,13 @@ function defesaDesenharClima(ctx) {
       ctx.fillStyle = `rgba(255,225,170,${0.12 + z * 0.14})`;
       ctx.beginPath();
       ctx.arc(ox + x, oy + y, 1 + z * 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (clima === "estrelas") {
+      const piscar = 0.4 + 0.6 * Math.sin(t * (1 + z * 2.5) + i);
+
+      ctx.fillStyle = `rgba(235,235,255,${Math.max(0, 0.65 * piscar)})`;
+      ctx.beginPath();
+      ctx.arc(ox + a * W, oy + b * H, 0.8 + z * 1.4, 0, Math.PI * 2);
       ctx.fill();
     } else if (i < 30) {
       const piscar = 0.5 + 0.5 * Math.sin(t * (1.5 + z * 3) + i);
