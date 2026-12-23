@@ -608,7 +608,7 @@ function defesaHabilidadesDoRobo(r, dt) {
   }
 
   // curandeiro e chefe "mestre": pulso de cura
-  const cura = modelo.cura || (r.hab.includes("cura") ? { raio: 2.0, taxa: 0.04, intervalo: 1.2 } : null);
+  const cura = modelo.cura || (r.hab.includes("cura") ? { raio: 2.0, taxa: 0.025, intervalo: 1.5 } : null);
 
   if (cura) {
     r.pulsoCura = (r.pulsoCura || 0) + dt;
@@ -621,12 +621,15 @@ function defesaHabilidadesDoRobo(r, dt) {
         if (o.morto || o === r || o.vida >= o.vidaMax || Math.hypot(o.x - r.x, o.y - r.y) > cura.raio) continue;
 
         o.vida = Math.min(o.vidaMax, o.vida + o.vidaMax * cura.taxa);
+        o.curado = 0.7;                               // mostra o "+" verde em quem foi curado (4.46.3)
         j.particulas.push({ x: o.x, y: o.y, vx: 0, vy: -0.8, vida: 0.5, total: 0.5, cor: "#7dffb0", tam: 1.5 });
       }
     }
 
     r.curou = Math.max(0, (r.curou || 0) - dt);
   }
+
+  r.curado = Math.max(0, (r.curado || 0) - dt);
 
   if (!r.hab.length) return;
 

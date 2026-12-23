@@ -524,6 +524,22 @@ function defesaDesenharRobo(ctx, r, cel, ox, oy) {
     ctx.stroke();
   }
 
+  if (r.curado > 0) {
+    // "+" verde sobe acima de quem acabou de ser curado por um curandeiro ou pelo chefe mestre
+    const k = r.curado / 0.7;
+    const py = y - rad * 2.6 - (1 - k) * cel * 0.4;
+    const s = Math.max(3, cel * 0.12);
+
+    ctx.strokeStyle = `rgba(125,255,176,${Math.min(1, k * 1.5)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x - s, py);
+    ctx.lineTo(x + s, py);
+    ctx.moveTo(x, py - s);
+    ctx.lineTo(x, py + s);
+    ctx.stroke();
+  }
+
   if (r.curou > 0) {
     const cura = modelo.cura || { raio: 2.0 };
 

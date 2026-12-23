@@ -65,7 +65,7 @@ test("defesa 4.44 — zangão desvia, fantasma some para as torres e curandeiro 
 
   j.avaliar("defesaJogo.robos = []; defesaCriarRobo('curandeiro'); defesaCriarRobo('soldado')");
   j.avaliar("defesaJogo.robos.forEach((r) => { r.x = 2; r.y = 2; }); defesaJogo.robos[1].vida = 10; defesaJogo.robos[0].d = 0");
-  j.avaliar("defesaHabilidadesDoRobo(defesaJogo.robos[0], 1.1)");
+  j.avaliar("defesaHabilidadesDoRobo(defesaJogo.robos[0], 1.6)");
   assert.ok(j.avaliar("defesaJogo.robos[1].vida") > 10, "curou");
 });
 

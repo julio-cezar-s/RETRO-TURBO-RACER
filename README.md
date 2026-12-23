@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.46.2-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.46.3-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -278,6 +278,8 @@ Sons do tiro (desde a 4.23.1): estampido próprio de cada arma (com a bombeada d
 **Esconderijos no labirinto (desde a 4.39.0):** armários e camas velhas viram esconderijo (sempre há pelo menos 2 por nível). Perto de um e olhando para ele, **ESPAÇO** (ou **C**, ou o botão ESCONDER no celular) entra; de novo para sair. Escondido você não anda, não faz barulho, a lanterna apaga e a tela vira uma fresta. Se a criatura estava te caçando e **não te viu entrar**, ela perde o rastro (3x mais rápido), vai ao último lugar em que te sentiu e **procura por perto** por uns 9 segundos antes de voltar a patrulhar; se estiver bem ao lado do esconderijo, pode **farejar** (22% por segundo). Se ela **te viu entrar**, sabe onde você está e vem direto: dá para vê-la chegar pela fresta e sair correndo antes (ou ser pego). Também mudou: ao perder você de vista, ela agora vai ao último lugar em que te sentiu (antes seguia seu caminho exato) e passa pelo novo estado "procurando". Ajustes em `LAB.monstro` e `LAB.esconderijo` (`js/labirinto/dados.js`); código em `js/labirinto/esconderijo.js` e `js/labirinto/monstro.js`.
 
 **Isca de barulho (desde a 4.40.0):** tecla **G** (ou botão ISCA no celular) joga um objeto para onde você olha (até 7 blocos, para na parede). Ao cair faz barulho: se a criatura **não está te vendo** e está a até 20 blocos de caminho, ela vai conferir o local (mais depressa) e depois procura por perto por uns 9 segundos. Se ela te vê, ignora o barulho. Você começa cada nível com 2 iscas e ganha 1 a cada chave achada (máximo 4); o contador aparece no HUD. Valores em `LAB.isca` (`js/labirinto/dados.js`); código em `js/labirinto/isca.js` e `labMonstroOuvirIsca` em `monstro.js`.
+
+**Cura visível e mais fraca (desde a 4.46.3):** os robôs que recuperavam vida "do nada" eram curados por um curandeiro ou pelo chefe mestre (e o chefe gélido recompõe o escudo de tempos em tempos). Agora a cura é mais fraca (curandeiro 3% da vida a cada 1,5 s, mestre 2,5%) e quem foi curado mostra um **+ verde** subindo acima do robô; mate o curandeiro primeiro.
 
 **Ataques mais lentos e raros (desde a 4.46.2):** o tanque agora atira a cada 4,2 s causando 18 de dano (era 2,6 s e 28), e o chefe a cada 3,4 s com 26 de dano (era 2,0 s e 42) e alcance 2,4. Uma torre de nível 1 aguenta cerca de 5 a 6 tiros do tanque, o que dá tempo das torres vencerem. Valores no campo `ataque` de `DEFESA_ROBOS` em `js/defesa/dados.js`.
 

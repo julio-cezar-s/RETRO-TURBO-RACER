@@ -55,7 +55,7 @@ const DEFESA_ROBOS = {
   tanque: { vida: 170, vel: 0.62, premio: 28, dano: 2, raio: 0.38, cor: "#ff5470", grande: true, reducao: 0.12, ataque: { dano: 18, intervalo: 4.2, alcance: 1.9 } },
   chefe: { vida: 700, vel: 0.45, premio: 220, dano: 5, raio: 0.48, cor: "#c77dff", grande: true, reducao: 0.1, ataque: { dano: 26, intervalo: 3.4, alcance: 2.4 } },
   escudeiro: { vida: 90, vel: 0.95, premio: 14, dano: 1, raio: 0.32, cor: "#5aa9ff", escudo: 0.9 },
-  curandeiro: { vida: 70, vel: 0.9, premio: 16, dano: 1, raio: 0.3, cor: "#52e0b0", cura: { raio: 1.8, taxa: 0.06, intervalo: 1 } },
+  curandeiro: { vida: 70, vel: 0.9, premio: 16, dano: 1, raio: 0.3, cor: "#52e0b0", cura: { raio: 1.8, taxa: 0.03, intervalo: 1.5 } },
   fantasma: { vida: 85, vel: 1.35, premio: 15, dano: 1, raio: 0.3, cor: "#b8c0ff", furtivo: { oculto: 2.0, visivel: 1.6 } },
   divisor: { vida: 170, vel: 0.8, premio: 14, dano: 1, raio: 0.36, cor: "#ff7ad9", divide: 2 },
   filhote: { vida: 28, vel: 1.7, premio: 3, dano: 1, raio: 0.2, cor: "#ff9de6" },
