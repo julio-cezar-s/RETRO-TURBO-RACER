@@ -669,110 +669,189 @@ function ruaDesenharMoeda(ctx, m, e) {
   ctx.fillRect(b.x - u * 0.03 * larg, y - u * 0.16, u * 0.06 * larg, u * 0.32);
 }
 
-// ----- O corredor (visto de costas) -----
+// ----- O corredor (visto de costas), com esqueleto: coxa, joelho, canela, ombro, cotovelo -----
+
+function ruaMembro(ctx, x0, y0, x1, y1, x2, y2, larg, cor) {
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = larg;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function ruaDesenharPoeira(ctx, e, base, u) {
+  const q = e.jogador;
+
+  if (!q.noChao || e.estado !== "jogando") return;
+
+  const ph = q.passo * 2.2;
+
+  for (let k = 0; k < 7; k += 1) {
+    const idade = (((ph / Math.PI) + k / 7 * 2) % 2) / 2;       // 0 recém-saída, 1 sumindo
+    const lado = k % 2 ? 1 : -1;
+    const px = base.x + lado * u * (0.2 + idade * 0.5);
+    const py = base.y - u * (0.05 + idade * 0.35);
+    const r = u * (0.07 + idade * 0.16);
+
+    ctx.fillStyle = `rgba(215,205,190,${(0.5 * (1 - idade)).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
 
 function ruaDesenharCorredor(ctx, e) {
   const j = ruaJogo;
   const q = e.jogador;
   const base = ruaPonto((q.x - 1) * RUA.larguraPista, 0);
   const u = j.S;
-  const bx = base.x;
-  const by = base.y - q.y * u;
   const parado = j.estado === "inicio";
-  const ciclo = parado ? Math.sin(e.tempo * 6) * 0.5 : Math.sin(q.passo * 3.1);
+  const ph = parado ? e.tempo * 9 : q.passo * 2.2;
+  const s = Math.sin(ph);
+  const c = Math.cos(ph);
   const noAr = !q.noChao;
   const h = RUA.corpo.alt * u;
-  const balanco = noAr ? 0 : Math.abs(Math.cos(q.passo * 3.1)) * u * 0.05;     // o corpo sobe e desce a cada passada
+  const quique = noAr ? 0 : Math.abs(c) * u * 0.09;            // sobe e desce a cada passada
+  const lado = Math.max(-1, Math.min(1, (q.pista - q.x)));      // inclina na direção da troca de pista
+  const inclina = lado * 0.22 + (noAr ? 0 : s * 0.05);
+  const frente = noAr ? 0.18 : 0.12 + Math.min(0.1, (e.vel - 15) / 200);
+  const subida = noAr ? Math.max(-1, Math.min(1, q.vy / 11)) : 0;
 
   ruaSombra(ctx, base.x, base.y, u * 0.55 * (1 - Math.min(0.6, q.y / 3)));
+  ruaDesenharPoeira(ctx, e, base, u);
 
-  const y0 = by - balanco;
+  const bx = base.x;
+  const by = base.y - q.y * u - quique;
+  const quadril = { x: bx, y: by - h * 0.5 };
+  const ombroY = by - h * 0.82;
 
-  // pernas: uma à frente da outra, com sapatilha e sola
-  const pernas = [[-0.2, ciclo], [0.2, -ciclo]];
+  // todo o tronco gira um pouco em volta do quadril
+  ctx.save();
+  ctx.translate(quadril.x, quadril.y);
+  ctx.rotate(inclina);
+  ctx.translate(-quadril.x, -quadril.y);
 
-  for (const [dx, f] of pernas) {
-    const levanta = noAr ? u * 0.2 : Math.max(0, f) * u * 0.32;
-    const topo = y0 - h * 0.48;
-    const px = bx + dx * u;
-    const perna = ctx.createLinearGradient(px - u * 0.12, 0, px + u * 0.12, 0);
+  // pernas: cada uma tem fase própria; no ar uma dobra para frente e a outra estica
+  for (const [dx, fase] of [[-0.16, 1], [0.16, -1]]) {
+    const f = noAr ? (dx < 0 ? 0.9 : -0.5) : s * fase;           // -1 apoiada atrás ... 1 levantada
+    const levanta = Math.max(0, f);
+    const empurra = Math.max(0, -f);
+    const hx = bx + dx * u;
+    const hy = quadril.y;
+    const joelhoX = hx + dx * u * (0.4 + levanta * 0.3);
+    const joelhoY = hy + h * (0.24 - levanta * 0.12);
+    const peX = hx + dx * u * (0.25 + levanta * 0.15);
+    const peY = by - levanta * h * 0.26 - (noAr && dx < 0 ? h * 0.2 : 0);
+    const pe = { x: peX, y: Math.min(by, peY) };
 
-    perna.addColorStop(0, "#1f2640");
-    perna.addColorStop(0.5, "#39436e");
-    perna.addColorStop(1, "#1f2640");
-    ctx.fillStyle = perna;
-    ruaRetangulo(ctx, px - u * 0.12, topo, u * 0.24, h * 0.48 - levanta, u * 0.07);
-    ctx.fill();
+    ruaMembro(ctx, hx, hy, joelhoX, joelhoY, pe.x, pe.y - u * 0.07, u * 0.2, "#2a3358");
+    ruaMembro(ctx, hx, hy, joelhoX, joelhoY, pe.x, pe.y - u * 0.07, u * 0.1, "#3d4a7f");
+
+    // tênis: quando a perna empurra o chão a sola aparece, quando levanta a ponta desce
+    ctx.save();
+    ctx.translate(pe.x, pe.y);
+    ctx.rotate(empurra * 0.5 * -Math.sign(dx) * 0.4 - levanta * 0.25);
     ctx.fillStyle = "#f6f6f8";
-    ruaRetangulo(ctx, px - u * 0.15, y0 - levanta - u * 0.11, u * 0.3, u * 0.11, u * 0.05);
+    ruaRetangulo(ctx, -u * 0.14, -u * 0.1, u * 0.28, u * (0.12 + empurra * 0.04), u * 0.06);
     ctx.fill();
     ctx.fillStyle = "#e0245e";
-    ctx.fillRect(px - u * 0.15, y0 - levanta - u * 0.03, u * 0.3, u * 0.03);
+    ctx.fillRect(-u * 0.14, -u * 0.02 + empurra * u * 0.02, u * 0.28, u * 0.035);
+    ctx.fillStyle = "#222633";
+    ctx.fillRect(-u * 0.14, u * 0.02 + empurra * u * 0.02, u * 0.28, u * 0.025);
+    ctx.restore();
   }
 
-  // braços em oposição às pernas, com punhos
-  for (const [dx, f] of [[-0.5, -ciclo], [0.5, ciclo]]) {
-    const sw = noAr ? -u * 0.22 : f * u * 0.26;
-    const ax = bx + dx * u;
+  // mochila balança com atraso
+  const atraso = noAr ? subida * u * 0.05 : Math.sin(ph - 0.9) * u * 0.035;
 
-    ctx.fillStyle = "#0b8895";
-    ruaRetangulo(ctx, ax - u * 0.07, y0 - h * 0.83 + sw * 0.2, u * 0.15, h * 0.3 - sw * 0.2, u * 0.06);
-    ctx.fill();
-    ctx.fillStyle = "#f1c27d";
-    ctx.beginPath();
-    ctx.arc(ax, y0 - h * 0.53 - sw * 0.2, u * 0.08, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // mochila (alças e volume)
   ctx.fillStyle = "#ff8a1e";
-  ruaRetangulo(ctx, bx - u * 0.27, y0 - h * 0.78, u * 0.54, h * 0.3, u * 0.1);
+  ruaRetangulo(ctx, bx - u * 0.27, ombroY + u * 0.04 - atraso, u * 0.54, h * 0.3, u * 0.1);
   ctx.fill();
   ctx.fillStyle = "#c95f00";
-  ctx.fillRect(bx - u * 0.27, y0 - h * 0.62, u * 0.54, u * 0.04);
-  ctx.fillRect(bx - u * 0.06, y0 - h * 0.78, u * 0.12, h * 0.3);
+  ctx.fillRect(bx - u * 0.27, ombroY + h * 0.17 - atraso, u * 0.54, u * 0.04);
+  ctx.fillStyle = "#ffb15c";
+  ctx.fillRect(bx - u * 0.2, ombroY + u * 0.08 - atraso, u * 0.07, h * 0.18);
 
-  // moletom com brilho nas laterais e capuz
-  const tronco = ctx.createLinearGradient(bx - u * 0.36, 0, bx + u * 0.36, 0);
+  // moletom (tronco) com brilho e dobras; fica inclinado para frente
+  const topoY = ombroY - u * 0.02 * (frente * 4);
+  const tronco = ctx.createLinearGradient(bx - u * 0.38, 0, bx + u * 0.38, 0);
 
   tronco.addColorStop(0, "#0b8895");
   tronco.addColorStop(0.35, "#33e0f0");
   tronco.addColorStop(0.7, "#27c5d6");
   tronco.addColorStop(1, "#0b8895");
-  ctx.globalAlpha = 0.92;
   ctx.fillStyle = tronco;
-  ruaRetangulo(ctx, bx - u * 0.37, y0 - h * 0.86, u * 0.74, h * 0.42, u * 0.15);
-  ctx.fill();
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = "rgba(255,255,255,0.5)";
-  ctx.lineWidth = Math.max(1, u * 0.025);
   ctx.beginPath();
-  ctx.moveTo(bx - u * 0.33, y0 - h * 0.8);
-  ctx.lineTo(bx - u * 0.33, y0 - h * 0.5);
-  ctx.moveTo(bx + u * 0.33, y0 - h * 0.8);
-  ctx.lineTo(bx + u * 0.33, y0 - h * 0.5);
+  ctx.moveTo(bx - u * 0.36 + s * u * 0.02, topoY);
+  ctx.quadraticCurveTo(bx, topoY - u * 0.1, bx + u * 0.36 + s * u * 0.02, topoY);
+  ctx.lineTo(bx + u * 0.3, quadril.y + u * 0.08);
+  ctx.quadraticCurveTo(bx, quadril.y + u * 0.18 + c * u * 0.02, bx - u * 0.3, quadril.y + u * 0.08);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(0,70,80,0.4)";
+  ctx.lineWidth = Math.max(1, u * 0.03);
+  ctx.beginPath();
+  ctx.moveTo(bx + s * u * 0.1, topoY + h * 0.1);
+  ctx.lineTo(bx + s * u * 0.05, quadril.y);
+  ctx.moveTo(bx - u * 0.2, quadril.y - h * 0.08);
+  ctx.quadraticCurveTo(bx, quadril.y - h * 0.02 + c * u * 0.03, bx + u * 0.2, quadril.y - h * 0.08);
   ctx.stroke();
+
+  // capuz
   ctx.fillStyle = "#0a7480";
   ctx.beginPath();
-  ctx.ellipse(bx, y0 - h * 0.87, u * 0.22, u * 0.09, 0, 0, Math.PI * 2);
+  ctx.ellipse(bx, topoY - u * 0.02, u * 0.24, u * 0.1, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // cabeça de costas: cabelo, orelhas, boné com aba para trás
+  // braços dobrados no cotovelo, em oposição às pernas (de costas, a mão que vai à frente sobe)
+  for (const [dx, fase] of [[-1, -1], [1, 1]]) {
+    const f = noAr ? (dx < 0 ? -1 : 0.7) : s * fase;
+    const ombX = bx + dx * u * 0.36;
+    const ombY = topoY + u * 0.1;
+    const cotX = ombX + dx * u * (0.2 + Math.max(0, f) * 0.04);
+    const cotY = ombY + h * (0.17 - f * 0.05) - (noAr ? h * 0.1 + subida * h * 0.1 : 0);
+    const mX = cotX + dx * u * (0.05 + (noAr ? 0.15 : 0)) - dx * f * u * 0.04;
+    const mY = cotY - h * (0.02 + Math.max(0, f) * 0.2 + (noAr ? 0.14 : 0)) + Math.max(0, -f) * h * 0.1;
+
+    ruaMembro(ctx, ombX, ombY, cotX, cotY, mX, mY, u * 0.17, "#0b8895");
+    ruaMembro(ctx, ombX, ombY, cotX, cotY, mX, mY, u * 0.08, "#27c5d6");
+    ctx.fillStyle = "#f1c27d";
+    ctx.beginPath();
+    ctx.arc(mX, mY, u * 0.09, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // cabeça, cabelo e boné; balançam um pouco com a passada
+  const hx = bx + s * u * 0.03;
+  const hy = topoY - h * 0.1 + c * u * 0.02;
+
   ctx.fillStyle = "#f1c27d";
   ctx.beginPath();
-  ctx.arc(bx, y0 - h * 0.94, h * 0.095, 0, Math.PI * 2);
+  ctx.arc(hx, hy, h * 0.095, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#2a1a10";
   ctx.beginPath();
-  ctx.arc(bx, y0 - h * 0.955, h * 0.1, Math.PI * 0.95, Math.PI * 2.05);
+  ctx.arc(hx, hy - h * 0.01, h * 0.1, Math.PI * 0.9, Math.PI * 2.1);
+  ctx.fill();
+
+  // cabelo solto atrás, voando com o vento
+  ctx.fillStyle = "#2a1a10";
+  ctx.beginPath();
+  ctx.ellipse(hx + s * u * 0.05, hy + h * 0.05, h * 0.07, h * 0.04, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#ff8a1e";
   ctx.beginPath();
-  ctx.arc(bx, y0 - h * 0.965, h * 0.105, Math.PI, Math.PI * 2);
+  ctx.arc(hx, hy - h * 0.02, h * 0.105, Math.PI, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#c95f00";
-  ctx.fillRect(bx - h * 0.04, y0 - h * 0.95, h * 0.08, h * 0.025);
-  ctx.fillRect(bx - h * 0.11, y0 - h * 0.965, h * 0.22, h * 0.018);
+  ctx.fillRect(hx - h * 0.04, hy - h * 0.005, h * 0.08, h * 0.025);
+  ctx.fillRect(hx - h * 0.11, hy - h * 0.025, h * 0.22, h * 0.02);
+
+  ctx.restore();
 }
 
 // ----- Efeitos de tela e HUD -----
@@ -855,6 +934,14 @@ function ruaDesenhar() {
 
   if ("imageSmoothingQuality" in ctx) ctx.imageSmoothingQuality = "high";
 
+  ctx.save();
+
+  // câmera balança de leve a cada passada (e treme quando está muito rápido)
+  const veloz = Math.max(0, (e.vel - 22) / 14);
+  const bal = e.estado === "jogando" ? Math.sin(e.jogador.passo * 4.4) * ruaJogo.S * 0.012 : 0;
+  const tremor = veloz * ruaJogo.S * 0.008 * Math.sin(e.tempo * 53);
+
+  ctx.translate(tremor, bal);
   ruaDesenharCeu(ctx, e);
   ruaDesenharChao(ctx, e);
 
@@ -897,6 +984,7 @@ function ruaDesenhar() {
   }
 
   ctx.globalAlpha = 1;
+  ctx.restore();
   ruaDesenharEfeitos(ctx, e);
   ruaDesenharHud(ctx, e);
 }
