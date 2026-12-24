@@ -12,6 +12,21 @@ function ruaRuido(n) {
   return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
 }
 
+// Dia e noite: a cada ~700 m o céu vai do dia à noite e volta (0 = dia, 1 = noite)
+let ruaNoite = 0;
+let ruaBrilhos = [];
+
+function ruaMisturar(a, b, t) {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+
+  return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * t)).join(",")})`;
+}
+
+function ruaBrilho(x, y, r, cor) {
+  ruaBrilhos.push({ x, y, r, cor });
+}
+
 function ruaEscala(z) {
   return RUA.distanciaFocal / (Math.max(-RUA.distanciaFocal * 0.8, z) + RUA.distanciaFocal);
 }
@@ -58,13 +73,59 @@ function ruaDesenharCeu(ctx, e) {
   const H = j.altura;
   const ceu = ctx.createLinearGradient(0, 0, 0, j.horizonte);
 
-  ceu.addColorStop(0, "#2f6fd1");
-  ceu.addColorStop(0.55, "#8cc3f0");
-  ceu.addColorStop(1, "#ffe2b0");
+  const n = ruaNoite;
+
+  ceu.addColorStop(0, ruaMisturar("#2f6fd1", "#070c26", n));
+  ceu.addColorStop(0.55, ruaMisturar("#8cc3f0", "#1d2a66", n));
+  ceu.addColorStop(1, ruaMisturar("#ffe2b0", "#6a4f86", n));
   ctx.fillStyle = ceu;
   ctx.fillRect(0, 0, W, j.horizonte + 2);
 
+  // estrelas que piscam à noite
+  if (n > 0.05) {
+    for (let i = 0; i < 70; i += 1) {
+      const pisca = 0.5 + 0.5 * Math.sin(e.tempo * (1 + ruaRuido(i + 700) * 3) + i);
+
+      ctx.fillStyle = `rgba(255,255,255,${(n * (0.3 + 0.7 * pisca)).toFixed(3)})`;
+      ctx.fillRect(ruaRuido(i + 300) * W, ruaRuido(i + 400) * j.horizonte * 0.8, j.dpr * (1 + ruaRuido(i) * 1.2), j.dpr * (1 + ruaRuido(i) * 1.2));
+    }
+
+    // lua
+    const lx = W * 0.25;
+    const ly = H * 0.12;
+
+    ctx.fillStyle = `rgba(245,248,255,${n.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(lx, ly, H * 0.03, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = ruaMisturar("#070c26", "#1d2a66", 0.5);
+    ctx.globalAlpha = n;
+    ctx.beginPath();
+    ctx.arc(lx + H * 0.012, ly - H * 0.006, H * 0.026, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // passarinhos cruzando o céu de dia
+  if (n < 0.6) {
+    ctx.strokeStyle = `rgba(40,50,80,${(0.7 * (1 - n)).toFixed(3)})`;
+    ctx.lineWidth = Math.max(1, j.dpr * 1.3);
+
+    for (let i = 0; i < 4; i += 1) {
+      const bx = ((e.tempo * (25 + i * 6) * j.dpr + i * W * 0.3) % (W * 1.2)) - W * 0.1;
+      const by = H * (0.1 + i * 0.035) + Math.sin(e.tempo * 2 + i) * H * 0.01;
+      const asa = Math.sin(e.tempo * 9 + i * 2) * H * 0.008;
+
+      ctx.beginPath();
+      ctx.moveTo(bx - H * 0.012, by - asa);
+      ctx.quadraticCurveTo(bx - H * 0.004, by + H * 0.004, bx, by);
+      ctx.quadraticCurveTo(bx + H * 0.004, by + H * 0.004, bx + H * 0.012, by - asa);
+      ctx.stroke();
+    }
+  }
+
   // sol com brilho
+  ctx.globalAlpha = 1 - n;
   const sx = W * 0.7;
   const sy = j.horizonte - H * 0.1;
   const brilho = ctx.createRadialGradient(sx, sy, 0, sx, sy, H * 0.3);
@@ -78,9 +139,10 @@ function ruaDesenharCeu(ctx, e) {
   ctx.beginPath();
   ctx.arc(sx, sy, H * 0.035, 0, Math.PI * 2);
   ctx.fill();
+  ctx.globalAlpha = 1;
 
   // nuvens macias que andam devagar
-  ctx.fillStyle = "rgba(255,255,255,0.7)";
+  ctx.fillStyle = `rgba(${Math.round(255 - n * 150)},${Math.round(255 - n * 140)},${Math.round(255 - n * 100)},0.7)`;
 
   for (let i = 0; i < 6; i += 1) {
     const x = ((ruaRuido(i + 5) * W * 1.4 + e.tempo * (5 + i * 2) * j.dpr) % (W * 1.4)) - W * 0.2;
@@ -95,7 +157,7 @@ function ruaDesenharCeu(ctx, e) {
   }
 
   // duas camadas de cidade distante, com névoa
-  for (const [camada, cor, escala] of [[0, "#8d9bc2", 0.1], [1, "#6b7aa6", 0.15]]) {
+  for (const [camada, cor, escala] of [[0, ruaMisturar("#8d9bc2", "#232b57", n), 0.1], [1, ruaMisturar("#6b7aa6", "#161c42", n), 0.15]]) {
     ctx.fillStyle = cor;
 
     for (let i = 0; i < 26; i += 1) {
@@ -292,7 +354,7 @@ function ruaDesenharPredio(ctx, n, lado, z) {
 
   for (let c = 0; c < colunas; c += 1) {
     for (let l = 0; l < linhas; l += 1) {
-      const acesa = ruaRuido(n * 31 + c * 7 + l * 3 + (lado > 0 ? 100 : 0)) > 0.55;
+      const acesa = ruaRuido(n * 31 + c * 7 + l * 3 + (lado > 0 ? 100 : 0)) > 0.65 - ruaNoite * 0.5;
       const wx = x0 + larg * (0.1 + c * 0.3);
       const wy = base.y - alt * (0.1 + (l + 1) / (linhas + 0.6) * 0.86) ;
 
@@ -340,14 +402,56 @@ function ruaDesenharPosteLateral(ctx, lado, z) {
 
   const lx = base.x - lado * u * 0.9;
   const ly = base.y - alt - u * 0.3;
-  const luz = ctx.createRadialGradient(lx, ly, 0, lx, ly, u * 1.1);
-
-  luz.addColorStop(0, "rgba(255,240,180,0.9)");
-  luz.addColorStop(1, "rgba(255,240,180,0)");
-  ctx.fillStyle = luz;
-  ctx.fillRect(lx - u * 1.1, ly - u * 1.1, u * 2.2, u * 2.2);
+  ruaBrilho(lx, ly, u * (1.1 + ruaNoite * 2.2), "255,240,180");
+  // cone de luz no chão à noite
+  if (ruaNoite > 0.15) ruaBrilho(lx, base.y, u * 1.6, "255,230,150");
   ctx.fillStyle = "#fffbe0";
   ctx.fillRect(lx - u * 0.18, ly - u * 0.04, u * 0.36, u * 0.1);
+}
+
+function ruaDesenharMobiliario(ctx, lado, z, n) {
+  const j = ruaJogo;
+  const tipo = Math.floor(ruaRuido(n * 19) * 3);
+  const base = ruaPonto(lado * (RUA.larguraPista * 1.5 + 1.5), z);
+
+  if (base.p < 0.05) return;
+
+  const u = base.p * j.S;
+
+  ruaSombra(ctx, base.x, base.y, u * 0.6);
+
+  if (tipo === 0) {
+    // hidrante
+    ctx.fillStyle = "#d62f2f";
+    ruaRetangulo(ctx, base.x - u * 0.13, base.y - u * 0.55, u * 0.26, u * 0.55, u * 0.05);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(base.x, base.y - u * 0.55, u * 0.15, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(base.x - u * 0.22, base.y - u * 0.4, u * 0.44, u * 0.1);
+    ctx.fillStyle = "rgba(255,255,255,0.35)";
+    ctx.fillRect(base.x - u * 0.08, base.y - u * 0.5, u * 0.05, u * 0.4);
+  } else if (tipo === 1) {
+    // banco de praça
+    ctx.fillStyle = "#6b4a2a";
+    ctx.fillRect(base.x - u * 0.55, base.y - u * 0.5, u * 1.1, u * 0.1);
+    ctx.fillRect(base.x - u * 0.55, base.y - u * 0.3, u * 1.1, u * 0.1);
+    ctx.fillStyle = "#3b3f4e";
+    ctx.fillRect(base.x - u * 0.5, base.y - u * 0.5, u * 0.07, u * 0.5);
+    ctx.fillRect(base.x + u * 0.43, base.y - u * 0.5, u * 0.07, u * 0.5);
+    ctx.fillStyle = "#8a6339";
+    ctx.fillRect(base.x - u * 0.55, base.y - u * 0.82, u * 1.1, u * 0.2);
+  } else {
+    // placa de rua
+    ctx.fillStyle = "#555a69";
+    ctx.fillRect(base.x - u * 0.04, base.y - u * 2.2, u * 0.08, u * 2.2);
+    ctx.fillStyle = ["#2d7dd2", "#27ae60", "#e0245e"][n % 3];
+    ruaRetangulo(ctx, base.x - u * 0.38, base.y - u * 2.45, u * 0.76, u * 0.5, u * 0.06);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.fillRect(base.x - u * 0.28, base.y - u * 2.28, u * 0.56, u * 0.07);
+    ctx.fillRect(base.x - u * 0.2, base.y - u * 2.16, u * 0.4, u * 0.05);
+  }
 }
 
 function ruaDesenharArvore(ctx, lado, z, n) {
@@ -495,12 +599,7 @@ function ruaDesenharObstaculo(ctx, o, e) {
     ctx.fillStyle = "#3b3f4e";
     ctx.fillRect(b.x - w * 0.8, b.y - h, w * 1.6, h * 0.04);
 
-    const luz = ctx.createRadialGradient(b.x, b.y - h, 0, b.x, b.y - h, w * 2.4);
-
-    luz.addColorStop(0, "rgba(255,238,170,0.8)");
-    luz.addColorStop(1, "rgba(255,238,170,0)");
-    ctx.fillStyle = luz;
-    ctx.fillRect(b.x - w * 2.4, b.y - h - w * 2.4, w * 4.8, w * 4.8);
+    ruaBrilho(b.x, b.y - h, w * (2.4 + ruaNoite * 2), "255,238,170");
   } else if (o.tipo === "carro") {
     const cor = ["#d6314a", "#2d7dd2", "#f2b134", "#35b36b", "#8e5bd9", "#e8e8ee"][o.cor];
 
@@ -547,12 +646,7 @@ function ruaDesenharObstaculo(ctx, o, e) {
     // faróis com brilho, grade e placa
     for (const dx of [-0.36, 0.36]) {
       const fx = b.x + w * dx;
-      const f = ctx.createRadialGradient(fx, b.y - h * 0.4, 0, fx, b.y - h * 0.4, w * 0.3);
-
-      f.addColorStop(0, "rgba(255,250,210,0.9)");
-      f.addColorStop(1, "rgba(255,250,210,0)");
-      ctx.fillStyle = f;
-      ctx.fillRect(fx - w * 0.3, b.y - h * 0.4 - w * 0.3, w * 0.6, w * 0.6);
+      ruaBrilho(fx, b.y - h * 0.4, w * (0.3 + ruaNoite * 0.5), "255,250,210");
       ctx.fillStyle = "#fff6c8";
       ruaRetangulo(ctx, fx - w * 0.1, b.y - h * 0.46, w * 0.2, h * 0.1, h * 0.03);
       ctx.fill();
@@ -620,12 +714,7 @@ function ruaDesenharObstaculo(ctx, o, e) {
 
     for (const dx of [-0.42, 0.42]) {
       const fx = b.x + w * dx;
-      const f = ctx.createRadialGradient(fx, b.y - h * 0.36, 0, fx, b.y - h * 0.36, w * 0.3);
-
-      f.addColorStop(0, "rgba(255,250,210,0.9)");
-      f.addColorStop(1, "rgba(255,250,210,0)");
-      ctx.fillStyle = f;
-      ctx.fillRect(fx - w * 0.3, b.y - h * 0.36 - w * 0.3, w * 0.6, w * 0.6);
+      ruaBrilho(fx, b.y - h * 0.36, w * (0.3 + ruaNoite * 0.5), "255,250,210");
       ctx.fillStyle = "#fff6c8";
       ruaRetangulo(ctx, fx - w * 0.07, b.y - h * 0.42, w * 0.14, h * 0.1, h * 0.03);
       ctx.fill();
@@ -667,6 +756,20 @@ function ruaDesenharMoeda(ctx, m, e) {
   ctx.stroke();
   ctx.fillStyle = "rgba(168,116,0,0.6)";
   ctx.fillRect(b.x - u * 0.03 * larg, y - u * 0.16, u * 0.06 * larg, u * 0.32);
+
+  // brilhinho que pisca
+  const brilha = Math.max(0, Math.sin(e.tempo * 6 + m.s * 3));
+
+  if (brilha > 0.6) {
+    ctx.strokeStyle = `rgba(255,255,255,${((brilha - 0.6) * 2.5).toFixed(3)})`;
+    ctx.lineWidth = Math.max(1, u * 0.03);
+    ctx.beginPath();
+    ctx.moveTo(b.x + u * 0.2, y - u * 0.34);
+    ctx.lineTo(b.x + u * 0.2, y - u * 0.14);
+    ctx.moveTo(b.x + u * 0.1, y - u * 0.24);
+    ctx.lineTo(b.x + u * 0.3, y - u * 0.24);
+    ctx.stroke();
+  }
 }
 
 // ----- O corredor (visto de costas), com esqueleto: coxa, joelho, canela, ombro, cotovelo -----
@@ -883,9 +986,11 @@ function ruaDesenharEfeitos(ctx, e) {
   // névoa leve perto do horizonte e vinheta suave
   const nevoa = ctx.createLinearGradient(0, j.horizonte - H * 0.02, 0, j.horizonte + H * 0.12);
 
-  nevoa.addColorStop(0, "rgba(255,226,176,0)");
-  nevoa.addColorStop(0.3, "rgba(255,226,176,0.35)");
-  nevoa.addColorStop(1, "rgba(255,226,176,0)");
+  const nc = n => ruaMisturar("#ffe2b0", "#6a4f86", n).replace("rgb(", "rgba(").replace(")", ",");
+
+  nevoa.addColorStop(0, nc(ruaNoite) + "0)");
+  nevoa.addColorStop(0.3, nc(ruaNoite) + "0.35)");
+  nevoa.addColorStop(1, nc(ruaNoite) + "0)");
   ctx.fillStyle = nevoa;
   ctx.fillRect(0, j.horizonte - H * 0.02, W, H * 0.14);
 
@@ -941,6 +1046,8 @@ function ruaDesenhar() {
   const bal = e.estado === "jogando" ? Math.sin(e.jogador.passo * 4.4) * ruaJogo.S * 0.012 : 0;
   const tremor = veloz * ruaJogo.S * 0.008 * Math.sin(e.tempo * 53);
 
+  ruaNoite = 0.5 - 0.5 * Math.cos((e.dist / 700) * Math.PI * 2);
+  ruaBrilhos = [];
   ctx.translate(tremor, bal);
   ruaDesenharCeu(ctx, e);
   ruaDesenharChao(ctx, e);
@@ -965,6 +1072,7 @@ function ruaDesenhar() {
 
     itens.push({ z: z - 0.5, f: () => ruaDesenharPosteLateral(ctx, n % 2 ? 1 : -1, z) });
     itens.push({ z: z + 8, f: () => ruaDesenharArvore(ctx, n % 2 ? -1 : 1, z + 8, n) });
+    itens.push({ z: z + 13, f: () => ruaDesenharMobiliario(ctx, n % 2 ? 1 : -1, z + 13, n) });
   }
 
   for (const o of e.obstaculos) itens.push({ z: o.s - e.dist, f: () => ruaDesenharObstaculo(ctx, o, e) });
@@ -984,6 +1092,28 @@ function ruaDesenhar() {
   }
 
   ctx.globalAlpha = 1;
+
+  // escurece a cena à noite e depois acende as luzes por cima
+  if (ruaNoite > 0.02) {
+    ctx.fillStyle = `rgba(8,12,50,${(0.5 * ruaNoite).toFixed(3)})`;
+    ctx.fillRect(-20, -20, ruaJogo.largura + 40, ruaJogo.altura + 40);
+  }
+
+  const forca = 0.45 + 0.55 * ruaNoite;
+  const antes = ctx.globalCompositeOperation;
+
+  ctx.globalCompositeOperation = "lighter";
+
+  for (const br of ruaBrilhos) {
+    const g = ctx.createRadialGradient(br.x, br.y, 0, br.x, br.y, br.r);
+
+    g.addColorStop(0, `rgba(${br.cor},${(0.75 * forca).toFixed(3)})`);
+    g.addColorStop(1, `rgba(${br.cor},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(br.x - br.r, br.y - br.r, br.r * 2, br.r * 2);
+  }
+
+  ctx.globalCompositeOperation = antes;
   ctx.restore();
   ruaDesenharEfeitos(ctx, e);
   ruaDesenharHud(ctx, e);
