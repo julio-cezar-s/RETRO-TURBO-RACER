@@ -1,0 +1,902 @@
+/* js/rua/desenho.js
+   CORRE-CORRE (4.50.0): todo o desenho em perspectiva (cenário, prédios, árvores, postes, obstáculos, corredor e HUD).
+   Usa o estado do motor (e) e as medidas de ruaJogo (jogo.js). A resolução segue a tela (até 3x) para o desenho ficar nítido.
+*/
+
+// Número "aleatório" fixo a partir de um inteiro: o cenário é sempre igual no mesmo ponto da rua
+function ruaRuido(n) {
+  let t = (Math.imul(n | 0, 0x45d9f3b) ^ 0x9e3779b9) >>> 0;
+
+  t = Math.imul(t ^ (t >>> 16), 0x45d9f3b) >>> 0;
+
+  return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
+}
+
+function ruaEscala(z) {
+  return RUA.distanciaFocal / (Math.max(-RUA.distanciaFocal * 0.8, z) + RUA.distanciaFocal);
+}
+
+function ruaPonto(x, z) {
+  const j = ruaJogo;
+  const p = ruaEscala(z);
+
+  return { x: j.cx + x * p * j.S, y: j.horizonte + (j.chao - j.horizonte) * p, p };
+}
+
+function ruaRetangulo(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+
+  if (typeof ctx.roundRect === "function") ctx.roundRect(x, y, w, h, r);
+  else ctx.rect(x, y, w, h);
+}
+
+function ruaPoligono(ctx, pontos) {
+  ctx.beginPath();
+  ctx.moveTo(pontos[0].x, pontos[0].y);
+
+  for (let i = 1; i < pontos.length; i += 1) ctx.lineTo(pontos[i].x, pontos[i].y);
+
+  ctx.closePath();
+}
+
+function ruaSombra(ctx, x, y, w) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, Math.max(1, w));
+
+  g.addColorStop(0, "rgba(0,0,0,0.5)");
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(x, y, Math.max(1, w), Math.max(1, w * 0.3), 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// ----- Céu, sol, nuvens e a cidade ao longe -----
+
+function ruaDesenharCeu(ctx, e) {
+  const j = ruaJogo;
+  const W = j.largura;
+  const H = j.altura;
+  const ceu = ctx.createLinearGradient(0, 0, 0, j.horizonte);
+
+  ceu.addColorStop(0, "#2f6fd1");
+  ceu.addColorStop(0.55, "#8cc3f0");
+  ceu.addColorStop(1, "#ffe2b0");
+  ctx.fillStyle = ceu;
+  ctx.fillRect(0, 0, W, j.horizonte + 2);
+
+  // sol com brilho
+  const sx = W * 0.7;
+  const sy = j.horizonte - H * 0.1;
+  const brilho = ctx.createRadialGradient(sx, sy, 0, sx, sy, H * 0.3);
+
+  brilho.addColorStop(0, "rgba(255,250,220,0.95)");
+  brilho.addColorStop(0.18, "rgba(255,236,170,0.55)");
+  brilho.addColorStop(1, "rgba(255,220,150,0)");
+  ctx.fillStyle = brilho;
+  ctx.fillRect(0, 0, W, j.horizonte + 2);
+  ctx.fillStyle = "#fffbe8";
+  ctx.beginPath();
+  ctx.arc(sx, sy, H * 0.035, 0, Math.PI * 2);
+  ctx.fill();
+
+  // nuvens macias que andam devagar
+  ctx.fillStyle = "rgba(255,255,255,0.7)";
+
+  for (let i = 0; i < 6; i += 1) {
+    const x = ((ruaRuido(i + 5) * W * 1.4 + e.tempo * (5 + i * 2) * j.dpr) % (W * 1.4)) - W * 0.2;
+    const y = H * (0.04 + ruaRuido(i + 50) * 0.16);
+    const r = H * (0.018 + ruaRuido(i + 90) * 0.02);
+
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * 3.2, r, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + r * 1.6, y - r * 0.5, r * 2.2, r * 1.1, 0, 0, Math.PI * 2);
+    ctx.ellipse(x - r * 1.5, y - r * 0.2, r * 1.8, r * 0.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // duas camadas de cidade distante, com névoa
+  for (const [camada, cor, escala] of [[0, "#8d9bc2", 0.1], [1, "#6b7aa6", 0.15]]) {
+    ctx.fillStyle = cor;
+
+    for (let i = 0; i < 26; i += 1) {
+      const h = H * (0.03 + ruaRuido(i * 3 + camada * 100) * escala);
+      const larg = W / 26 + 2;
+      const x = ((i * W) / 26 - e.dist * (camada ? 0.9 : 0.4) * j.dpr * 0.1 % (W / 26)) ;
+
+      ctx.fillRect(x, j.horizonte - h, larg, h + 2);
+
+      if (ruaRuido(i * 7 + camada) > 0.7) ctx.fillRect(x + larg * 0.4, j.horizonte - h - H * 0.012, larg * 0.12, H * 0.012);
+    }
+  }
+}
+
+// ----- Chão: calçadas, asfalto, faixas, marcas -----
+
+function ruaDesenharChao(ctx, e) {
+  const j = ruaJogo;
+  const W = j.largura;
+  const H = j.altura;
+  const L = RUA.larguraPista;
+  const longe = RUA.visao * 4;
+  const meia = L * 1.5;
+
+  // calçadas (a faixa inteira); o asfalto vem por cima
+  const calcada = ctx.createLinearGradient(0, j.horizonte, 0, H);
+
+  calcada.addColorStop(0, "#a5a8b4");
+  calcada.addColorStop(1, "#8a8d99");
+  ctx.fillStyle = calcada;
+  ctx.fillRect(0, j.horizonte, W, H - j.horizonte);
+
+  // juntas das lajes da calçada
+  ctx.strokeStyle = "rgba(60,64,80,0.35)";
+  ctx.lineWidth = Math.max(1, j.dpr);
+
+  for (let k = 0; k < 30; k += 1) {
+    const s = Math.floor(e.dist / 2) * 2 + k * 2 - e.dist;
+
+    if (s < -1) continue;
+
+    for (const lado of [-1, 1]) {
+      const a = ruaPonto(lado * (meia + 0.4), s);
+      const b = ruaPonto(lado * (meia + 9), s);
+
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+  }
+
+  const fE = ruaPonto(-meia, longe);
+  const fD = ruaPonto(meia, longe);
+  const bE = ruaPonto(-meia, -RUA.distanciaFocal * 0.78);
+  const bD = ruaPonto(meia, -RUA.distanciaFocal * 0.78);
+  const asfalto = ctx.createLinearGradient(0, j.horizonte, 0, H);
+
+  asfalto.addColorStop(0, "#4a4d58");
+  asfalto.addColorStop(1, "#2c2e36");
+  ctx.fillStyle = asfalto;
+  ruaPoligono(ctx, [fE, fD, bD, bE]);
+  ctx.fill();
+
+  // trilhas mais escuras onde passam os pneus, em cada pista
+  ctx.fillStyle = "rgba(0,0,0,0.12)";
+
+  for (let pista = 0; pista < RUA.pistas; pista += 1) {
+    for (const lado of [-0.45, 0.45]) {
+      const x = ruaXDaPista(pista) + lado;
+      const a = ruaPonto(x - 0.18, longe);
+      const b = ruaPonto(x + 0.18, longe);
+      const c = ruaPonto(x + 0.18, -RUA.distanciaFocal * 0.78);
+      const d = ruaPonto(x - 0.18, -RUA.distanciaFocal * 0.78);
+
+      ruaPoligono(ctx, [a, b, c, d]);
+      ctx.fill();
+    }
+  }
+
+  // guias (meio-fio) claras com sombra
+  for (const lado of [-1, 1]) {
+    const f = ruaPonto(lado * meia, longe);
+    const b = ruaPonto(lado * meia, -RUA.distanciaFocal * 0.78);
+    const f2 = ruaPonto(lado * (meia + 0.35), longe);
+    const b2 = ruaPonto(lado * (meia + 0.35), -RUA.distanciaFocal * 0.78);
+
+    ctx.fillStyle = "#d6d9e2";
+    ruaPoligono(ctx, [f, f2, b2, b]);
+    ctx.fill();
+  }
+
+  // rachaduras, bueiros e remendos fixos na rua
+  const primeira = Math.floor(e.dist / 9) - 1;
+
+  for (let n = primeira + 12; n >= primeira; n -= 1) {
+    const z = n * 9 - e.dist;
+
+    if (z < -2) continue;
+
+    const r = ruaRuido(n * 11 + 3);
+    const x = (ruaRuido(n * 5) - 0.5) * L * 2.6;
+    const a = ruaPonto(x, z);
+
+    if (r > 0.78) {
+      // bueiro
+      ctx.fillStyle = "rgba(15,16,20,0.75)";
+      ctx.beginPath();
+      ctx.ellipse(a.x, a.y, 0.45 * a.p * j.S, 0.45 * a.p * j.S * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (r > 0.5) {
+      // remendo de asfalto
+      const b = ruaPonto(x + 1.2, z + 1.6);
+
+      ctx.fillStyle = "rgba(20,22,28,0.35)";
+      ruaPoligono(ctx, [a, ruaPonto(x + 1.2, z), b, ruaPonto(x, z + 1.6)]);
+      ctx.fill();
+    }
+  }
+
+  // faixa de pedestres de tempos em tempos
+  const faixa = Math.floor(e.dist / 140) - 0;
+
+  for (let n = faixa; n <= faixa + 1; n += 1) {
+    const z0 = n * 140 + 60 - e.dist;
+
+    if (z0 < -3 || z0 > longe / 2) continue;
+
+    ctx.fillStyle = "rgba(245,245,250,0.85)";
+
+    for (let k = 0; k < 11; k += 1) {
+      const x = -meia + (k + 0.5) * (meia * 2) / 11;
+      const a = ruaPonto(x - 0.22, z0);
+      const b = ruaPonto(x + 0.22, z0);
+      const c = ruaPonto(x + 0.22, z0 + 2.4);
+      const d = ruaPonto(x - 0.22, z0 + 2.4);
+
+      ruaPoligono(ctx, [a, b, c, d]);
+      ctx.fill();
+    }
+  }
+
+  // faixas tracejadas entre as pistas
+  ctx.fillStyle = "rgba(255,255,255,0.8)";
+
+  const passo = 5;
+  const inicio = Math.floor(e.dist / passo) * passo;
+
+  for (let k = 0; k < 30; k += 1) {
+    const s0 = inicio + k * passo - e.dist;
+    const s1 = s0 + passo * 0.45;
+
+    if (s1 < -2) continue;
+
+    for (const lado of [-0.5, 0.5]) {
+      const x = lado * L * 2;
+
+      ruaPoligono(ctx, [ruaPonto(x - 0.07, s0), ruaPonto(x + 0.07, s0), ruaPonto(x + 0.07, s1), ruaPonto(x - 0.07, s1)]);
+      ctx.fill();
+    }
+  }
+}
+
+// ----- Coisas na beira da rua (postes, árvores, prédios), na posição fixa da rua -----
+
+function ruaDesenharPredio(ctx, n, lado, z) {
+  const j = ruaJogo;
+  const h = 8 + Math.floor(ruaRuido(n * 3 + (lado > 0 ? 1 : 2)) * 12);
+  const x = lado * (RUA.larguraPista * 1.5 + 3.2 + ruaRuido(n * 7) * 0.8);
+  const base = ruaPonto(x, z);
+
+  if (base.p < 0.035) return;
+
+  const u = base.p * j.S;
+  const larg = 6.5 * u;
+  const alt = h * u;
+  const x0 = lado < 0 ? base.x - larg : base.x;
+  const tons = [[122, 92, 138], [92, 122, 138], [138, 106, 92], [92, 138, 114], [138, 138, 92], [106, 92, 138], [150, 90, 90]];
+  const [r, g, b] = tons[Math.floor(ruaRuido(n * 13 + (lado > 0 ? 7 : 0)) * tons.length)];
+  const face = ctx.createLinearGradient(x0, 0, x0 + larg, 0);
+
+  face.addColorStop(lado < 0 ? 0 : 1, `rgb(${r * 0.7 | 0},${g * 0.7 | 0},${b * 0.7 | 0})`);
+  face.addColorStop(lado < 0 ? 1 : 0, `rgb(${r},${g},${b})`);
+  ctx.fillStyle = face;
+  ctx.fillRect(x0, base.y - alt, larg, alt);
+
+  // platibanda no alto
+  ctx.fillStyle = `rgb(${r * 0.55 | 0},${g * 0.55 | 0},${b * 0.55 | 0})`;
+  ctx.fillRect(x0 - larg * 0.02, base.y - alt, larg * 1.04, alt * 0.03);
+
+  // janelas, algumas acesas
+  const colunas = 3;
+  const linhas = Math.max(2, h - 2);
+
+  for (let c = 0; c < colunas; c += 1) {
+    for (let l = 0; l < linhas; l += 1) {
+      const acesa = ruaRuido(n * 31 + c * 7 + l * 3 + (lado > 0 ? 100 : 0)) > 0.55;
+      const wx = x0 + larg * (0.1 + c * 0.3);
+      const wy = base.y - alt * (0.1 + (l + 1) / (linhas + 0.6) * 0.86) ;
+
+      ctx.fillStyle = acesa ? "#ffe9a8" : "#2a3350";
+      ctx.fillRect(wx, wy, larg * 0.2, alt * 0.04);
+      ctx.fillStyle = "rgba(255,255,255,0.15)";
+      ctx.fillRect(wx, wy, larg * 0.2, alt * 0.012);
+    }
+  }
+
+  // loja no térreo: toldo colorido e vitrine acesa
+  const toldo = ["#e0245e", "#2d9cdb", "#f2994a", "#27ae60", "#9b51e0"][Math.floor(ruaRuido(n * 17) * 5)];
+
+  ctx.fillStyle = "#1c2236";
+  ctx.fillRect(x0 + larg * 0.08, base.y - u * 2.2, larg * 0.84, u * 2.2);
+  ctx.fillStyle = "rgba(255,225,150,0.6)";
+  ctx.fillRect(x0 + larg * 0.12, base.y - u * 1.9, larg * 0.76, u * 1.3);
+  ctx.fillStyle = toldo;
+  ctx.fillRect(x0 + larg * 0.04, base.y - u * 2.45, larg * 0.92, u * 0.4);
+  ctx.fillStyle = "rgba(255,255,255,0.35)";
+
+  for (let k = 0; k < 6; k += 1) ctx.fillRect(x0 + larg * (0.04 + k * 0.1533), base.y - u * 2.45, larg * 0.0766, u * 0.4);
+}
+
+function ruaDesenharPosteLateral(ctx, lado, z) {
+  const j = ruaJogo;
+  const base = ruaPonto(lado * (RUA.larguraPista * 1.5 + 0.9), z);
+
+  if (base.p < 0.04) return;
+
+  const u = base.p * j.S;
+  const alt = 5.2 * u;
+
+  ruaSombra(ctx, base.x, base.y, u * 0.5);
+  ctx.fillStyle = "#3b3f4e";
+  ctx.fillRect(base.x - u * 0.06, base.y - alt, u * 0.12, alt);
+
+  // braço curvo apontando para a rua e a lâmpada
+  ctx.strokeStyle = "#3b3f4e";
+  ctx.lineWidth = Math.max(1.5, u * 0.1);
+  ctx.beginPath();
+  ctx.moveTo(base.x, base.y - alt);
+  ctx.quadraticCurveTo(base.x, base.y - alt - u * 0.5, base.x - lado * u * 0.9, base.y - alt - u * 0.35);
+  ctx.stroke();
+
+  const lx = base.x - lado * u * 0.9;
+  const ly = base.y - alt - u * 0.3;
+  const luz = ctx.createRadialGradient(lx, ly, 0, lx, ly, u * 1.1);
+
+  luz.addColorStop(0, "rgba(255,240,180,0.9)");
+  luz.addColorStop(1, "rgba(255,240,180,0)");
+  ctx.fillStyle = luz;
+  ctx.fillRect(lx - u * 1.1, ly - u * 1.1, u * 2.2, u * 2.2);
+  ctx.fillStyle = "#fffbe0";
+  ctx.fillRect(lx - u * 0.18, ly - u * 0.04, u * 0.36, u * 0.1);
+}
+
+function ruaDesenharArvore(ctx, lado, z, n) {
+  const j = ruaJogo;
+  const base = ruaPonto(lado * (RUA.larguraPista * 1.5 + 1.8), z);
+
+  if (base.p < 0.04) return;
+
+  const u = base.p * j.S;
+  const copa = (1.1 + ruaRuido(n) * 0.5) * u;
+
+  ruaSombra(ctx, base.x, base.y, u * 0.9);
+  ctx.fillStyle = "#5b3f2a";
+  ctx.fillRect(base.x - u * 0.12, base.y - u * 2.2, u * 0.24, u * 2.2);
+
+  for (const [dx, dy, r, cor] of [[-0.5, -2.9, 0.95, "#2f7d3a"], [0.5, -2.8, 0.9, "#2a7034"], [0, -3.6, 1, "#3a9347"], [-0.2, -3.2, 0.8, "#46a856"]]) {
+    ctx.fillStyle = cor;
+    ctx.beginPath();
+    ctx.arc(base.x + dx * copa, base.y + dy * u, r * copa, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// ----- Obstáculos -----
+
+function ruaRoda(ctx, x, y, r) {
+  ctx.fillStyle = "#111318";
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * 0.85, r, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#8d93a3";
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * 0.4, r * 0.48, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function ruaDesenharObstaculo(ctx, o, e) {
+  const j = ruaJogo;
+  const z = o.s - e.dist;
+  const x = ruaXDaPista(o.pista);
+  const b = ruaPonto(x, z - o.prof / 2);
+  const u = b.p * j.S;
+  const w = o.larg * u;
+  const h = o.alt * u;
+
+  if (b.p < 0.04) return;
+
+  ruaSombra(ctx, b.x, b.y, w * 0.75);
+
+  if (o.tipo === "lixeira") {
+    const corpo = ctx.createLinearGradient(b.x - w / 2, 0, b.x + w / 2, 0);
+
+    corpo.addColorStop(0, "#1f6b37");
+    corpo.addColorStop(0.4, "#3bb066");
+    corpo.addColorStop(1, "#1a5a2e");
+    ctx.fillStyle = corpo;
+    ctx.beginPath();
+    ctx.moveTo(b.x - w * 0.46, b.y - h * 0.9);
+    ctx.lineTo(b.x - w * 0.38, b.y - h * 0.05);
+    ctx.lineTo(b.x + w * 0.38, b.y - h * 0.05);
+    ctx.lineTo(b.x + w * 0.46, b.y - h * 0.9);
+    ctx.closePath();
+    ctx.fill();
+
+    // nervuras, tampa com alça e rodinhas
+    ctx.strokeStyle = "rgba(0,0,0,0.25)";
+    ctx.lineWidth = Math.max(1, u * 0.03);
+
+    for (const k of [-0.2, 0, 0.2]) {
+      ctx.beginPath();
+      ctx.moveTo(b.x + w * k, b.y - h * 0.85);
+      ctx.lineTo(b.x + w * k * 0.9, b.y - h * 0.1);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "#17492a";
+    ruaRetangulo(ctx, b.x - w * 0.54, b.y - h, w * 1.08, h * 0.14, h * 0.05);
+    ctx.fill();
+    ctx.fillStyle = "#2a8a4c";
+    ctx.fillRect(b.x - w * 0.16, b.y - h * 1.08, w * 0.32, h * 0.09);
+    ctx.fillStyle = "#101216";
+    ctx.beginPath();
+    ctx.arc(b.x - w * 0.3, b.y - h * 0.03, h * 0.06, 0, Math.PI * 2);
+    ctx.arc(b.x + w * 0.3, b.y - h * 0.03, h * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (o.tipo === "pedestre") {
+    const passo = Math.sin(e.tempo * 9 + o.fase);
+    const camisa = ["#e0245e", "#2d9cdb", "#f2994a", "#9b51e0", "#27ae60", "#eb5757"][o.cor];
+    const calca = ["#2b2f44", "#4a3b2a", "#1f3a5a"][o.cor % 3];
+    const pele = ["#f1c27d", "#c68642", "#8d5524", "#ffdbac"][(o.cor + 1) % 4];
+
+    // pernas e sapatos
+    ctx.fillStyle = calca;
+    ctx.fillRect(b.x - w * 0.3 + passo * w * 0.1, b.y - h * 0.48, w * 0.26, h * 0.44);
+    ctx.fillRect(b.x + w * 0.04 - passo * w * 0.1, b.y - h * 0.48, w * 0.26, h * 0.44);
+    ctx.fillStyle = "#15171c";
+    ctx.fillRect(b.x - w * 0.34 + passo * w * 0.1, b.y - h * 0.05, w * 0.32, h * 0.05);
+    ctx.fillRect(b.x + w * 0.02 - passo * w * 0.1, b.y - h * 0.05, w * 0.32, h * 0.05);
+
+    // braços balançando
+    ctx.fillStyle = camisa;
+    ctx.fillRect(b.x - w * 0.5, b.y - h * 0.82 + passo * h * 0.03, w * 0.14, h * 0.32);
+    ctx.fillRect(b.x + w * 0.36, b.y - h * 0.82 - passo * h * 0.03, w * 0.14, h * 0.32);
+    ctx.fillStyle = pele;
+    ctx.fillRect(b.x - w * 0.5, b.y - h * 0.5 + passo * h * 0.03, w * 0.14, h * 0.06);
+    ctx.fillRect(b.x + w * 0.36, b.y - h * 0.5 - passo * h * 0.03, w * 0.14, h * 0.06);
+
+    // tronco com sombra e gola
+    const tronco = ctx.createLinearGradient(b.x - w * 0.38, 0, b.x + w * 0.38, 0);
+
+    tronco.addColorStop(0, camisa);
+    tronco.addColorStop(1, "rgba(0,0,0,0.35)");
+    ctx.fillStyle = camisa;
+    ruaRetangulo(ctx, b.x - w * 0.38, b.y - h * 0.84, w * 0.76, h * 0.4, w * 0.12);
+    ctx.fill();
+    ctx.fillStyle = tronco;
+    ctx.globalAlpha = 0.4;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // cabeça, cabelo e rosto
+    ctx.fillStyle = pele;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y - h * 0.92, h * 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = ["#2a1a10", "#6b4a2a", "#111", "#c9a227"][o.cor % 4];
+    ctx.beginPath();
+    ctx.arc(b.x, b.y - h * 0.945, h * 0.105, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#1b1b1b";
+    ctx.fillRect(b.x - h * 0.05, b.y - h * 0.93, h * 0.025, h * 0.025);
+    ctx.fillRect(b.x + h * 0.025, b.y - h * 0.93, h * 0.025, h * 0.025);
+  } else if (o.tipo === "poste") {
+    const haste = ctx.createLinearGradient(b.x - w / 2, 0, b.x + w / 2, 0);
+
+    haste.addColorStop(0, "#2d303c");
+    haste.addColorStop(0.5, "#6a6f80");
+    haste.addColorStop(1, "#2d303c");
+    ctx.fillStyle = haste;
+    ctx.fillRect(b.x - w * 0.3, b.y - h, w * 0.6, h);
+    ctx.fillStyle = "#e0245e";
+    ctx.fillRect(b.x - w * 0.31, b.y - h * 0.5, w * 0.62, h * 0.05);
+    ctx.fillStyle = "#ffe9a8";
+    ctx.fillRect(b.x - w * 0.31, b.y - h * 0.42, w * 0.62, h * 0.025);
+    ctx.fillStyle = "#3b3f4e";
+    ctx.fillRect(b.x - w * 0.8, b.y - h, w * 1.6, h * 0.04);
+
+    const luz = ctx.createRadialGradient(b.x, b.y - h, 0, b.x, b.y - h, w * 2.4);
+
+    luz.addColorStop(0, "rgba(255,238,170,0.8)");
+    luz.addColorStop(1, "rgba(255,238,170,0)");
+    ctx.fillStyle = luz;
+    ctx.fillRect(b.x - w * 2.4, b.y - h - w * 2.4, w * 4.8, w * 4.8);
+  } else if (o.tipo === "carro") {
+    const cor = ["#d6314a", "#2d7dd2", "#f2b134", "#35b36b", "#8e5bd9", "#e8e8ee"][o.cor];
+
+    ruaRoda(ctx, b.x - w * 0.38, b.y - h * 0.09, h * 0.1);
+    ruaRoda(ctx, b.x + w * 0.38, b.y - h * 0.09, h * 0.1);
+
+    const lataria = ctx.createLinearGradient(0, b.y - h * 0.65, 0, b.y - h * 0.1);
+
+    lataria.addColorStop(0, cor);
+    lataria.addColorStop(1, "rgba(0,0,0,0.45)");
+    ctx.fillStyle = cor;
+    ruaRetangulo(ctx, b.x - w / 2, b.y - h * 0.62, w, h * 0.5, w * 0.1);
+    ctx.fill();
+    ctx.fillStyle = lataria;
+    ctx.globalAlpha = 0.45;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // cabine, para-brisa com reflexo e espelhos
+    ctx.fillStyle = cor;
+    ruaRetangulo(ctx, b.x - w * 0.4, b.y - h, w * 0.8, h * 0.46, w * 0.14);
+    ctx.fill();
+
+    const vidro = ctx.createLinearGradient(b.x - w * 0.3, b.y - h * 0.95, b.x + w * 0.3, b.y - h * 0.6);
+
+    vidro.addColorStop(0, "#9ec9ff");
+    vidro.addColorStop(0.45, "#223552");
+    vidro.addColorStop(1, "#0f1a2c");
+    ctx.fillStyle = vidro;
+    ruaRetangulo(ctx, b.x - w * 0.33, b.y - h * 0.94, w * 0.66, h * 0.33, w * 0.08);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.35)";
+    ctx.beginPath();
+    ctx.moveTo(b.x - w * 0.2, b.y - h * 0.94);
+    ctx.lineTo(b.x - w * 0.05, b.y - h * 0.94);
+    ctx.lineTo(b.x - w * 0.18, b.y - h * 0.62);
+    ctx.lineTo(b.x - w * 0.3, b.y - h * 0.62);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = cor;
+    ctx.fillRect(b.x - w * 0.56, b.y - h * 0.7, w * 0.1, h * 0.07);
+    ctx.fillRect(b.x + w * 0.46, b.y - h * 0.7, w * 0.1, h * 0.07);
+
+    // faróis com brilho, grade e placa
+    for (const dx of [-0.36, 0.36]) {
+      const fx = b.x + w * dx;
+      const f = ctx.createRadialGradient(fx, b.y - h * 0.4, 0, fx, b.y - h * 0.4, w * 0.3);
+
+      f.addColorStop(0, "rgba(255,250,210,0.9)");
+      f.addColorStop(1, "rgba(255,250,210,0)");
+      ctx.fillStyle = f;
+      ctx.fillRect(fx - w * 0.3, b.y - h * 0.4 - w * 0.3, w * 0.6, w * 0.6);
+      ctx.fillStyle = "#fff6c8";
+      ruaRetangulo(ctx, fx - w * 0.1, b.y - h * 0.46, w * 0.2, h * 0.1, h * 0.03);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = "#14161c";
+    ctx.fillRect(b.x - w * 0.2, b.y - h * 0.42, w * 0.4, h * 0.12);
+    ctx.fillStyle = "#f4f1da";
+    ctx.fillRect(b.x - w * 0.11, b.y - h * 0.24, w * 0.22, h * 0.07);
+    ctx.fillStyle = "#14161c";
+    ctx.fillRect(b.x - w * 0.5, b.y - h * 0.14, w, h * 0.06);
+  } else {
+    // caminhão: cabine com para-brisa e a carroceria comprida ao fundo
+    const fundo = ruaPonto(x, z + o.prof / 2);
+    const wf = o.larg * fundo.p * j.S;
+    const hf = o.alt * fundo.p * j.S;
+    const cor = ["#d6314a", "#2d7dd2", "#f2b134", "#35b36b", "#8e5bd9", "#555a66"][o.cor];
+
+    // teto da carroceria
+    ctx.fillStyle = "#cfd3de";
+    ruaPoligono(ctx, [{ x: b.x - w / 2, y: b.y - h * 0.95 }, { x: fundo.x - wf / 2, y: fundo.y - hf }, { x: fundo.x + wf / 2, y: fundo.y - hf }, { x: b.x + w / 2, y: b.y - h * 0.95 }]);
+    ctx.fill();
+
+    ruaRoda(ctx, b.x - w * 0.42, b.y - h * 0.07, h * 0.08);
+    ruaRoda(ctx, b.x + w * 0.42, b.y - h * 0.07, h * 0.08);
+
+    // frente
+    const frente = ctx.createLinearGradient(0, b.y - h * 0.95, 0, b.y);
+
+    frente.addColorStop(0, cor);
+    frente.addColorStop(1, "rgba(0,0,0,0.5)");
+    ctx.fillStyle = cor;
+    ruaRetangulo(ctx, b.x - w / 2, b.y - h * 0.95, w, h * 0.9, w * 0.05);
+    ctx.fill();
+    ctx.fillStyle = frente;
+    ctx.globalAlpha = 0.35;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    const vidro = ctx.createLinearGradient(b.x - w * 0.4, b.y - h * 0.85, b.x + w * 0.4, b.y - h * 0.5);
+
+    vidro.addColorStop(0, "#a8d0ff");
+    vidro.addColorStop(0.4, "#243756");
+    vidro.addColorStop(1, "#0e1829");
+    ctx.fillStyle = vidro;
+    ruaRetangulo(ctx, b.x - w * 0.4, b.y - h * 0.86, w * 0.8, h * 0.32, w * 0.05);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.3)";
+    ctx.beginPath();
+    ctx.moveTo(b.x - w * 0.28, b.y - h * 0.86);
+    ctx.lineTo(b.x - w * 0.1, b.y - h * 0.86);
+    ctx.lineTo(b.x - w * 0.24, b.y - h * 0.54);
+    ctx.lineTo(b.x - w * 0.4, b.y - h * 0.54);
+    ctx.closePath();
+    ctx.fill();
+
+    // grade, faróis, para-choque e placa
+    ctx.fillStyle = "#14161c";
+    ctx.fillRect(b.x - w * 0.3, b.y - h * 0.46, w * 0.6, h * 0.22);
+
+    for (let k = 0; k < 5; k += 1) {
+      ctx.fillStyle = "#8d93a3";
+      ctx.fillRect(b.x - w * 0.27, b.y - h * 0.44 + k * h * 0.04, w * 0.54, h * 0.012);
+    }
+
+    for (const dx of [-0.42, 0.42]) {
+      const fx = b.x + w * dx;
+      const f = ctx.createRadialGradient(fx, b.y - h * 0.36, 0, fx, b.y - h * 0.36, w * 0.3);
+
+      f.addColorStop(0, "rgba(255,250,210,0.9)");
+      f.addColorStop(1, "rgba(255,250,210,0)");
+      ctx.fillStyle = f;
+      ctx.fillRect(fx - w * 0.3, b.y - h * 0.36 - w * 0.3, w * 0.6, w * 0.6);
+      ctx.fillStyle = "#fff6c8";
+      ruaRetangulo(ctx, fx - w * 0.07, b.y - h * 0.42, w * 0.14, h * 0.1, h * 0.03);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = "#c9ccd6";
+    ctx.fillRect(b.x - w * 0.5, b.y - h * 0.2, w, h * 0.09);
+    ctx.fillStyle = "#f4f1da";
+    ctx.fillRect(b.x - w * 0.1, b.y - h * 0.18, w * 0.2, h * 0.05);
+  }
+}
+
+function ruaDesenharMoeda(ctx, m, e) {
+  const z = m.s - e.dist;
+  const b = ruaPonto(ruaXDaPista(m.pista), z);
+
+  if (b.p < 0.05 || z < -2) return;
+
+  const u = b.p * ruaJogo.S;
+  const larg = Math.max(0.2, Math.abs(Math.cos(e.tempo * 5 + m.s)));
+  const y = b.y - m.y * u;
+  const halo = ctx.createRadialGradient(b.x, y, 0, b.x, y, u * 0.6);
+
+  halo.addColorStop(0, "rgba(255,220,90,0.45)");
+  halo.addColorStop(1, "rgba(255,220,90,0)");
+  ctx.fillStyle = halo;
+  ctx.fillRect(b.x - u * 0.6, y - u * 0.6, u * 1.2, u * 1.2);
+
+  const g = ctx.createLinearGradient(b.x - u * 0.3, y - u * 0.3, b.x + u * 0.3, y + u * 0.3);
+
+  g.addColorStop(0, "#fff08a");
+  g.addColorStop(1, "#e0a200");
+  ctx.fillStyle = g;
+  ctx.strokeStyle = "#a87400";
+  ctx.lineWidth = Math.max(1, u * 0.06);
+  ctx.beginPath();
+  ctx.ellipse(b.x, y, u * 0.3 * larg, u * 0.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "rgba(168,116,0,0.6)";
+  ctx.fillRect(b.x - u * 0.03 * larg, y - u * 0.16, u * 0.06 * larg, u * 0.32);
+}
+
+// ----- O corredor (visto de costas) -----
+
+function ruaDesenharCorredor(ctx, e) {
+  const j = ruaJogo;
+  const q = e.jogador;
+  const base = ruaPonto((q.x - 1) * RUA.larguraPista, 0);
+  const u = j.S;
+  const bx = base.x;
+  const by = base.y - q.y * u;
+  const parado = j.estado === "inicio";
+  const ciclo = parado ? Math.sin(e.tempo * 6) * 0.5 : Math.sin(q.passo * 3.1);
+  const noAr = !q.noChao;
+  const h = RUA.corpo.alt * u;
+  const balanco = noAr ? 0 : Math.abs(Math.cos(q.passo * 3.1)) * u * 0.05;     // o corpo sobe e desce a cada passada
+
+  ruaSombra(ctx, base.x, base.y, u * 0.55 * (1 - Math.min(0.6, q.y / 3)));
+
+  const y0 = by - balanco;
+
+  // pernas: uma à frente da outra, com sapatilha e sola
+  const pernas = [[-0.2, ciclo], [0.2, -ciclo]];
+
+  for (const [dx, f] of pernas) {
+    const levanta = noAr ? u * 0.2 : Math.max(0, f) * u * 0.32;
+    const topo = y0 - h * 0.48;
+    const px = bx + dx * u;
+    const perna = ctx.createLinearGradient(px - u * 0.12, 0, px + u * 0.12, 0);
+
+    perna.addColorStop(0, "#1f2640");
+    perna.addColorStop(0.5, "#39436e");
+    perna.addColorStop(1, "#1f2640");
+    ctx.fillStyle = perna;
+    ruaRetangulo(ctx, px - u * 0.12, topo, u * 0.24, h * 0.48 - levanta, u * 0.07);
+    ctx.fill();
+    ctx.fillStyle = "#f6f6f8";
+    ruaRetangulo(ctx, px - u * 0.15, y0 - levanta - u * 0.11, u * 0.3, u * 0.11, u * 0.05);
+    ctx.fill();
+    ctx.fillStyle = "#e0245e";
+    ctx.fillRect(px - u * 0.15, y0 - levanta - u * 0.03, u * 0.3, u * 0.03);
+  }
+
+  // braços em oposição às pernas, com punhos
+  for (const [dx, f] of [[-0.5, -ciclo], [0.5, ciclo]]) {
+    const sw = noAr ? -u * 0.22 : f * u * 0.26;
+    const ax = bx + dx * u;
+
+    ctx.fillStyle = "#0b8895";
+    ruaRetangulo(ctx, ax - u * 0.07, y0 - h * 0.83 + sw * 0.2, u * 0.15, h * 0.3 - sw * 0.2, u * 0.06);
+    ctx.fill();
+    ctx.fillStyle = "#f1c27d";
+    ctx.beginPath();
+    ctx.arc(ax, y0 - h * 0.53 - sw * 0.2, u * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // mochila (alças e volume)
+  ctx.fillStyle = "#ff8a1e";
+  ruaRetangulo(ctx, bx - u * 0.27, y0 - h * 0.78, u * 0.54, h * 0.3, u * 0.1);
+  ctx.fill();
+  ctx.fillStyle = "#c95f00";
+  ctx.fillRect(bx - u * 0.27, y0 - h * 0.62, u * 0.54, u * 0.04);
+  ctx.fillRect(bx - u * 0.06, y0 - h * 0.78, u * 0.12, h * 0.3);
+
+  // moletom com brilho nas laterais e capuz
+  const tronco = ctx.createLinearGradient(bx - u * 0.36, 0, bx + u * 0.36, 0);
+
+  tronco.addColorStop(0, "#0b8895");
+  tronco.addColorStop(0.35, "#33e0f0");
+  tronco.addColorStop(0.7, "#27c5d6");
+  tronco.addColorStop(1, "#0b8895");
+  ctx.globalAlpha = 0.92;
+  ctx.fillStyle = tronco;
+  ruaRetangulo(ctx, bx - u * 0.37, y0 - h * 0.86, u * 0.74, h * 0.42, u * 0.15);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = "rgba(255,255,255,0.5)";
+  ctx.lineWidth = Math.max(1, u * 0.025);
+  ctx.beginPath();
+  ctx.moveTo(bx - u * 0.33, y0 - h * 0.8);
+  ctx.lineTo(bx - u * 0.33, y0 - h * 0.5);
+  ctx.moveTo(bx + u * 0.33, y0 - h * 0.8);
+  ctx.lineTo(bx + u * 0.33, y0 - h * 0.5);
+  ctx.stroke();
+  ctx.fillStyle = "#0a7480";
+  ctx.beginPath();
+  ctx.ellipse(bx, y0 - h * 0.87, u * 0.22, u * 0.09, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // cabeça de costas: cabelo, orelhas, boné com aba para trás
+  ctx.fillStyle = "#f1c27d";
+  ctx.beginPath();
+  ctx.arc(bx, y0 - h * 0.94, h * 0.095, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#2a1a10";
+  ctx.beginPath();
+  ctx.arc(bx, y0 - h * 0.955, h * 0.1, Math.PI * 0.95, Math.PI * 2.05);
+  ctx.fill();
+  ctx.fillStyle = "#ff8a1e";
+  ctx.beginPath();
+  ctx.arc(bx, y0 - h * 0.965, h * 0.105, Math.PI, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#c95f00";
+  ctx.fillRect(bx - h * 0.04, y0 - h * 0.95, h * 0.08, h * 0.025);
+  ctx.fillRect(bx - h * 0.11, y0 - h * 0.965, h * 0.22, h * 0.018);
+}
+
+// ----- Efeitos de tela e HUD -----
+
+function ruaDesenharEfeitos(ctx, e) {
+  const j = ruaJogo;
+  const W = j.largura;
+  const H = j.altura;
+
+  // linhas de velocidade nas bordas quando está rápido
+  const rapidez = Math.max(0, (e.vel - 24) / 12);
+
+  if (rapidez > 0 && e.estado === "jogando") {
+    ctx.strokeStyle = `rgba(255,255,255,${(0.35 * rapidez).toFixed(3)})`;
+    ctx.lineWidth = Math.max(1, j.dpr * 1.4);
+
+    for (let i = 0; i < 14; i += 1) {
+      const lado = i % 2 ? 1 : -1;
+      const x = W / 2 + lado * (W * (0.3 + ruaRuido(i + Math.floor(e.tempo * 20)) * 0.25));
+      const y0 = j.horizonte + ruaRuido(i * 3 + Math.floor(e.tempo * 20)) * (H - j.horizonte) * 0.7;
+
+      ctx.beginPath();
+      ctx.moveTo(x, y0);
+      ctx.lineTo(x + lado * W * 0.05, y0 + H * 0.12);
+      ctx.stroke();
+    }
+  }
+
+  // névoa leve perto do horizonte e vinheta suave
+  const nevoa = ctx.createLinearGradient(0, j.horizonte - H * 0.02, 0, j.horizonte + H * 0.12);
+
+  nevoa.addColorStop(0, "rgba(255,226,176,0)");
+  nevoa.addColorStop(0.3, "rgba(255,226,176,0.35)");
+  nevoa.addColorStop(1, "rgba(255,226,176,0)");
+  ctx.fillStyle = nevoa;
+  ctx.fillRect(0, j.horizonte - H * 0.02, W, H * 0.14);
+
+  const vinheta = ctx.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.35, W / 2, H * 0.55, Math.max(W, H) * 0.8);
+
+  vinheta.addColorStop(0, "rgba(0,0,0,0)");
+  vinheta.addColorStop(1, "rgba(5,6,20,0.38)");
+  ctx.fillStyle = vinheta;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function ruaDesenharHud(ctx, e) {
+  const j = ruaJogo;
+  const u = j.dpr;
+  const x = 14 * u;
+  const texto = String(ruaPontos(e));
+
+  ctx.save();
+  ctx.textBaseline = "top";
+  ctx.font = `bold ${Math.round(30 * u)}px monospace`;
+  ctx.lineWidth = 5 * u;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(0,0,40,0.75)";
+  ctx.strokeText(texto, x, 10 * u);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(texto, x, 10 * u);
+  ctx.font = `bold ${Math.round(14 * u)}px monospace`;
+
+  const linha = `${Math.floor(e.dist)} m   $ ${e.moedasColetadas}`;
+
+  ctx.strokeText(linha, x, 46 * u);
+  ctx.fillStyle = "#ffd23f";
+  ctx.fillText(linha, x, 46 * u);
+  ctx.restore();
+}
+
+function ruaDesenhar() {
+  const canvas = document.getElementById("ruaCanvas");
+  const e = ruaJogo.e;
+
+  if (!canvas || !e) return;
+
+  const ctx = canvas.getContext("2d");
+
+  if (!ctx) return;
+
+  if ("imageSmoothingQuality" in ctx) ctx.imageSmoothingQuality = "high";
+
+  ruaDesenharCeu(ctx, e);
+  ruaDesenharChao(ctx, e);
+
+  // tudo que tem profundidade, do mais longe para o mais perto (o corredor fica em z = 0)
+  const itens = [];
+  const passo = 14;
+  const primeiro = Math.floor(e.dist / passo) - 1;
+
+  for (let n = primeiro; n <= primeiro + Math.ceil(RUA.visao / passo) + 2; n += 1) {
+    const z = n * passo - e.dist;
+
+    itens.push({ z, f: () => ruaDesenharPredio(ctx, n, -1, z) });
+    itens.push({ z, f: () => ruaDesenharPredio(ctx, n, 1, z) });
+  }
+
+  const pp = 18;
+  const pPrimeiro = Math.floor(e.dist / pp) - 1;
+
+  for (let n = pPrimeiro; n <= pPrimeiro + Math.ceil(RUA.visao / pp) + 1; n += 1) {
+    const z = n * pp - e.dist;
+
+    itens.push({ z: z - 0.5, f: () => ruaDesenharPosteLateral(ctx, n % 2 ? 1 : -1, z) });
+    itens.push({ z: z + 8, f: () => ruaDesenharArvore(ctx, n % 2 ? -1 : 1, z + 8, n) });
+  }
+
+  for (const o of e.obstaculos) itens.push({ z: o.s - e.dist, f: () => ruaDesenharObstaculo(ctx, o, e) });
+  for (const m of e.moedas) itens.push({ z: m.s - e.dist, f: () => ruaDesenharMoeda(ctx, m, e) });
+
+  itens.push({ z: 0, f: () => ruaDesenharCorredor(ctx, e) });
+  itens.sort((a, b) => b.z - a.z);
+
+  for (const it of itens) if (it.z > -RUA.corpo.prof * 3 - 6) it.f();
+
+  for (const q of e.particulas) {
+    const b = ruaPonto(q.x, 0);
+
+    ctx.globalAlpha = Math.max(0, q.vida / q.total);
+    ctx.fillStyle = q.cor;
+    ctx.fillRect(b.x - 3, b.y - q.y * ruaJogo.S - 3, 6, 6);
+  }
+
+  ctx.globalAlpha = 1;
+  ruaDesenharEfeitos(ctx, e);
+  ruaDesenharHud(ctx, e);
+}
