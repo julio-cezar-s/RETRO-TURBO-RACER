@@ -37,6 +37,7 @@ function ruaSom(evento) {
   try {
     switch (evento) {
       case "pulo": sonTom({ freq: 330, freqFim: 600, dur: 0.12, volume: 0.07, tipo: "triangle" }); break;
+      case "desliza": sonRuido({ dur: 0.22, volume: 0.07, freq: 900, freqFim: 250 }); break;
       case "troca": sonRuido({ dur: 0.07, volume: 0.05, freq: 1800, freqFim: 600 }); break;
       case "moeda": sonTom({ freq: 900, freqFim: 1350, dur: 0.09, volume: 0.07, tipo: "square" }); break;
       case "batida": sonTom({ freq: 160, freqFim: 50, dur: 0.4, volume: 0.16, tipo: "sawtooth" }); sonRuido({ dur: 0.3, volume: 0.14, freq: 700, freqFim: 120 }); break;
@@ -259,13 +260,16 @@ function ruaMostrarPainel(modo) {
 
   if (resultado && j.e && modo === "fim") {
     const e = j.e;
-    const quem = { lixeira: "rua.bateuLixeira", pedestre: "rua.bateuPedestre", poste: "rua.bateuPoste", carro: "rua.bateuCarro", caminhao: "rua.bateuCaminhao" };
+    const quem = { lixeira: "rua.bateuLixeira", pedestre: "rua.bateuPedestre", poste: "rua.bateuPoste", carro: "rua.bateuCarro", caminhao: "rua.bateuCaminhao", barreira: "rua.bateuBarreira", buraco: "rua.bateuBuraco", moto: "rua.bateuMoto" };
     const textos = {
       "rua.bateuLixeira": traduzir("rua.bateuLixeira"),
       "rua.bateuPedestre": traduzir("rua.bateuPedestre"),
       "rua.bateuPoste": traduzir("rua.bateuPoste"),
       "rua.bateuCarro": traduzir("rua.bateuCarro"),
       "rua.bateuCaminhao": traduzir("rua.bateuCaminhao"),
+      "rua.bateuBarreira": traduzir("rua.bateuBarreira"),
+      "rua.bateuBuraco": traduzir("rua.bateuBuraco"),
+      "rua.bateuMoto": traduzir("rua.bateuMoto"),
     };
     const linhas = [textos[quem[e.batida]] || "", traduzir("rua.resultado", { p: ruaPontos(e), m: Math.floor(e.dist), c: e.moedasColetadas })];
 

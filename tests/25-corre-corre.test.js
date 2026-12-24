@@ -122,3 +122,37 @@ test("rua — textos nos três idiomas", () => {
 
   assert.match(j.avaliar(`traduzir("rua.resultado", { p: 10, m: 5, c: 2 })`), /10.*5.*2/);
 });
+
+test("rua — desafios novos: barreira (deslizar), buraco (pular) e moto rápida", () => {
+  const j = carregarJogo();
+  const r = j.avaliar(`(() => {
+    const roda = (setup, acao) => {
+      const e = ruaNovoEstado(3); e.obstaculos = []; e.moedas = []; e.fronteira = 1e9;
+      setup(e);
+      if (acao) acao(e);
+      for (let i = 0; i < 90 && e.estado === "jogando"; i++) ruaPasso(e, 0.016);
+      return e;
+    };
+    const barreira = (e) => { for (const p of [0, 1, 2]) ruaPoeObstaculo(e, "barreira", p, e.dist + 4); };
+    const out = {};
+    out.emPe = roda(barreira).batida;
+    out.deslizando = roda(barreira, (e) => { ruaAbaixar(e); }).batida;
+    out.pulando = roda(barreira, (e) => { ruaPular(e); }).batida;
+    out.deslizaTempo = (() => { const e = ruaNovoEstado(3); ruaAbaixar(e); const a = e.jogador.desliza; for (let i = 0; i < 70; i++) ruaPasso(e, 0.016); return [a, e.jogador.desliza]; })();
+    const buraco = (e) => ruaPoeObstaculo(e, "buraco", 1, e.dist + 4);
+    out.buracoAndando = roda(buraco).batida;
+    out.buracoPulando = roda(buraco, (e) => { ruaPular(e); }).batida;
+    const moto = ruaNovoEstado(3); moto.obstaculos = []; moto.fronteira = 1e9; ruaPoeObstaculo(moto, "moto", 0, moto.dist + 40);
+    const antes = moto.obstaculos[0].s; for (let i = 0; i < 30; i++) ruaPasso(moto, 0.016);
+    out.motoAndou = antes - moto.obstaculos[0].s;
+    return out;
+  })()`);
+
+  assert.equal(r.emPe, "barreira");
+  assert.equal(r.deslizando, null);
+  assert.equal(r.pulando, "barreira");
+  assert.ok(r.deslizaTempo[0] > 0.7 && r.deslizaTempo[1] === 0);
+  assert.equal(r.buracoAndando, "buraco");
+  assert.equal(r.buracoPulando, null);
+  assert.ok(r.motoAndou > 4, "a moto vem andando rápido");
+});

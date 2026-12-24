@@ -13,7 +13,7 @@ function ruaNovoEstado(semente = 4321) {
     tempo: 0,
     dist: 0,
     vel: RUA.velocidadeInicial,
-    jogador: { x: 1, pista: 1, y: 0, vy: 0, noChao: true, morto: false, passo: 0 },
+    jogador: { x: 1, pista: 1, y: 0, vy: 0, noChao: true, morto: false, passo: 0, desliza: 0 },
     obstaculos: [],
     moedas: [],
     fronteira: 28,                // até onde a rua já foi criada
@@ -54,26 +54,38 @@ function ruaPular(e) {
 
   j.vy = RUA.impulso;
   j.noChao = false;
+  j.desliza = 0;
   e.eventos.push("pulo");
 
   return true;
 }
 
-// Para baixo: no ar, cai rápido; no chão não faz nada (a corrida não tem obstáculos baixos de abaixar)
+// Para baixo: no ar, cai rápido; no chão, desliza e passa por baixo das barreiras suspensas
 function ruaAbaixar(e) {
   const j = e.jogador;
 
-  if (e.estado !== "jogando" || j.noChao) return false;
+  if (e.estado !== "jogando") return false;
+
+  if (j.noChao) {
+    j.desliza = RUA.tempoDeslize;
+    e.eventos.push("desliza");
+
+    return true;
+  }
 
   j.vy = Math.min(j.vy, -RUA.quedaRapida);
 
   return true;
 }
 
+function ruaAlturaDoCorpo(e) {
+  return e.jogador.desliza > 0 ? RUA.corpo.altDeslize : RUA.corpo.alt;
+}
+
 function ruaPoeObstaculo(e, tipo, pista, s) {
   const m = RUA.obstaculos[tipo];
 
-  e.obstaculos.push({ tipo, pista, s, prof: m.prof, larg: m.larg, alt: m.alt, vrel: m.vrel, vivo: true, cor: Math.floor(e.rnd() * 6), fase: e.rnd() * 6.28 });
+  e.obstaculos.push({ tipo, pista, s, prof: m.prof, larg: m.larg, alt: m.alt, piso: m.piso || 0, vrel: m.vrel, vivo: true, cor: Math.floor(e.rnd() * 6), fase: e.rnd() * 6.28 });
 }
 
 function ruaPoeMoedas(e, pista, s0, n, alto = 0.9) {
@@ -91,9 +103,37 @@ function ruaGerar(e) {
     const sorteio = e.rnd();
     let ocupou = 7;
 
+    const especial = e.rnd();
+
     if (s < 40) {
       // começo calmo: só uma lixeira ou nada
       if (sorteio < 0.6) ruaPoeObstaculo(e, "lixeira", bloqueadas[Math.floor(e.rnd() * 2)], s);
+    } else if (s > 120 && especial < 0.1 + dificuldade * 0.08) {
+      // túnel: barreira nas 3 pistas (deslize por baixo) e logo depois uma fileira de lixeiras (pule)
+      for (const p of [0, 1, 2]) ruaPoeObstaculo(e, "barreira", p, s);
+
+      for (const p of [0, 1, 2]) ruaPoeMoedas(e, p, s - 3, 3, 0.4);
+
+      for (const p of [0, 1, 2]) if (p !== livre || e.rnd() < 0.7) ruaPoeObstaculo(e, "lixeira", p, s + 9);
+
+      ocupou = 14;
+    } else if (s > 120 && especial < 0.2 + dificuldade * 0.1) {
+      // buracos na rua: só pulando
+      for (const p of bloqueadas) if (e.rnd() < 0.8) ruaPoeObstaculo(e, "buraco", p, s);
+
+      ruaPoeMoedas(e, livre, s - 2, 4);
+      ruaPoeMoedas(e, bloqueadas[0], s - 1.2, 3, 1.5);
+      ocupou = 7;
+    } else if (s > 150 && especial < 0.28 + dificuldade * 0.12) {
+      // moto vindo rápido na sua direção (duas, quando já está bem difícil)
+      const pistas = [0, 1, 2].sort(() => e.rnd() - 0.5);
+
+      ruaPoeObstaculo(e, "moto", pistas[0], s + 12);
+
+      if (dificuldade > 0.5) ruaPoeObstaculo(e, "moto", pistas[1], s + 18);
+
+      ruaPoeMoedas(e, pistas[2], s, 4);
+      ocupou = dificuldade > 0.5 ? 24 : 18;      // espaço para a moto passar sem se misturar com o trecho seguinte
     } else if (sorteio < 0.22) {
       // fileira de lixeiras: dá para pular todas
       for (const p of [0, 1, 2]) if (e.rnd() < 0.8 || p === livre) ruaPoeObstaculo(e, "lixeira", p, s);
@@ -149,6 +189,7 @@ function ruaPasso(e, dt) {
   e.vel = Math.min(RUA.velocidadeMaxima, RUA.velocidadeInicial + e.dist * RUA.ganhoDeVelocidade);
   e.dist += e.vel * dt;
   j.passo += e.vel * dt * 0.55;
+  j.desliza = Math.max(0, j.desliza - dt);
 
   // Pista (movimento suave) e pulo
   j.x += (j.pista - j.x) * Math.min(1, dt * RUA.trocaDePista);
@@ -175,7 +216,7 @@ function ruaPasso(e, dt) {
     const dentroDaRua = o.s - o.prof / 2 < e.dist + RUA.corpo.prof / 2 && o.s + o.prof / 2 > e.dist - RUA.corpo.prof / 2;
     const lateral = Math.abs(xj - ruaXDaPista(o.pista)) < (o.larg + RUA.corpo.larg) / 2 - 0.22;
 
-    if (dentroDaRua && lateral && j.y < o.alt - 0.12) {
+    if (dentroDaRua && lateral && j.y < o.alt - 0.12 && j.y + ruaAlturaDoCorpo(e) > o.piso + 0.1) {
       e.batida = o.tipo;
       e.estado = "fim";
       j.morto = true;

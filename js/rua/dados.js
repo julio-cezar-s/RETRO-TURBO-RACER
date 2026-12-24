@@ -13,7 +13,8 @@ const RUA = {
   impulso: 11,                    // pico do pulo: impulso²/(2·gravidade) ≈ 1,6 m
   quedaRapida: 26,
   trocaDePista: 16,               // rapidez da troca de pista (maior = mais seca)
-  corpo: { prof: 0.7, larg: 0.7, alt: 1.8 },
+  corpo: { prof: 0.7, larg: 0.7, alt: 1.8, altDeslize: 0.7 },
+  tempoDeslize: 0.75,             // quanto dura a deslizada (passa por baixo das barreiras)
   visao: 95,                      // até onde a rua é criada à frente
   distanciaFocal: 6,
   moeda: { pontos: 10 },
@@ -25,6 +26,10 @@ const RUA = {
     poste: { alt: 4.2, prof: 0.5, larg: 0.45, vrel: 0, pulavel: false },
     carro: { alt: 1.75, prof: 4.4, larg: 1.85, vrel: 0, pulavel: false },
     caminhao: { alt: 3.4, prof: 9, larg: 2.05, vrel: 0, pulavel: false },
+    // 4.51.0: barreira suspensa (passa deslizando por baixo), buraco (só pulando) e moto que vem rápido na sua direção
+    barreira: { alt: 2.6, piso: 1.0, prof: 0.7, larg: 2.2, vrel: 0, pulavel: true },
+    buraco: { alt: 0.18, prof: 1.8, larg: 1.9, vrel: 0, pulavel: true },
+    moto: { alt: 1.25, prof: 1.8, larg: 0.8, vrel: 10, pulavel: false },
   },
 };
 
