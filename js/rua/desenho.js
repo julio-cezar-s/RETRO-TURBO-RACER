@@ -480,11 +480,11 @@ function ruaDesenharArvore(ctx, lado, z, n) {
 function ruaRoda(ctx, x, y, r) {
   ctx.fillStyle = "#111318";
   ctx.beginPath();
-  ctx.ellipse(x, y, r * 0.85, r, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, y, r * 0.42, r, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#8d93a3";
   ctx.beginPath();
-  ctx.ellipse(x, y, r * 0.4, r * 0.48, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, y + r * 0.1, r * 0.17, r * 0.4, 0, 0, Math.PI * 2);
   ctx.fill();
 }
 
@@ -603,8 +603,10 @@ function ruaDesenharObstaculo(ctx, o, e) {
   } else if (o.tipo === "carro") {
     const cor = ["#d6314a", "#2d7dd2", "#f2b134", "#35b36b", "#8e5bd9", "#e8e8ee"][o.cor];
 
-    ruaRoda(ctx, b.x - w * 0.38, b.y - h * 0.09, h * 0.1);
-    ruaRoda(ctx, b.x + w * 0.38, b.y - h * 0.09, h * 0.1);
+    ruaRoda(ctx, b.x - w * 0.31, b.y - h * 0.1, h * 0.1);
+    ruaRoda(ctx, b.x + w * 0.31, b.y - h * 0.1, h * 0.1);
+    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.fillRect(b.x - w * 0.46, b.y - h * 0.2, w * 0.92, h * 0.12);
 
     const lataria = ctx.createLinearGradient(0, b.y - h * 0.65, 0, b.y - h * 0.1);
 
@@ -768,8 +770,10 @@ function ruaDesenharObstaculo(ctx, o, e) {
     ruaPoligono(ctx, [{ x: b.x - w / 2, y: b.y - h * 0.95 }, { x: fundo.x - wf / 2, y: fundo.y - hf }, { x: fundo.x + wf / 2, y: fundo.y - hf }, { x: b.x + w / 2, y: b.y - h * 0.95 }]);
     ctx.fill();
 
-    ruaRoda(ctx, b.x - w * 0.42, b.y - h * 0.07, h * 0.08);
-    ruaRoda(ctx, b.x + w * 0.42, b.y - h * 0.07, h * 0.08);
+    ruaRoda(ctx, b.x - w * 0.33, b.y - h * 0.08, h * 0.08);
+    ruaRoda(ctx, b.x + w * 0.33, b.y - h * 0.08, h * 0.08);
+    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.fillRect(b.x - w * 0.46, b.y - h * 0.16, w * 0.92, h * 0.1);
 
     // frente
     const frente = ctx.createLinearGradient(0, b.y - h * 0.95, 0, b.y);
