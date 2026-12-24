@@ -67,7 +67,7 @@ registrarIdioma({
       rotulo: "Run Run game",
       pausaRotulo: "Pause Run Run",
       titulo: "RUN NON-STOP",
-      subtitulo: "Run down a 3-lane street, dodge trash cans, pedestrians, poles, cars and trucks, and grab coins.",
+      subtitulo: "Run down a 3-lane street, dodge trash cans, pedestrians, poles, cars and trucks, and grab coins. Pick up power-ups on the road: shield, coin magnet, super jump and double coins.",
       comecar: "RUN!",
       bateu: "YOU CRASHED!",
       bateuLixeira: "You tripped over a trash can.",

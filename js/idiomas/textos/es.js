@@ -67,7 +67,7 @@ registrarIdioma({
       rotulo: "Juego Corre-Corre",
       pausaRotulo: "Pausar el Corre-Corre",
       titulo: "CORRE SIN PARAR",
-      subtitulo: "Corre por la calle de 3 carriles, esquiva basureros, peatones, postes, autos y camiones y junta monedas.",
+      subtitulo: "Corre por la calle de 3 carriles, esquiva basureros, peatones, postes, autos y camiones y junta monedas. Recoge habilidades en la calle: escudo, imán de monedas, supersalto y monedas dobles.",
       comecar: "¡A CORRER!",
       bateu: "¡CHOCASTE!",
       bateuLixeira: "Tropezaste con un basurero.",

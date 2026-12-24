@@ -15,6 +15,13 @@ const RUA = {
   trocaDePista: 16,               // rapidez da troca de pista (maior = mais seca)
   corpo: { prof: 0.7, larg: 0.7, alt: 1.8, altDeslize: 0.7 },
   tempoDeslize: 0.75,             // quanto dura a deslizada (passa por baixo das barreiras)
+  // 4.52.0: habilidades para pegar na estrada (duram `tempo` segundos; o escudo dura até aguentar uma batida ou o tempo acabar)
+  itens: {
+    escudo: { tempo: 14 },
+    ima: { tempo: 9 },
+    superpulo: { tempo: 10, fator: 1.35 },
+    dobro: { tempo: 10 },
+  },
   visao: 95,                      // até onde a rua é criada à frente
   distanciaFocal: 6,
   moeda: { pontos: 10 },

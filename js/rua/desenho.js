@@ -831,7 +831,7 @@ function ruaDesenharObstaculo(ctx, o, e) {
 
 function ruaDesenharMoeda(ctx, m, e) {
   const z = m.s - e.dist;
-  const b = ruaPonto(ruaXDaPista(m.pista), z);
+  const b = ruaPonto(m.x === undefined ? ruaXDaPista(m.pista) : m.x, z);
 
   if (b.p < 0.05 || z < -2) return;
 
@@ -872,6 +872,88 @@ function ruaDesenharMoeda(ctx, m, e) {
     ctx.lineTo(b.x + u * 0.3, y - u * 0.24);
     ctx.stroke();
   }
+}
+
+// ----- Habilidades para pegar na estrada -----
+
+const RUA_COR_ITEM = { escudo: "#2f9bff", ima: "#e0245e", superpulo: "#2fcf7a", dobro: "#ffb52e" };
+
+// Desenha o ícone redondo de uma habilidade (usado na rua e na tela)
+function ruaIconeItem(ctx, tipo, x, y, r) {
+  const cor = RUA_COR_ITEM[tipo];
+  const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+
+  g.addColorStop(0, "#ffffff");
+  g.addColorStop(0.25, cor);
+  g.addColorStop(1, "rgba(0,0,0,0.55)");
+  ctx.fillStyle = cor;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = g;
+  ctx.globalAlpha = 0.6;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = Math.max(1.5, r * 0.12);
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  if (tipo === "escudo") {
+    ctx.beginPath();
+    ctx.moveTo(x, y - r * 0.55);
+    ctx.lineTo(x + r * 0.45, y - r * 0.32);
+    ctx.quadraticCurveTo(x + r * 0.45, y + r * 0.35, x, y + r * 0.58);
+    ctx.quadraticCurveTo(x - r * 0.45, y + r * 0.35, x - r * 0.45, y - r * 0.32);
+    ctx.closePath();
+    ctx.fill();
+  } else if (tipo === "ima") {
+    ctx.lineWidth = r * 0.26;
+    ctx.beginPath();
+    ctx.arc(x, y + r * 0.05, r * 0.36, Math.PI, 0);
+    ctx.lineTo(x + r * 0.36, y + r * 0.4);
+    ctx.moveTo(x - r * 0.36, y + r * 0.05);
+    ctx.lineTo(x - r * 0.36, y + r * 0.4);
+    ctx.stroke();
+    ctx.fillStyle = "#ffe0e6";
+    ctx.fillRect(x - r * 0.5, y + r * 0.28, r * 0.28, r * 0.2);
+    ctx.fillRect(x + r * 0.22, y + r * 0.28, r * 0.28, r * 0.2);
+  } else if (tipo === "superpulo") {
+    ctx.lineWidth = r * 0.2;
+
+    for (const dy of [-0.12, 0.26]) {
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.4, y + r * (dy + 0.2));
+      ctx.lineTo(x, y + r * (dy - 0.18));
+      ctx.lineTo(x + r * 0.4, y + r * (dy + 0.2));
+      ctx.stroke();
+    }
+  } else {
+    ctx.font = `bold ${Math.round(r * 1.05)}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("x2", x, y + r * 0.05);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+  }
+}
+
+function ruaDesenharItem(ctx, it, e) {
+  const z = it.s - e.dist;
+  const b = ruaPonto(ruaXDaPista(it.pista), z);
+
+  if (b.p < 0.05 || z < -2) return;
+
+  const u = b.p * ruaJogo.S;
+  const y = b.y - (it.y + Math.sin(e.tempo * 4 + it.s) * 0.12) * u;
+
+  ruaSombra(ctx, b.x, b.y, u * 0.35);
+  ruaBrilho(b.x, y, u * 1.1, "255,255,255");
+  ruaIconeItem(ctx, it.tipo, b.x, y, u * 0.42);
 }
 
 // ----- O corredor (visto de costas), com esqueleto: coxa, joelho, canela, ombro, cotovelo -----
@@ -928,6 +1010,27 @@ function ruaDesenharCorredor(ctx, e) {
 
   ruaSombra(ctx, base.x, base.y, u * 0.55 * (1 - Math.min(0.6, q.y / 3)));
   ruaDesenharPoeira(ctx, e, base, u);
+
+  // auras das habilidades ativas (atrás do corredor)
+  const centroY = base.y - q.y * u - h * 0.5;
+
+  if (e.efeitos.dobro > 0) ruaBrilho(base.x, centroY, u * 1.5, "255,200,60");
+  if (e.efeitos.superpulo > 0) ruaBrilho(base.x, base.y - q.y * u, u * (noAr ? 1.8 : 1.1), "60,255,140");
+  if (e.efeitos.ima > 0) {
+    ctx.strokeStyle = `rgba(255,70,110,${(0.35 + 0.25 * Math.sin(e.tempo * 8)).toFixed(3)})`;
+    ctx.lineWidth = Math.max(1.5, u * 0.06);
+
+    for (let k = 0; k < 3; k += 1) {
+      const t = ((e.tempo * 1.4 + k / 3) % 1);
+
+      ctx.beginPath();
+      ctx.arc(base.x, centroY, u * (0.5 + t * 1.6), 0, Math.PI * 2);
+      ctx.globalAlpha = 1 - t;
+      ctx.stroke();
+    }
+
+    ctx.globalAlpha = 1;
+  }
 
   const bx = base.x;
   const by = base.y - q.y * u - quique;
@@ -1069,6 +1172,27 @@ function ruaDesenharCorredor(ctx, e) {
 
   ctx.restore();
   ctx.restore();
+
+  // bolha do escudo (pisca quando está acabando)
+  if (e.efeitos.escudo > 0 && (e.efeitos.escudo > 3 || Math.sin(e.tempo * 20) > 0)) {
+    const cy = by - h * 0.5;
+    const bolha = ctx.createRadialGradient(bx, cy, u * 0.3, bx, cy, u * 1.05);
+
+    bolha.addColorStop(0, "rgba(90,200,255,0.05)");
+    bolha.addColorStop(0.8, "rgba(90,200,255,0.25)");
+    bolha.addColorStop(1, "rgba(160,230,255,0.7)");
+    ctx.fillStyle = bolha;
+    ctx.beginPath();
+    ctx.ellipse(bx, cy, u * 0.85, h * 0.62, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(220,245,255,0.85)";
+    ctx.lineWidth = Math.max(1.5, u * 0.04);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    ctx.beginPath();
+    ctx.ellipse(bx - u * 0.3, cy - h * 0.3, u * 0.12, u * 0.22, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 // ----- Efeitos de tela e HUD -----
@@ -1139,6 +1263,26 @@ function ruaDesenharHud(ctx, e) {
   ctx.fillStyle = "#ffd23f";
   ctx.fillText(linha, x, 46 * u);
   ctx.restore();
+
+  // habilidades ativas: ícone e barrinha com o tempo que falta
+  let k = 0;
+
+  for (const tipo of ["escudo", "ima", "superpulo", "dobro"]) {
+    const resta = e.efeitos[tipo];
+
+    if (resta <= 0) continue;
+
+    const total = RUA.itens[tipo].tempo;
+    const cx = (30 + k * 52) * u;
+    const cy = 86 * u;
+
+    ruaIconeItem(ctx, tipo, cx, cy, 17 * u);
+    ctx.fillStyle = "rgba(0,0,30,0.6)";
+    ctx.fillRect(cx - 17 * u, cy + 21 * u, 34 * u, 5 * u);
+    ctx.fillStyle = RUA_COR_ITEM[tipo];
+    ctx.fillRect(cx - 17 * u, cy + 21 * u, 34 * u * Math.min(1, resta / total), 5 * u);
+    k += 1;
+  }
 }
 
 function ruaDesenhar() {
@@ -1190,6 +1334,7 @@ function ruaDesenhar() {
   }
 
   for (const o of e.obstaculos) itens.push({ z: o.s - e.dist, f: () => ruaDesenharObstaculo(ctx, o, e) });
+  for (const it of e.itens) itens.push({ z: it.s - e.dist, f: () => ruaDesenharItem(ctx, it, e) });
   for (const m of e.moedas) itens.push({ z: m.s - e.dist, f: () => ruaDesenharMoeda(ctx, m, e) });
 
   itens.push({ z: 0, f: () => ruaDesenharCorredor(ctx, e) });

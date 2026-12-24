@@ -68,7 +68,7 @@ registrarIdioma({
       rotulo: "Jogo Corre-Corre",
       pausaRotulo: "Pausar o Corre-Corre",
       titulo: "CORRA SEM PARAR",
-      subtitulo: "Corra pela rua em 3 pistas, desvie de lixeiras, pedestres, postes, carros e caminhões e junte moedas.",
+      subtitulo: "Corra pela rua em 3 pistas, desvie de lixeiras, pedestres, postes, carros e caminhões e junte moedas. Pegue habilidades na estrada: escudo, ímã de moedas, super pulo e moedas em dobro.",
       comecar: "CORRER!",
       bateu: "VOCÊ BATEU!",
       bateuLixeira: "Você trombou numa lixeira.",

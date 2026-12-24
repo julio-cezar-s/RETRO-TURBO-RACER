@@ -16,6 +16,9 @@ function ruaNovoEstado(semente = 4321) {
     jogador: { x: 1, pista: 1, y: 0, vy: 0, noChao: true, morto: false, passo: 0, desliza: 0 },
     obstaculos: [],
     moedas: [],
+    itens: [],                    // habilidades espalhadas pela rua
+    efeitos: { escudo: 0, ima: 0, superpulo: 0, dobro: 0 },
+    bonusDobro: 0,
     fronteira: 28,                // até onde a rua já foi criada
     livre: 1,                     // pista livre do último trecho
     moedasColetadas: 0,
@@ -31,7 +34,7 @@ function ruaNovoEstado(semente = 4321) {
 }
 
 function ruaPontos(e) {
-  return Math.floor(e.dist) + e.moedasColetadas * RUA.moeda.pontos;
+  return Math.floor(e.dist) + e.moedasColetadas * RUA.moeda.pontos + (e.bonusDobro || 0);
 }
 
 function ruaMudarPista(e, direcao) {
@@ -52,7 +55,7 @@ function ruaPular(e) {
 
   if (e.estado !== "jogando" || !j.noChao) return false;
 
-  j.vy = RUA.impulso;
+  j.vy = RUA.impulso * (e.efeitos.superpulo > 0 ? RUA.itens.superpulo.fator : 1);
   j.noChao = false;
   j.desliza = 0;
   e.eventos.push("pulo");
@@ -86,6 +89,10 @@ function ruaPoeObstaculo(e, tipo, pista, s) {
   const m = RUA.obstaculos[tipo];
 
   e.obstaculos.push({ tipo, pista, s, prof: m.prof, larg: m.larg, alt: m.alt, piso: m.piso || 0, vrel: m.vrel, vivo: true, cor: Math.floor(e.rnd() * 6), fase: e.rnd() * 6.28 });
+}
+
+function ruaPoeItem(e, tipo, pista, s) {
+  e.itens.push({ tipo, pista, s, y: 1.1, vivo: true });
 }
 
 function ruaPoeMoedas(e, pista, s0, n, alto = 0.9) {
@@ -167,6 +174,13 @@ function ruaGerar(e) {
       ocupou = 8;
     }
 
+    // de vez em quando deixa uma habilidade na pista livre, um pouco antes do trecho
+    if (s > 60 && e.rnd() < 0.2) {
+      const tipos = ["escudo", "ima", "superpulo", "dobro"];
+
+      ruaPoeItem(e, tipos[Math.floor(e.rnd() * tipos.length)], livre, s - 5);
+    }
+
     e.livre = livre;
     e.fronteira += ocupou + 6 + e.rnd() * 5 + Math.max(0, 8 - dificuldade * 8);
   }
@@ -217,6 +231,16 @@ function ruaPasso(e, dt) {
     const lateral = Math.abs(xj - ruaXDaPista(o.pista)) < (o.larg + RUA.corpo.larg) / 2 - 0.22;
 
     if (dentroDaRua && lateral && j.y < o.alt - 0.12 && j.y + ruaAlturaDoCorpo(e) > o.piso + 0.1) {
+      if (e.efeitos.escudo > 0) {
+        // o escudo aguenta uma batida: estoura e leva o obstáculo junto
+        e.efeitos.escudo = 0;
+        o.vivo = false;
+        e.eventos.push("escudo");
+        ruaParticula(e, xj, j.y + 1, "#5ec8ff", 16);
+
+        continue;
+      }
+
       e.batida = o.tipo;
       e.estado = "fim";
       j.morto = true;
@@ -227,14 +251,45 @@ function ruaPasso(e, dt) {
     }
   }
 
+  // efeitos das habilidades: contam o tempo; o ímã puxa as moedas que estão logo à frente
+  for (const k of Object.keys(e.efeitos)) e.efeitos[k] = Math.max(0, e.efeitos[k] - dt);
+
   for (const m of e.moedas) {
     if (!m.vivo) continue;
 
-    if (Math.abs(m.s - e.dist) < 0.8 && Math.abs(xj - ruaXDaPista(m.pista)) < RUA.larguraPista * 0.45 && m.y >= j.y - 0.3 && m.y <= j.y + RUA.corpo.alt + 0.2) {
+    if (e.efeitos.ima > 0 && m.s - e.dist > -1 && m.s - e.dist < 11) m.atraida = true;
+
+    if (m.atraida) {
+      const k = Math.min(1, dt * 9);
+
+      if (m.x === undefined) m.x = ruaXDaPista(m.pista);
+
+      m.s += (e.dist + 0.2 - m.s) * k;
+      m.x += (xj - m.x) * k;
+      m.y += (j.y + 0.9 - m.y) * k;
+    }
+
+    const cx = m.x === undefined ? ruaXDaPista(m.pista) : m.x;
+
+    if (Math.abs(m.s - e.dist) < 0.8 && Math.abs(xj - cx) < RUA.larguraPista * 0.45 && m.y >= j.y - 0.3 && m.y <= j.y + RUA.corpo.alt + 0.2) {
       m.vivo = false;
       e.moedasColetadas += 1;
+
+      if (e.efeitos.dobro > 0) e.bonusDobro += RUA.moeda.pontos;
+
       e.eventos.push("moeda");
-      ruaParticula(e, ruaXDaPista(m.pista), m.y, "#ffd23f", 4);
+      ruaParticula(e, cx, m.y, e.efeitos.dobro > 0 ? "#ffffff" : "#ffd23f", 4);
+    }
+  }
+
+  for (const it of e.itens) {
+    if (!it.vivo) continue;
+
+    if (Math.abs(it.s - e.dist) < 0.9 && Math.abs(xj - ruaXDaPista(it.pista)) < RUA.larguraPista * 0.5 && it.y >= j.y - 0.4 && it.y <= j.y + RUA.corpo.alt + 0.4) {
+      it.vivo = false;
+      e.efeitos[it.tipo] = RUA.itens[it.tipo].tempo;
+      e.eventos.push("item");
+      ruaParticula(e, ruaXDaPista(it.pista), it.y, "#ffffff", 10);
     }
   }
 
@@ -242,6 +297,7 @@ function ruaPasso(e, dt) {
 
   e.obstaculos = e.obstaculos.filter((o) => o.vivo && o.s + o.prof / 2 > e.dist - 6);
   e.moedas = e.moedas.filter((m) => m.vivo && m.s > e.dist - 4);
+  e.itens = e.itens.filter((it) => it.vivo && it.s > e.dist - 4);
 
   for (const q of e.particulas) {
     q.x += q.vx * dt;

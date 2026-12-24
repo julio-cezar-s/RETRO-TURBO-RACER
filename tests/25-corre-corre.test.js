@@ -156,3 +156,51 @@ test("rua — desafios novos: barreira (deslizar), buraco (pular) e moto rápida
   assert.equal(r.buracoPulando, null);
   assert.ok(r.motoAndou > 4, "a moto vem andando rápido");
 });
+
+test("rua — habilidades: escudo, ímã, super pulo e moedas em dobro", () => {
+  const j = carregarJogo();
+  const r = j.avaliar(`(() => {
+    const novo = () => { const e = ruaNovoEstado(5); e.obstaculos = []; e.moedas = []; e.itens = []; e.fronteira = 1e9; return e; };
+    const andar = (e, n) => { for (let i = 0; i < n && e.estado === "jogando"; i++) ruaPasso(e, 0.016); };
+    const out = {};
+
+    // pegar o item liga o efeito
+    let e = novo(); ruaPoeItem(e, "escudo", 1, e.dist + 3); andar(e, 30);
+    out.pegou = e.efeitos.escudo > 10;
+
+    // o escudo aguenta uma batida e some; a segunda batida acaba o jogo
+    e = novo(); e.efeitos.escudo = 10; ruaPoeObstaculo(e, "carro", 1, e.dist + 4); andar(e, 60);
+    out.escudoAguentou = e.estado === "jogando" && e.efeitos.escudo === 0;
+    ruaPoeObstaculo(e, "carro", 1, e.dist + 4); andar(e, 90);
+    out.depoisBateu = e.estado === "fim";
+
+    // ímã puxa moeda de outra pista; sem ímã não pega
+    e = novo(); e.efeitos.ima = 9; ruaPoeMoedas(e, 2, e.dist + 6, 1); andar(e, 60);
+    out.ima = e.moedasColetadas;
+    e = novo(); ruaPoeMoedas(e, 2, e.dist + 6, 1); andar(e, 60);
+    out.semIma = e.moedasColetadas;
+
+    // super pulo sobe mais
+    e = novo(); ruaPular(e); let a = 0; for (let i = 0; i < 40; i++) { ruaPasso(e, 0.016); a = Math.max(a, e.jogador.y); }
+    e = novo(); e.efeitos.superpulo = 9; ruaPular(e); let b = 0; for (let i = 0; i < 60; i++) { ruaPasso(e, 0.016); b = Math.max(b, e.jogador.y); }
+    out.pulo = [a, b];
+
+    // dobro soma pontos extras
+    e = novo(); e.efeitos.dobro = 9; ruaPoeMoedas(e, 1, e.dist + 3, 1); andar(e, 30);
+    out.dobro = [e.moedasColetadas, e.bonusDobro];
+
+    // efeitos acabam com o tempo
+    e = novo(); e.efeitos.ima = 0.1; andar(e, 20); out.acabou = e.efeitos.ima === 0;
+    return out;
+  })()`);
+
+  assert.equal(r.pegou, true);
+  assert.equal(r.escudoAguentou, true);
+  assert.equal(r.depoisBateu, true);
+  assert.equal(r.ima, 1);
+  assert.equal(r.semIma, 0);
+  assert.ok(r.pulo[1] > r.pulo[0] * 1.5, "super pulo mais alto");
+  assert.equal(r.dobro[0], 1);
+  assert.equal(r.dobro[1], 10);
+  assert.equal(r.acabou, true);
+});
