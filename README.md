@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.48.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.49.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -279,7 +279,7 @@ Sons do tiro (desde a 4.23.1): estampido próprio de cada arma (com a bombeada d
 
 **Isca de barulho (desde a 4.40.0):** tecla **G** (ou botão ISCA no celular) joga um objeto para onde você olha (até 7 blocos, para na parede). Ao cair faz barulho: se a criatura **não está te vendo** e está a até 20 blocos de caminho, ela vai conferir o local (mais depressa) e depois procura por perto por uns 9 segundos. Se ela te vê, ignora o barulho. Você começa cada nível com 2 iscas e ganha 1 a cada chave achada (máximo 4); o contador aparece no HUD. Valores em `LAB.isca` (`js/labirinto/dados.js`); código em `js/labirinto/isca.js` e `labMonstroOuvirIsca` em `monstro.js`.
 
-**Pulo Infinito, o sexto jogo (desde a 4.48.0):** jogo de plataforma vertical. Você sobe pulando de plataforma em plataforma (o personagem sai por um lado da tela e volta pelo outro), junta moedas, pisa nos robôs para derrotá-los e pega **molas**, **mochilas a jato** e **escudos**. Há plataformas normais, móveis, frágeis (quebram) e nuvens (somem depois de um pulo), e o céu vai de dia para tarde, noite e espaço conforme a altura. Controle: segurar o lado esquerdo ou direito da tela (celular) ou setas/A e D (PC); P pausa. O recorde em pontos é salvo. Código em `js/pulo/` (`dados.js` números, `motor.js` regras testáveis, `jogo.js` tela, desenho e controles) e `css/estilos/pulo.css`.
+**Corre-Corre, o sexto jogo (desde a 4.49.0, no lugar do Pulo Infinito):** corrida infinita a pé numa rua de 3 pistas, vista por trás. Deslize o dedo para os lados para trocar de pista, para cima (ou toque) para pular e para baixo para cair rápido; no PC use setas ou A, D, W e espaço, e P pausa. Desvie de lixeiras (dá para pular), pedestres (que andam na sua direção), postes, carros e caminhões, e junte moedas. A velocidade cresce com a distância e sempre sobra uma pista passável. O recorde em pontos (metros + moedas) é salvo. Código em `js/rua/` (`dados.js`, `motor.js` com as regras testáveis e `jogo.js`) e `css/estilos/rua.css`.
 
 **Mais fases na defesa (desde a 4.47.0):** agora são **8 fases**. As três novas são o **Pântano** (lama, juncos e esporos brilhando; 22 ondas), a **Cidade** em ruínas (concreto rachado, postes e poeira; 24 ondas) e o **Espaço** (rochas roxas, cristais e estrelas; 26 ondas). Cada uma tem caminho próprio, mais longo, robôs mais fortes (1,9 / 2,05 / 2,2 de vida) e mais sucata inicial (260 / 280 / 300). Seguem liberadas uma a uma ao vencer a anterior, e o recorde é guardado por fase. Dados em `DEFESA_FASES` (`js/defesa/dados.js`) e ambientes em `DEFESA_TEMAS` (`js/defesa/jogo.js`).
 

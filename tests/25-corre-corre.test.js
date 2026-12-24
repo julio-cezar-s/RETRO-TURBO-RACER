@@ -1,0 +1,124 @@
+// Corre-Corre 4.49.0: regras (motor), geração, obstáculos, tela e integração com o hub
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { carregarJogo } = require("./helpers/carregar-jogo");
+
+test("rua — a mesma semente gera a mesma rua e todo trecho deixa uma pista passável", () => {
+  const j = carregarJogo();
+  const r = j.avaliar(`(() => {
+    const a = ruaNovoEstado(77), b = ruaNovoEstado(77);
+    const mesmo = JSON.stringify(a.obstaculos.map((o) => [o.tipo, o.pista, o.s])) === JSON.stringify(b.obstaculos.map((o) => [o.tipo, o.pista, o.s]));
+    a.dist = 4000; ruaGerar(a);
+    // agrupa por faixa de 6 m e confere que sempre existe uma pista sem obstáculo não pulável
+    const tipoPulavel = (t) => RUA.obstaculos[t].pulavel;
+    const faixas = new Map();
+    for (const o of a.obstaculos) {
+      const k = Math.round(o.s / 6);
+      if (!faixas.has(k)) faixas.set(k, new Set());
+      if (!tipoPulavel(o.tipo)) faixas.get(k).add(o.pista);
+    }
+    let fechou = false;
+    for (const s of faixas.values()) if (s.size >= 3) fechou = true;
+    return { mesmo, fechou, n: a.obstaculos.length, moedas: a.moedas.length };
+  })()`);
+
+  assert.equal(r.mesmo, true);
+  assert.equal(r.fechou, false, "nunca as 3 pistas fechadas");
+  assert.ok(r.n > 8 && r.moedas > 3);
+});
+
+test("rua — trocar de pista, pular e cair rápido", () => {
+  const j = carregarJogo();
+  const r = j.avaliar(`(() => {
+    const e = ruaNovoEstado(1); e.obstaculos = []; e.moedas = []; e.fronteira = 1e9;
+    const out = {};
+    out.esq = ruaMudarPista(e, -1) && e.jogador.pista === 0;
+    out.naoSaiDaRua = ruaMudarPista(e, -1) === false;
+    for (let i = 0; i < 30; i++) ruaPasso(e, 0.016);
+    out.chegou = Math.abs(e.jogador.x - 0) < 0.05;
+    ruaMudarPista(e, 1); ruaMudarPista(e, 1); out.dir = e.jogador.pista === 2;
+    out.pulou = ruaPular(e) && !e.jogador.noChao;
+    out.semPuloDuplo = ruaPular(e) === false;
+    let pico = 0;
+    for (let i = 0; i < 12; i++) { ruaPasso(e, 0.016); pico = Math.max(pico, e.jogador.y); }
+    out.pico = pico > 1.2 && pico < 2.2;
+    ruaAbaixar(e);
+    for (let i = 0; i < 40 && !e.jogador.noChao; i++) ruaPasso(e, 0.016);
+    out.pousou = e.jogador.noChao && e.jogador.y === 0;
+    return out;
+  })()`);
+
+  for (const [k, v] of Object.entries(r)) assert.equal(v, true, k);
+});
+
+test("rua — obstáculos: lixeira se pula, poste e carro não; pedestre anda na sua direção", () => {
+  const j = carregarJogo();
+  const r = j.avaliar(`(() => {
+    const out = {};
+    const base = () => { const e = ruaNovoEstado(2); e.obstaculos = []; e.moedas = []; e.fronteira = 1e9; return e; };
+    const rodar = (e, n) => { for (let i = 0; i < n && e.estado === "jogando"; i++) ruaPasso(e, 0.016); };
+    let e = base(); ruaPoeObstaculo(e, "lixeira", 1, e.dist + 14); rodar(e, 80); out.lixeiraBate = e.estado === "fim" && e.batida === "lixeira";
+    e = base(); ruaPoeObstaculo(e, "lixeira", 1, e.dist + 6); ruaPular(e); rodar(e, 80); out.lixeiraPulada = e.estado === "jogando";
+    e = base(); ruaPoeObstaculo(e, "carro", 1, e.dist + 12); ruaPular(e); rodar(e, 120); out.carroNaoPula = e.estado === "fim";
+    e = base(); ruaPoeObstaculo(e, "poste", 1, e.dist + 12); rodar(e, 120); out.posteBate = e.estado === "fim" && e.batida === "poste";
+    e = base(); ruaPoeObstaculo(e, "caminhao", 1, e.dist + 12); ruaMudarPista(e, 1); rodar(e, 200); out.desviou = e.estado === "jogando";
+    e = base(); ruaPoeObstaculo(e, "pedestre", 1, e.dist + 30); const s0 = e.obstaculos[0].s; rodar(e, 30); out.pedestreAnda = e.obstaculos[0].s < s0;
+    return out;
+  })()`);
+
+  for (const [k, v] of Object.entries(r)) assert.equal(v, true, k);
+});
+
+test("rua — moedas contam pontos e a velocidade cresce com a distância até um limite", () => {
+  const j = carregarJogo();
+  const r = j.avaliar(`(() => {
+    const e = ruaNovoEstado(4); e.obstaculos = []; e.fronteira = 1e9;
+    e.moedas = [{ pista: 1, s: e.dist + 2, y: 0.9, vivo: true }];
+    for (let i = 0; i < 20; i++) ruaPasso(e, 0.016);
+    const moeda = e.moedasColetadas === 1 && ruaPontos(e) >= RUA.moeda.pontos;
+    const f = ruaNovoEstado(4); f.obstaculos = []; f.moedas = []; f.fronteira = 1e9;
+    ruaPasso(f, 0.016); const v0 = f.vel;
+    f.dist = 100000; ruaPasso(f, 0.016);
+    return { moeda, cresce: f.vel > v0, limite: f.vel === RUA.velocidadeMaxima };
+  })()`);
+
+  for (const [k, v] of Object.entries(r)) assert.equal(v, true, k);
+});
+
+test("rua — hub abre a tela, começa, comanda, pausa, retoma, bate e salva o recorde", () => {
+  const j = carregarJogo();
+
+  assert.ok(j.elementos.hubRuaBtn, "cartão do hub");
+  j.disparar(j.elementos.hubRuaBtn, "click", {});
+  assert.equal(j.elementos.ruaScreen.classList.contains("hidden"), false);
+  assert.equal(j.avaliar("ruaJogo.estado"), "inicio");
+
+  j.disparar(j.elementos.ruaComecarBtn, "click", {});
+  assert.equal(j.avaliar("ruaJogo.estado"), "jogando");
+
+  j.avaliar('ruaComando("direita"); ruaComando("cima"); ruaPasso(ruaJogo.e, 0.016); ruaDesenhar()');
+  j.avaliar("ruaPausar()");
+  assert.equal(j.avaliar("ruaJogo.estado"), "pausado");
+  assert.equal(j.elementos.ruaPainel.classList.contains("hidden"), false);
+  j.disparar(j.elementos.ruaRetomarBtn, "click", {});
+  assert.equal(j.avaliar("ruaJogo.estado"), "jogando");
+
+  j.avaliar('ruaJogo.e.moedasColetadas = 9; ruaJogo.e.dist = 50; ruaJogo.e.batida = "carro"; ruaJogo.e.estado = "fim"; ruaTerminar()');
+  assert.equal(j.avaliar("ruaJogo.estado"), "fim");
+  assert.ok(j.avaliar("ruaJogo.melhor") >= 140);
+  assert.equal(j.avaliar("ruaLerMelhor()"), j.avaliar("ruaJogo.melhor"));
+  assert.match(j.elementos.ruaResultado.textContent, /carro|car/i);
+
+  j.disparar(j.elementos.ruaSairBtn, "click", {});
+  assert.equal(j.elementos.ruaScreen.classList.contains("hidden"), true);
+});
+
+test("rua — textos nos três idiomas", () => {
+  const j = carregarJogo();
+
+  for (const chave of ["rua.titulo", "rua.bateu", "rua.resultado", "hub.rua", "hub.jogarRua"]) {
+    assert.ok(j.avaliar(`traduzir("${chave}")`).length > 3, chave);
+  }
+
+  assert.match(j.avaliar(`traduzir("rua.resultado", { p: 10, m: 5, c: 2 })`), /10.*5.*2/);
+});

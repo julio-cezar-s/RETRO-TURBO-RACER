@@ -32,7 +32,7 @@ function prepararJogo() {
     if (typeof iniciarDefesa === "function") iniciarDefesa();
     if (typeof iniciarInvestidor === "function") iniciarInvestidor();
     if (typeof iniciarLabirinto === "function") iniciarLabirinto();
-    if (typeof iniciarPulo === "function") iniciarPulo();
+    if (typeof iniciarRua === "function") iniciarRua();
     if (typeof iniciarAtualizacao === "function") iniciarAtualizacao();
     if (typeof iniciarHub === "function") iniciarHub();
     if (typeof iniciarSelecaoDeCarro === "function") iniciarSelecaoDeCarro();

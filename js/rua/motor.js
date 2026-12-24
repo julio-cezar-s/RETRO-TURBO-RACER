@@ -1,0 +1,213 @@
+/* js/rua/motor.js
+   CORRE-CORRE: regras do jogo, sem desenho e sem tela (por isso dá para testar).
+   ruaNovoEstado() cria a partida; ruaPasso() avança o tempo; ruaMudarPista(), ruaPular() e ruaAbaixar() são os comandos.
+*/
+
+function ruaXDaPista(pista) {
+  return (pista - 1) * RUA.larguraPista;
+}
+
+function ruaNovoEstado(semente = 4321) {
+  const e = {
+    rnd: ruaAleatorio(semente),
+    tempo: 0,
+    dist: 0,
+    vel: RUA.velocidadeInicial,
+    jogador: { x: 1, pista: 1, y: 0, vy: 0, noChao: true, morto: false, passo: 0 },
+    obstaculos: [],
+    moedas: [],
+    fronteira: 28,                // até onde a rua já foi criada
+    livre: 1,                     // pista livre do último trecho
+    moedasColetadas: 0,
+    estado: "jogando",            // jogando | fim
+    batida: null,                 // o que bateu no jogador
+    eventos: [],
+    particulas: [],
+  };
+
+  ruaGerar(e);
+
+  return e;
+}
+
+function ruaPontos(e) {
+  return Math.floor(e.dist) + e.moedasColetadas * RUA.moeda.pontos;
+}
+
+function ruaMudarPista(e, direcao) {
+  if (e.estado !== "jogando") return false;
+
+  const nova = Math.max(0, Math.min(RUA.pistas - 1, e.jogador.pista + direcao));
+
+  if (nova === e.jogador.pista) return false;
+
+  e.jogador.pista = nova;
+  e.eventos.push("troca");
+
+  return true;
+}
+
+function ruaPular(e) {
+  const j = e.jogador;
+
+  if (e.estado !== "jogando" || !j.noChao) return false;
+
+  j.vy = RUA.impulso;
+  j.noChao = false;
+  e.eventos.push("pulo");
+
+  return true;
+}
+
+// Para baixo: no ar, cai rápido; no chão não faz nada (a corrida não tem obstáculos baixos de abaixar)
+function ruaAbaixar(e) {
+  const j = e.jogador;
+
+  if (e.estado !== "jogando" || j.noChao) return false;
+
+  j.vy = Math.min(j.vy, -RUA.quedaRapida);
+
+  return true;
+}
+
+function ruaPoeObstaculo(e, tipo, pista, s) {
+  const m = RUA.obstaculos[tipo];
+
+  e.obstaculos.push({ tipo, pista, s, prof: m.prof, larg: m.larg, alt: m.alt, vrel: m.vrel, vivo: true, cor: Math.floor(e.rnd() * 6), fase: e.rnd() * 6.28 });
+}
+
+function ruaPoeMoedas(e, pista, s0, n, alto = 0.9) {
+  for (let i = 0; i < n; i += 1) e.moedas.push({ pista, s: s0 + i * 1.6, y: alto, vivo: true });
+}
+
+// Cria "trechos" de rua à frente. Cada trecho deixa sempre ao menos uma pista passável perto da pista livre anterior
+function ruaGerar(e) {
+  while (e.fronteira < e.dist + RUA.visao) {
+    const dificuldade = Math.min(1, e.dist / 1500);
+    const s = e.fronteira;
+    const vizinhas = [e.livre - 1, e.livre, e.livre + 1].filter((p) => p >= 0 && p < RUA.pistas);
+    const livre = vizinhas[Math.floor(e.rnd() * vizinhas.length)];
+    const bloqueadas = [0, 1, 2].filter((p) => p !== livre);
+    const sorteio = e.rnd();
+    let ocupou = 7;
+
+    if (s < 40) {
+      // começo calmo: só uma lixeira ou nada
+      if (sorteio < 0.6) ruaPoeObstaculo(e, "lixeira", bloqueadas[Math.floor(e.rnd() * 2)], s);
+    } else if (sorteio < 0.22) {
+      // fileira de lixeiras: dá para pular todas
+      for (const p of [0, 1, 2]) if (e.rnd() < 0.8 || p === livre) ruaPoeObstaculo(e, "lixeira", p, s);
+
+      ruaPoeMoedas(e, livre, s - 3, 3, 1.6);
+    } else if (sorteio < 0.5) {
+      // duas pistas fechadas por carros ou postes
+      const sorte = dificuldade > 0.3 ? ["carro", "poste", "carro", "caminhao"] : ["carro", "poste"];
+
+      for (const p of bloqueadas) ruaPoeObstaculo(e, sorte[Math.floor(e.rnd() * sorte.length)], p, s);
+
+      ruaPoeMoedas(e, livre, s - 2, 5);
+      ocupou = 10;
+    } else if (sorteio < 0.72) {
+      // pedestres atravessando o caminho
+      for (const p of bloqueadas) if (e.rnd() < 0.5 + dificuldade * 0.4) ruaPoeObstaculo(e, "pedestre", p, s + e.rnd() * 6);
+
+      ruaPoeMoedas(e, livre, s - 2, 4);
+    } else if (sorteio < 0.88 && dificuldade > 0.05) {
+      // caminhão comprido numa pista e moedas nas outras
+      ruaPoeObstaculo(e, "caminhao", bloqueadas[0], s + 4);
+      ruaPoeObstaculo(e, "lixeira", bloqueadas[1], s);
+      ruaPoeMoedas(e, livre, s - 2, 6);
+      ocupou = 14;
+    } else {
+      // só moedas, com um arco por cima de uma lixeira
+      ruaPoeObstaculo(e, "lixeira", livre, s + 3);
+      ruaPoeMoedas(e, livre, s, 3, 1.1);
+      ruaPoeMoedas(e, livre, s + 2.4, 1, 1.9);
+      ruaPoeMoedas(e, livre, s + 4, 3, 1.1);
+      ocupou = 8;
+    }
+
+    e.livre = livre;
+    e.fronteira += ocupou + 6 + e.rnd() * 5 + Math.max(0, 8 - dificuldade * 8);
+  }
+}
+
+function ruaParticula(e, x, y, cor, n = 6) {
+  for (let i = 0; i < n; i += 1) {
+    const a = e.rnd() * Math.PI * 2;
+
+    e.particulas.push({ x, y, vx: Math.cos(a) * 2 * e.rnd(), vy: 1 + Math.abs(Math.sin(a)) * 3 * e.rnd(), vida: 0.5, total: 0.5, cor });
+  }
+}
+
+function ruaPasso(e, dt) {
+  if (e.estado !== "jogando") return;
+
+  const j = e.jogador;
+
+  e.tempo += dt;
+  e.vel = Math.min(RUA.velocidadeMaxima, RUA.velocidadeInicial + e.dist * RUA.ganhoDeVelocidade);
+  e.dist += e.vel * dt;
+  j.passo += e.vel * dt * 0.55;
+
+  // Pista (movimento suave) e pulo
+  j.x += (j.pista - j.x) * Math.min(1, dt * RUA.trocaDePista);
+
+  if (!j.noChao) {
+    j.vy -= RUA.gravidade * dt;
+    j.y += j.vy * dt;
+
+    if (j.y <= 0) {
+      j.y = 0;
+      j.vy = 0;
+      j.noChao = true;
+    }
+  }
+
+  // Obstáculos: os pedestres vêm andando na sua direção
+  const xj = (j.x - 1) * RUA.larguraPista;
+
+  for (const o of e.obstaculos) {
+    if (!o.vivo) continue;
+
+    o.s -= o.vrel * dt;
+
+    const dentroDaRua = o.s - o.prof / 2 < e.dist + RUA.corpo.prof / 2 && o.s + o.prof / 2 > e.dist - RUA.corpo.prof / 2;
+    const lateral = Math.abs(xj - ruaXDaPista(o.pista)) < (o.larg + RUA.corpo.larg) / 2 - 0.22;
+
+    if (dentroDaRua && lateral && j.y < o.alt - 0.12) {
+      e.batida = o.tipo;
+      e.estado = "fim";
+      j.morto = true;
+      e.eventos.push("batida");
+      ruaParticula(e, xj, j.y + 1, "#ff5470", 14);
+
+      return;
+    }
+  }
+
+  for (const m of e.moedas) {
+    if (!m.vivo) continue;
+
+    if (Math.abs(m.s - e.dist) < 0.8 && Math.abs(xj - ruaXDaPista(m.pista)) < RUA.larguraPista * 0.45 && m.y >= j.y - 0.3 && m.y <= j.y + RUA.corpo.alt + 0.2) {
+      m.vivo = false;
+      e.moedasColetadas += 1;
+      e.eventos.push("moeda");
+      ruaParticula(e, ruaXDaPista(m.pista), m.y, "#ffd23f", 4);
+    }
+  }
+
+  ruaGerar(e);
+
+  e.obstaculos = e.obstaculos.filter((o) => o.vivo && o.s + o.prof / 2 > e.dist - 6);
+  e.moedas = e.moedas.filter((m) => m.vivo && m.s > e.dist - 4);
+
+  for (const q of e.particulas) {
+    q.x += q.vx * dt;
+    q.y += q.vy * dt;
+    q.vy -= 9 * dt;
+    q.vida -= dt;
+  }
+
+  e.particulas = e.particulas.filter((q) => q.vida > 0);
+}

@@ -1,0 +1,45 @@
+/* js/rua/dados.js
+   CORRE-CORRE (4.49.0): corrida infinita a pé em 3 pistas, vista por trás. Unidades em "metros" do mundo.
+   O jogador fica no ponto 0 e a rua vem ao seu encontro; `dist` é quanto já correu e `s` a posição de cada coisa na rua.
+*/
+
+const RUA = {
+  pistas: 3,
+  larguraPista: 2.2,
+  velocidadeInicial: 15,
+  velocidadeMaxima: 36,
+  ganhoDeVelocidade: 0.012,      // m/s a mais para cada metro corrido
+  gravidade: 38,
+  impulso: 11,                    // pico do pulo: impulso²/(2·gravidade) ≈ 1,6 m
+  quedaRapida: 26,
+  trocaDePista: 16,               // rapidez da troca de pista (maior = mais seca)
+  corpo: { prof: 0.7, larg: 0.7, alt: 1.8 },
+  visao: 95,                      // até onde a rua é criada à frente
+  distanciaFocal: 6,
+  moeda: { pontos: 10 },
+  chave: "retroTurboCorreCorreMelhor",
+  // Obstáculos: altura, profundidade (ao longo da rua), largura e quanto se movem em direção ao jogador (pedestres andam)
+  obstaculos: {
+    lixeira: { alt: 0.85, prof: 0.9, larg: 0.85, vrel: 0, pulavel: true },
+    pedestre: { alt: 1.8, prof: 0.6, larg: 0.7, vrel: 3.2, pulavel: false },
+    poste: { alt: 4.2, prof: 0.5, larg: 0.45, vrel: 0, pulavel: false },
+    carro: { alt: 1.75, prof: 4.4, larg: 1.85, vrel: 0, pulavel: false },
+    caminhao: { alt: 3.4, prof: 9, larg: 2.05, vrel: 0, pulavel: false },
+  },
+};
+
+// Gerador de números aleatórios com semente (mulberry32): a mesma semente cria a mesma rua
+function ruaAleatorio(semente) {
+  let a = semente >>> 0;
+
+  return function proximo() {
+    a = (a + 0x6d2b79f5) >>> 0;
+
+    let t = a;
+
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}

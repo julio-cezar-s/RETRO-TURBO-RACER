@@ -65,9 +65,9 @@ function tratarCliqueNoLabirinto() {
   if (typeof abrirLabirinto === "function") abrirLabirinto();
 }
 
-function tratarCliqueNoPulo() {
-  // O Pulo Infinito também abre numa tela própria, por cima (js/pulo/jogo.js)
-  if (typeof abrirPulo === "function") abrirPulo();
+function tratarCliqueNaRua() {
+  // O Corre-Corre também abre numa tela própria, por cima (js/rua/jogo.js)
+  if (typeof abrirRua === "function") abrirRua();
 }
 
 function iniciarHub() {
@@ -82,7 +82,7 @@ function iniciarHub() {
   elementoDoHub("hubDefesaBtn")?.addEventListener("click", tratarCliqueNaDefesa);
   elementoDoHub("hubInvestidorBtn")?.addEventListener("click", tratarCliqueNoInvestidor);
   elementoDoHub("hubLabirintoBtn")?.addEventListener("click", tratarCliqueNoLabirinto);
-  elementoDoHub("hubPuloBtn")?.addEventListener("click", tratarCliqueNoPulo);
+  elementoDoHub("hubRuaBtn")?.addEventListener("click", tratarCliqueNaRua);
 
   if (voltar) {
     voltar.classList.remove("hidden");
