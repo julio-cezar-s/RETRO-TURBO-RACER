@@ -56,6 +56,10 @@ const LOTES = [
     itens: ["js/labirinto/"],
   },
   {
+    nome: "Jogo Pulo Infinito",
+    itens: ["js/pulo/"],
+  },
+  {
     nome: "Efeitos sonoros gravados (CC0)",
     itens: ["audio/sons/"],
   },

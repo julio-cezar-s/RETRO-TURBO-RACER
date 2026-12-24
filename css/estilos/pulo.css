@@ -1,0 +1,51 @@
+/* Pulo Infinito (4.48.0): reaproveita a tela, o painel e a pausa do tiro (.tiro-*); aqui só o que é próprio */
+
+#puloCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #05030f;
+  touch-action: none;
+}
+
+.pulo-tela .tiro-painel {
+  background: rgba(6, 4, 24, 0.82);
+}
+
+.pulo-tela .tiro-painel-caixa h2 {
+  color: #7df0ff;
+}
+
+/* Pausa no canto de cima direito, longe do personagem e do placar */
+.tiro-pausa.pulo-pausa {
+  left: auto;
+  margin-left: 0;
+  right: 10px;
+  top: 8px;
+  bottom: auto;
+}
+
+.hub-pulo {
+  border-color: rgba(125, 240, 255, 0.7);
+  background: linear-gradient(180deg, rgba(20, 50, 110, 0.7), rgba(8, 6, 30, 0.92));
+}
+
+.hub-pulo .hub-tipo {
+  color: #7df0ff;
+}
+
+/* Celular deitado: com 6 jogos na escolha, os cartões ficam só com ícone, nome, tipo e botão */
+@media (max-height: 420px) and (min-aspect-ratio: 1/1) {
+  #hubScreen .hub-descricao {
+    display: none;
+  }
+
+  #hubScreen .hub-nome {
+    font-size: 0.72rem;
+  }
+
+  #hubScreen .hub-tipo {
+    font-size: 0.5rem;
+  }
+}
