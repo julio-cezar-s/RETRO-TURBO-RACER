@@ -1197,6 +1197,65 @@ function ruaDesenharCorredor(ctx, e) {
 
 // ----- O robô do mal que persegue (visto de frente, logo atrás do jogador) -----
 
+function ruaPlaca(ctx, x, y, w, h, r, cor1, cor2) {
+  const g = ctx.createLinearGradient(x, y, x + w, y + h);
+
+  g.addColorStop(0, cor1);
+  g.addColorStop(1, cor2);
+  ctx.fillStyle = g;
+  ruaRetangulo(ctx, x, y, w, h, r);
+  ctx.fill();
+  ctx.strokeStyle = "#07080c";
+  ctx.lineWidth = Math.max(1, h * 0.03);
+  ctx.stroke();
+}
+
+function ruaParafuso(ctx, x, y, r) {
+  ctx.fillStyle = "#8b90a3";
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#2a2d38";
+  ctx.fillRect(x - r * 0.7, y - r * 0.12, r * 1.4, r * 0.24);
+}
+
+// Garra com três dedos de dois gomos cada, que abrem e fecham
+function ruaGarra(ctx, x, y, u, lado, abre) {
+  ctx.strokeStyle = "#d4d8e6";
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  for (const k of [-1, 0, 1]) {
+    const a1 = k * (0.35 + abre * 0.4) - Math.PI / 2;
+    const a2 = a1 + k * 0.5 - lado * 0.2 - 0.35 * (1 - abre);
+    const x1 = x + Math.cos(a1) * u * 0.26;
+    const y1 = y + Math.sin(a1) * u * 0.26;
+    const x2 = x1 + Math.cos(a2) * u * 0.22;
+    const y2 = y1 + Math.sin(a2) * u * 0.22;
+
+    ctx.lineWidth = Math.max(2, u * 0.1);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    ctx.lineWidth = Math.max(1.5, u * 0.07);
+    ctx.strokeStyle = "#ff5a4a";
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.strokeStyle = "#d4d8e6";
+  }
+
+  ctx.fillStyle = "#3a3e4d";
+  ctx.beginPath();
+  ctx.arc(x, y, u * 0.16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#07080c";
+  ctx.lineWidth = Math.max(1, u * 0.03);
+  ctx.stroke();
+}
+
 function ruaDesenharRobo(ctx, e) {
   const j = ruaJogo;
   const R = e.robo;
@@ -1204,119 +1263,338 @@ function ruaDesenharRobo(ctx, e) {
   const u = b.p * j.S * 0.62;       // menor que o tamanho real para não tapar o corredor
   const bx = b.x;
   const chao = b.y - b.p * j.S * 0.55;
+  const t = e.tempo;
   const passo = Math.sin(R.fase);
   const bob = Math.abs(Math.cos(R.fase)) * u * 0.08;
   const y0 = chao - bob;
+  const olhar = Math.max(-1, Math.min(1, ((e.jogador.x - 1) * RUA.larguraPista - R.x) / 2));   // a cabeça gira para o jogador
+  const pulso = 0.6 + 0.4 * Math.sin(t * 9);
 
-  ruaSombra(ctx, bx, chao, u * 0.9);
+  ruaSombra(ctx, bx, chao, u * 1.0);
 
-  // pernas pesadas (só aparecem se a tela alcançar)
-  for (const dx of [-0.3, 0.3]) {
-    ctx.fillStyle = "#2a2d38";
-    ctx.fillRect(bx + dx * u - u * 0.14, y0 - u * 0.95, u * 0.28, u * 0.95);
-    ctx.fillStyle = "#14151b";
-    ctx.fillRect(bx + dx * u - u * 0.2, y0 - u * 0.1, u * 0.4, u * 0.1);
-  }
-
-  // braços compridos esticados à frente, garras abrindo e fechando
+  // fumaça escura saindo dos escapamentos nas costas
   for (const dx of [-1, 1]) {
-    const ax = bx + dx * u * 0.78;
-    const ay = y0 - u * 1.65 + passo * dx * u * 0.1;
-    const garra = 0.5 + 0.5 * Math.sin(R.fase * 2 + dx);
+    for (let k = 0; k < 5; k += 1) {
+      const idade = ((t * 0.9 + k / 5 + (dx > 0 ? 0.3 : 0)) % 1);
+      const fx = bx + dx * u * (0.62 + idade * 0.35) + Math.sin(t * 3 + k) * u * 0.05;
+      const fy = y0 - u * (2.2 + idade * 1.1);
 
-    ctx.strokeStyle = "#3a3e4d";
-    ctx.lineWidth = Math.max(2, u * 0.2);
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(bx + dx * u * 0.5, y0 - u * 1.85);
-    ctx.lineTo(ax + dx * u * 0.1, y0 - u * 1.2);
-    ctx.lineTo(ax - dx * u * 0.1, ay - u * 0.35);
-    ctx.stroke();
-    ctx.strokeStyle = "#c9ccd8";
-    ctx.lineWidth = Math.max(1.5, u * 0.07);
-
-    for (const k of [-1, 0, 1]) {
+      ctx.fillStyle = `rgba(30,30,38,${(0.5 * (1 - idade)).toFixed(3)})`;
       ctx.beginPath();
-      ctx.moveTo(ax - dx * u * 0.1, ay - u * 0.35);
-      ctx.lineTo(ax - dx * u * 0.1 + k * u * (0.14 + garra * 0.1), ay - u * 0.62);
-      ctx.stroke();
-    }
-  }
-
-  // tronco de aço escuro com placa e núcleo vermelho pulsando
-  const aco = ctx.createLinearGradient(bx - u * 0.6, 0, bx + u * 0.6, 0);
-
-  aco.addColorStop(0, "#1b1d26");
-  aco.addColorStop(0.4, "#555a6e");
-  aco.addColorStop(1, "#1b1d26");
-  ctx.fillStyle = aco;
-  ruaRetangulo(ctx, bx - u * 0.6, y0 - u * 2.0, u * 1.2, u * 1.1, u * 0.12);
-  ctx.fill();
-  ctx.strokeStyle = "#0b0c10";
-  ctx.lineWidth = Math.max(1.5, u * 0.05);
-  ctx.stroke();
-
-  const pulso = 0.6 + 0.4 * Math.sin(e.tempo * 9);
-
-  ctx.fillStyle = `rgba(255,${Math.round(40 + 40 * pulso)},40,1)`;
-  ctx.beginPath();
-  ctx.arc(bx, y0 - u * 1.45, u * 0.17, 0, Math.PI * 2);
-  ctx.fill();
-  ruaBrilho(bx, y0 - u * 1.45, u * (0.9 + 0.3 * pulso), "255,50,50");
-
-  // rebites e listras de perigo
-  ctx.fillStyle = "#d9a300";
-
-  for (let k = 0; k < 6; k += 1) ctx.fillRect(bx - u * 0.5 + k * u * 0.2, y0 - u * 1.08, u * 0.1, u * 0.06);
-
-  // ombros com espinhos
-  for (const dx of [-1, 1]) {
-    ctx.fillStyle = "#2c2f3c";
-    ruaRetangulo(ctx, bx + dx * u * 0.55 - u * 0.2, y0 - u * 2.12, u * 0.4, u * 0.3, u * 0.08);
-    ctx.fill();
-    ctx.fillStyle = "#9aa0b4";
-
-    for (const k of [-0.12, 0.12]) {
-      ctx.beginPath();
-      ctx.moveTo(bx + dx * u * 0.55 + k * u - u * 0.06, y0 - u * 2.12);
-      ctx.lineTo(bx + dx * u * 0.55 + k * u, y0 - u * 2.42);
-      ctx.lineTo(bx + dx * u * 0.55 + k * u + u * 0.06, y0 - u * 2.12);
-      ctx.closePath();
+      ctx.arc(fx, fy, u * (0.07 + idade * 0.2), 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
-  // cabeça: caixa de metal, visor vermelho, dentes de aço e antena piscando
-  ctx.fillStyle = aco;
-  ruaRetangulo(ctx, bx - u * 0.34, y0 - u * 2.62, u * 0.68, u * 0.58, u * 0.1);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = "#08090d";
-  ruaRetangulo(ctx, bx - u * 0.28, y0 - u * 2.5, u * 0.56, u * 0.2, u * 0.05);
-  ctx.fill();
-  ctx.fillStyle = "#ff2a2a";
+  // pernas: coxa, pistão hidráulico, joelho, canela e pé com placas
+  for (const dx of [-1, 1]) {
+    const lev = Math.max(0, passo * dx) * u * 0.18;
+    const lx = bx + dx * u * 0.34;
 
-  for (const dx of [-0.15, 0.15]) {
+    ruaPlaca(ctx, lx - u * 0.17, y0 - u * 1.05 - lev, u * 0.34, u * 0.5, u * 0.06, "#4b5064", "#1d1f29");
+    ctx.fillStyle = "#b7bccd";
+    ctx.fillRect(lx + dx * u * 0.2, y0 - u * 1.0 - lev, u * 0.05, u * 0.42);
+    ctx.fillStyle = "#2a2d38";
     ctx.beginPath();
-    ctx.ellipse(bx + dx * u, y0 - u * 2.4, u * 0.1, u * 0.055, dx > 0 ? -0.35 : 0.35, 0, Math.PI * 2);
+    ctx.arc(lx, y0 - u * 0.55 - lev, u * 0.17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ff3b2f";
+    ctx.beginPath();
+    ctx.arc(lx, y0 - u * 0.55 - lev, u * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+    ruaPlaca(ctx, lx - u * 0.15, y0 - u * 0.5 - lev, u * 0.3, u * 0.4, u * 0.05, "#3c4052", "#17181f");
+    ruaPlaca(ctx, lx - u * 0.26, y0 - u * 0.12 - lev, u * 0.52, u * 0.12, u * 0.04, "#555a6e", "#1a1c24");
+    ctx.fillStyle = "#d9a300";
+    ctx.fillRect(lx - u * 0.22, y0 - u * 0.07 - lev, u * 0.44, u * 0.03);
+  }
+
+  // braços: ombro redondo, cilindro hidráulico, braço, cotovelo, antebraço com canhão e garra
+  for (const dx of [-1, 1]) {
+    const sx = bx + dx * u * 0.72;
+    const sy = y0 - u * 1.95;
+    const balanco = passo * dx * u * 0.12;
+    const cx = sx + dx * u * 0.16;
+    const cy = sy + u * 0.55 + balanco;
+    const mx = cx - dx * u * 0.05;
+    const my = cy - u * 0.5;
+    const abre = 0.5 + 0.5 * Math.sin(R.fase * 2 + dx);
+
+    ctx.strokeStyle = "#2f3342";
+    ctx.lineCap = "round";
+    ctx.lineWidth = Math.max(3, u * 0.26);
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(cx, cy);
+    ctx.stroke();
+    ctx.strokeStyle = "#5a6076";
+    ctx.lineWidth = Math.max(1.5, u * 0.1);
+    ctx.beginPath();
+    ctx.moveTo(sx - dx * u * 0.03, sy);
+    ctx.lineTo(cx - dx * u * 0.03, cy);
+    ctx.stroke();
+    ctx.strokeStyle = "#b7bccd";
+    ctx.lineWidth = Math.max(1, u * 0.05);
+    ctx.beginPath();
+    ctx.moveTo(sx - dx * u * 0.25, sy + u * 0.1);
+    ctx.lineTo(cx - dx * u * 0.22, cy - u * 0.2);
+    ctx.stroke();
+
+    // cotovelo e antebraço
+    ctx.fillStyle = "#1d1f29";
+    ctx.beginPath();
+    ctx.arc(cx, cy, u * 0.19, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ff3b2f";
+    ctx.beginPath();
+    ctx.arc(cx, cy, u * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#383c4d";
+    ctx.lineWidth = Math.max(3, u * 0.24);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(mx, my);
+    ctx.stroke();
+    ctx.fillStyle = "#d9a300";
+    ctx.fillRect(mx - u * 0.12, my + u * 0.1, u * 0.24, u * 0.05);
+
+    ruaGarra(ctx, mx, my - u * 0.04, u, dx, abre);
+
+    // faíscas na garra de vez em quando
+    if (Math.sin(t * 7 + dx * 2) > 0.8) {
+      ctx.fillStyle = "#ffd36a";
+
+      for (let k = 0; k < 4; k += 1) ctx.fillRect(mx + (ruaRuido(k + Math.floor(t * 14)) - 0.5) * u * 0.6, my - u * 0.3 - ruaRuido(k + 9) * u * 0.3, Math.max(1.5, u * 0.03), Math.max(1.5, u * 0.03));
+    }
+
+    // ombro: bola de aço com espinhos
+    ruaPlaca(ctx, sx - u * 0.26, sy - u * 0.24, u * 0.52, u * 0.4, u * 0.14, "#5a6076", "#1d1f29");
+    ctx.fillStyle = "#c9cde0";
+
+    for (const k of [-0.13, 0.13]) {
+      ctx.beginPath();
+      ctx.moveTo(sx + k * u - u * 0.06, sy - u * 0.24);
+      ctx.lineTo(sx + k * u + dx * u * 0.03, sy - u * 0.62);
+      ctx.lineTo(sx + k * u + u * 0.06, sy - u * 0.24);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ruaParafuso(ctx, sx - u * 0.12, sy - u * 0.05, u * 0.035);
+    ruaParafuso(ctx, sx + u * 0.12, sy - u * 0.05, u * 0.035);
+  }
+
+  // tronco: placa principal, divisões, parafusos, riscos e amassados
+  ruaPlaca(ctx, bx - u * 0.62, y0 - u * 2.0, u * 1.24, u * 1.05, u * 0.12, "#5d6379", "#1b1d26");
+  ruaPlaca(ctx, bx - u * 0.5, y0 - u * 1.12, u * 1.0, u * 0.28, u * 0.06, "#40445a", "#14151c");
+
+  // listras de perigo na barriga
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(bx - u * 0.5, y0 - u * 1.12, u * 1.0, u * 0.28);
+  ctx.clip();
+  ctx.fillStyle = "#d9a300";
+
+  for (let k = -2; k < 9; k += 1) {
+    const x0 = bx - u * 0.5 + k * u * 0.2;
+
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 - u * 0.84);
+    ctx.lineTo(x0 + u * 0.1, y0 - u * 0.84);
+    ctx.lineTo(x0 + u * 0.2, y0 - u * 1.12);
+    ctx.lineTo(x0 + u * 0.1, y0 - u * 1.12);
+    ctx.closePath();
     ctx.fill();
   }
 
-  ruaBrilho(bx, y0 - u * 2.4, u * 1.3, "255,40,40");
-  ctx.fillStyle = "#cfd3e0";
+  ctx.restore();
 
-  for (let k = 0; k < 6; k += 1) ctx.fillRect(bx - u * 0.24 + k * u * 0.09, y0 - u * 2.22, u * 0.06, u * 0.12);
+  // grade de ventilação com brilho vermelho dentro
+  ctx.fillStyle = "#0a0b10";
+  ruaRetangulo(ctx, bx - u * 0.42, y0 - u * 1.92, u * 0.84, u * 0.26, u * 0.04);
+  ctx.fill();
 
-  ctx.strokeStyle = "#555a6e";
+  for (let k = 0; k < 6; k += 1) {
+    ctx.fillStyle = `rgba(255,${60 + k * 8},40,${(0.35 + 0.35 * pulso).toFixed(3)})`;
+    ctx.fillRect(bx - u * 0.38, y0 - u * 1.9 + k * u * 0.04, u * 0.76, u * 0.022);
+  }
+
+  // núcleo de energia: aro com gomos que giram e luz no meio
+  const nx = bx;
+  const ny = y0 - u * 1.4;
+
+  ctx.fillStyle = "#0a0b10";
+  ctx.beginPath();
+  ctx.arc(nx, ny, u * 0.26, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#ff4a3a";
+  ctx.lineWidth = Math.max(2, u * 0.06);
+
+  for (let k = 0; k < 6; k += 1) {
+    const a = t * 2.2 + k * (Math.PI / 3);
+
+    ctx.beginPath();
+    ctx.arc(nx, ny, u * 0.21, a, a + 0.62);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = `rgb(255,${Math.round(70 + 70 * pulso)},60)`;
+  ctx.beginPath();
+  ctx.arc(nx, ny, u * (0.11 + 0.03 * pulso), 0, Math.PI * 2);
+  ctx.fill();
+  ruaBrilho(nx, ny, u * (1.1 + 0.4 * pulso), "255,50,50");
+
+  // costuras, parafusos e arranhões brilhantes
+  ctx.strokeStyle = "rgba(0,0,0,0.55)";
+  ctx.lineWidth = Math.max(1, u * 0.03);
+  ctx.beginPath();
+  ctx.moveTo(bx - u * 0.3, y0 - u * 1.66);
+  ctx.lineTo(bx - u * 0.3, y0 - u * 1.15);
+  ctx.moveTo(bx + u * 0.3, y0 - u * 1.66);
+  ctx.lineTo(bx + u * 0.3, y0 - u * 1.15);
+  ctx.stroke();
+
+  for (const [px, py] of [[-0.55, -1.94], [0.55, -1.94], [-0.55, -1.0], [0.55, -1.0]]) ruaParafuso(ctx, bx + px * u, y0 + py * u, u * 0.04);
+
+  ctx.strokeStyle = "rgba(220,225,240,0.35)";
+  ctx.lineWidth = Math.max(1, u * 0.02);
+
+  for (let k = 0; k < 5; k += 1) {
+    const sx = bx - u * 0.55 + ruaRuido(k + 21) * u * 1.1;
+    const sy = y0 - u * (1.9 - ruaRuido(k + 33) * 0.7);
+
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + u * 0.12, sy + u * 0.08);
+    ctx.stroke();
+  }
+
+  // pescoço com cabos
+  ctx.fillStyle = "#15161d";
+  ctx.fillRect(bx - u * 0.17, y0 - u * 2.12, u * 0.34, u * 0.16);
+  ctx.strokeStyle = "#ff4a3a";
+  ctx.lineWidth = Math.max(1, u * 0.025);
+
+  for (const k of [-0.1, 0, 0.1]) {
+    ctx.beginPath();
+    ctx.moveTo(bx + k * u, y0 - u * 2.1);
+    ctx.lineTo(bx + k * u * 1.4, y0 - u * 1.96);
+    ctx.stroke();
+  }
+
+  // cabeça: caixa chanfrada de aço, inclinada para o lado do jogador
+  ctx.save();
+  ctx.translate(bx, y0 - u * 2.35);
+  ctx.rotate(olhar * 0.14 + Math.sin(t * 2) * 0.02);
+
+  const hw = u * 0.4;
+  const hh = u * 0.32;
+  const cab = ctx.createLinearGradient(-hw, 0, hw, 0);
+
+  cab.addColorStop(0, "#1b1d26");
+  cab.addColorStop(0.35, "#6a7088");
+  cab.addColorStop(1, "#1b1d26");
+  ctx.fillStyle = cab;
+  ctx.beginPath();
+  ctx.moveTo(-hw + u * 0.1, -hh);
+  ctx.lineTo(hw - u * 0.1, -hh);
+  ctx.lineTo(hw, -hh + u * 0.1);
+  ctx.lineTo(hw, hh - u * 0.06);
+  ctx.lineTo(hw - u * 0.1, hh);
+  ctx.lineTo(-hw + u * 0.1, hh);
+  ctx.lineTo(-hw, hh - u * 0.06);
+  ctx.lineTo(-hw, -hh + u * 0.1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#07080c";
+  ctx.lineWidth = Math.max(1.5, u * 0.04);
+  ctx.stroke();
+
+  // chifres e antena com parabólica
+  ctx.fillStyle = "#c9cde0";
+
+  for (const dx of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(dx * hw * 0.7, -hh);
+    ctx.lineTo(dx * hw * 0.95, -hh - u * 0.3);
+    ctx.lineTo(dx * hw * 0.45, -hh);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = "#7a8098";
   ctx.lineWidth = Math.max(1.5, u * 0.04);
   ctx.beginPath();
-  ctx.moveTo(bx + u * 0.2, y0 - u * 2.62);
-  ctx.lineTo(bx + u * 0.26, y0 - u * 2.95);
+  ctx.moveTo(0, -hh);
+  ctx.lineTo(u * 0.05, -hh - u * 0.38);
   ctx.stroke();
-  ctx.fillStyle = Math.sin(e.tempo * 12) > 0 ? "#ff2a2a" : "#6a1010";
+  ctx.fillStyle = "#555a6e";
   ctx.beginPath();
-  ctx.arc(bx + u * 0.26, y0 - u * 2.97, u * 0.05, 0, Math.PI * 2);
+  ctx.ellipse(u * 0.05, -hh - u * 0.4, u * 0.13, u * 0.05, -0.4, 0, Math.PI * 2);
   ctx.fill();
+  ctx.fillStyle = Math.sin(t * 12) > 0 ? "#ff2a2a" : "#6a1010";
+  ctx.beginPath();
+  ctx.arc(u * 0.05, -hh - u * 0.46, u * 0.04, 0, Math.PI * 2);
+  ctx.fill();
+
+  // sensores laterais
+  for (const dx of [-1, 1]) {
+    ctx.fillStyle = "#2a2d38";
+    ctx.fillRect(dx * hw - (dx > 0 ? 0 : u * 0.1), -u * 0.05, u * 0.1, u * 0.2);
+    ctx.fillStyle = "#ff8a3a";
+    ctx.fillRect(dx * hw - (dx > 0 ? 0 : u * 0.1) + u * 0.03, u * 0.0, u * 0.04, u * 0.1);
+  }
+
+  // visor escuro com os olhos e uma linha de varredura que vai e volta
+  ctx.fillStyle = "#06070a";
+  ruaRetangulo(ctx, -hw + u * 0.08, -u * 0.17, hw * 2 - u * 0.16, u * 0.22, u * 0.05);
+  ctx.fill();
+  ctx.fillStyle = "#ff2a2a";
+
+  for (const dx of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(dx * u * 0.17, -u * 0.06, u * 0.1, u * 0.055, dx * -0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = "#fff3f0";
+
+  for (const dx of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(dx * u * 0.17 + olhar * u * 0.03, -u * 0.06, u * 0.028, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = "rgba(255,120,100,0.8)";
+  ctx.fillRect(-hw + u * 0.1 + (Math.sin(t * 3) * 0.5 + 0.5) * (hw * 2 - u * 0.3), -u * 0.15, u * 0.025, u * 0.18);
+
+  // rachaduras brilhantes e a mandíbula com dentes
+  ctx.strokeStyle = "rgba(255,70,50,0.8)";
+  ctx.lineWidth = Math.max(1, u * 0.025);
+  ctx.beginPath();
+  ctx.moveTo(-hw * 0.7, -hh + u * 0.03);
+  ctx.lineTo(-hw * 0.55, -hh + u * 0.14);
+  ctx.lineTo(-hw * 0.62, -hh + u * 0.2);
+  ctx.stroke();
+
+  const aberta = u * (0.02 + 0.02 * Math.sin(t * 6));
+
+  ctx.fillStyle = "#0a0b10";
+  ctx.fillRect(-hw * 0.7, u * 0.1, hw * 1.4, u * 0.14 + aberta);
+  ctx.fillStyle = "#e3e6f2";
+
+  for (let k = 0; k < 7; k += 1) {
+    const x = -hw * 0.66 + k * (hw * 1.32 / 6);
+
+    ctx.beginPath();
+    ctx.moveTo(x - u * 0.035, u * 0.1);
+    ctx.lineTo(x, u * 0.2 + aberta * 0.5);
+    ctx.lineTo(x + u * 0.035, u * 0.1);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ruaBrilho(0, -u * 0.06, u * 1.4, "255,40,40");
+  ctx.restore();
 }
 
 // ----- Efeitos de tela e HUD -----
