@@ -55,7 +55,7 @@ test("rua — obstáculos: lixeira se pula, poste e carro não; pedestre anda na
   const j = carregarJogo();
   const r = j.avaliar(`(() => {
     const out = {};
-    const base = () => { const e = ruaNovoEstado(2); e.obstaculos = []; e.moedas = []; e.fronteira = 1e9; return e; };
+    const base = () => { const e = ruaNovoEstado(2); e.robo.ativo = false; e.obstaculos = []; e.moedas = []; e.fronteira = 1e9; return e; };
     const rodar = (e, n) => { for (let i = 0; i < n && e.estado === "jogando"; i++) ruaPasso(e, 0.016); };
     let e = base(); ruaPoeObstaculo(e, "lixeira", 1, e.dist + 14); rodar(e, 80); out.lixeiraBate = e.estado === "fim" && e.batida === "lixeira";
     e = base(); ruaPoeObstaculo(e, "lixeira", 1, e.dist + 6); ruaPular(e); rodar(e, 80); out.lixeiraPulada = e.estado === "jogando";
@@ -127,7 +127,7 @@ test("rua — desafios novos: barreira (deslizar), buraco (pular) e moto rápida
   const j = carregarJogo();
   const r = j.avaliar(`(() => {
     const roda = (setup, acao) => {
-      const e = ruaNovoEstado(3); e.obstaculos = []; e.moedas = []; e.fronteira = 1e9;
+      const e = ruaNovoEstado(3); e.robo.ativo = false; e.obstaculos = []; e.moedas = []; e.fronteira = 1e9;
       setup(e);
       if (acao) acao(e);
       for (let i = 0; i < 90 && e.estado === "jogando"; i++) ruaPasso(e, 0.016);
@@ -160,7 +160,7 @@ test("rua — desafios novos: barreira (deslizar), buraco (pular) e moto rápida
 test("rua — habilidades: escudo, ímã, super pulo e moedas em dobro", () => {
   const j = carregarJogo();
   const r = j.avaliar(`(() => {
-    const novo = () => { const e = ruaNovoEstado(5); e.obstaculos = []; e.moedas = []; e.itens = []; e.fronteira = 1e9; return e; };
+    const novo = () => { const e = ruaNovoEstado(5); e.robo.ativo = false; e.obstaculos = []; e.moedas = []; e.itens = []; e.fronteira = 1e9; return e; };
     const andar = (e, n) => { for (let i = 0; i < n && e.estado === "jogando"; i++) ruaPasso(e, 0.016); };
     const out = {};
 
@@ -203,4 +203,35 @@ test("rua — habilidades: escudo, ímã, super pulo e moedas em dobro", () => {
   assert.equal(r.dobro[0], 1);
   assert.equal(r.dobro[1], 10);
   assert.equal(r.acabou, true);
+});
+
+test("rua — robô do mal: primeira batida só tropeça, a segunda perto dele termina o jogo", () => {
+  const j = carregarJogo();
+  const r = j.avaliar(`(() => {
+    const e = ruaNovoEstado(7); e.obstaculos = []; e.moedas = []; e.itens = []; e.fronteira = 1e9;
+    const andar = (n) => { for (let i = 0; i < n && e.estado === "jogando"; i++) ruaPasso(e, 0.016); };
+    const out = { gap0: e.robo.gap };
+    ruaPoeObstaculo(e, "poste", 1, e.dist + 4); andar(40);
+    out.estadoApos1 = e.estado; out.gapApos1 = e.robo.gap; out.tropeco = e.robo.tropeco > 0;
+    // invulnerável logo depois: outro obstáculo colado não mata
+    ruaPoeObstaculo(e, "poste", 1, e.dist + 1); andar(20);
+    out.invulneravel = e.estado === "jogando";
+    // espera o tempo do tropeço passar (robô continua perto) e bate de novo
+    andar(120); ruaPoeObstaculo(e, "poste", 1, e.dist + 3); andar(60);
+    out.estadoApos2 = e.estado; out.batida = e.batida;
+    // o robô recua com o tempo
+    const f = ruaNovoEstado(7); f.obstaculos = []; f.fronteira = 1e9; f.robo.gap = 2.2; for (let i = 0; i < 300; i++) ruaPasso(f, 0.016); out.recuou = f.robo.gap > 3.9;
+    // ele segue a pista do jogador
+    const g = ruaNovoEstado(7); g.obstaculos = []; g.fronteira = 1e9; ruaMudarPista(g, 1); for (let i = 0; i < 90; i++) ruaPasso(g, 0.016); out.segue = Math.abs(g.robo.x - (g.jogador.x - 1) * RUA.larguraPista) < 0.4;
+    return out;
+  })()`);
+
+  assert.equal(r.gap0, 9);
+  assert.equal(r.estadoApos1, "jogando");
+  assert.ok(r.gapApos1 < 3 && r.tropeco);
+  assert.equal(r.invulneravel, true);
+  assert.equal(r.estadoApos2, "fim");
+  assert.equal(r.batida, "robo");
+  assert.equal(r.recuou, true);
+  assert.equal(r.segue, true);
 });

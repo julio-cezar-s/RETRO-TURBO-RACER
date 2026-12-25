@@ -1195,6 +1195,130 @@ function ruaDesenharCorredor(ctx, e) {
   }
 }
 
+// ----- O robô do mal que persegue (visto de frente, logo atrás do jogador) -----
+
+function ruaDesenharRobo(ctx, e) {
+  const j = ruaJogo;
+  const R = e.robo;
+  const b = ruaPonto(R.x, -R.gap);
+  const u = b.p * j.S * 0.62;       // menor que o tamanho real para não tapar o corredor
+  const bx = b.x;
+  const chao = b.y - b.p * j.S * 0.55;
+  const passo = Math.sin(R.fase);
+  const bob = Math.abs(Math.cos(R.fase)) * u * 0.08;
+  const y0 = chao - bob;
+
+  ruaSombra(ctx, bx, chao, u * 0.9);
+
+  // pernas pesadas (só aparecem se a tela alcançar)
+  for (const dx of [-0.3, 0.3]) {
+    ctx.fillStyle = "#2a2d38";
+    ctx.fillRect(bx + dx * u - u * 0.14, y0 - u * 0.95, u * 0.28, u * 0.95);
+    ctx.fillStyle = "#14151b";
+    ctx.fillRect(bx + dx * u - u * 0.2, y0 - u * 0.1, u * 0.4, u * 0.1);
+  }
+
+  // braços compridos esticados à frente, garras abrindo e fechando
+  for (const dx of [-1, 1]) {
+    const ax = bx + dx * u * 0.78;
+    const ay = y0 - u * 1.65 + passo * dx * u * 0.1;
+    const garra = 0.5 + 0.5 * Math.sin(R.fase * 2 + dx);
+
+    ctx.strokeStyle = "#3a3e4d";
+    ctx.lineWidth = Math.max(2, u * 0.2);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(bx + dx * u * 0.5, y0 - u * 1.85);
+    ctx.lineTo(ax + dx * u * 0.1, y0 - u * 1.2);
+    ctx.lineTo(ax - dx * u * 0.1, ay - u * 0.35);
+    ctx.stroke();
+    ctx.strokeStyle = "#c9ccd8";
+    ctx.lineWidth = Math.max(1.5, u * 0.07);
+
+    for (const k of [-1, 0, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(ax - dx * u * 0.1, ay - u * 0.35);
+      ctx.lineTo(ax - dx * u * 0.1 + k * u * (0.14 + garra * 0.1), ay - u * 0.62);
+      ctx.stroke();
+    }
+  }
+
+  // tronco de aço escuro com placa e núcleo vermelho pulsando
+  const aco = ctx.createLinearGradient(bx - u * 0.6, 0, bx + u * 0.6, 0);
+
+  aco.addColorStop(0, "#1b1d26");
+  aco.addColorStop(0.4, "#555a6e");
+  aco.addColorStop(1, "#1b1d26");
+  ctx.fillStyle = aco;
+  ruaRetangulo(ctx, bx - u * 0.6, y0 - u * 2.0, u * 1.2, u * 1.1, u * 0.12);
+  ctx.fill();
+  ctx.strokeStyle = "#0b0c10";
+  ctx.lineWidth = Math.max(1.5, u * 0.05);
+  ctx.stroke();
+
+  const pulso = 0.6 + 0.4 * Math.sin(e.tempo * 9);
+
+  ctx.fillStyle = `rgba(255,${Math.round(40 + 40 * pulso)},40,1)`;
+  ctx.beginPath();
+  ctx.arc(bx, y0 - u * 1.45, u * 0.17, 0, Math.PI * 2);
+  ctx.fill();
+  ruaBrilho(bx, y0 - u * 1.45, u * (0.9 + 0.3 * pulso), "255,50,50");
+
+  // rebites e listras de perigo
+  ctx.fillStyle = "#d9a300";
+
+  for (let k = 0; k < 6; k += 1) ctx.fillRect(bx - u * 0.5 + k * u * 0.2, y0 - u * 1.08, u * 0.1, u * 0.06);
+
+  // ombros com espinhos
+  for (const dx of [-1, 1]) {
+    ctx.fillStyle = "#2c2f3c";
+    ruaRetangulo(ctx, bx + dx * u * 0.55 - u * 0.2, y0 - u * 2.12, u * 0.4, u * 0.3, u * 0.08);
+    ctx.fill();
+    ctx.fillStyle = "#9aa0b4";
+
+    for (const k of [-0.12, 0.12]) {
+      ctx.beginPath();
+      ctx.moveTo(bx + dx * u * 0.55 + k * u - u * 0.06, y0 - u * 2.12);
+      ctx.lineTo(bx + dx * u * 0.55 + k * u, y0 - u * 2.42);
+      ctx.lineTo(bx + dx * u * 0.55 + k * u + u * 0.06, y0 - u * 2.12);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // cabeça: caixa de metal, visor vermelho, dentes de aço e antena piscando
+  ctx.fillStyle = aco;
+  ruaRetangulo(ctx, bx - u * 0.34, y0 - u * 2.62, u * 0.68, u * 0.58, u * 0.1);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#08090d";
+  ruaRetangulo(ctx, bx - u * 0.28, y0 - u * 2.5, u * 0.56, u * 0.2, u * 0.05);
+  ctx.fill();
+  ctx.fillStyle = "#ff2a2a";
+
+  for (const dx of [-0.15, 0.15]) {
+    ctx.beginPath();
+    ctx.ellipse(bx + dx * u, y0 - u * 2.4, u * 0.1, u * 0.055, dx > 0 ? -0.35 : 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ruaBrilho(bx, y0 - u * 2.4, u * 1.3, "255,40,40");
+  ctx.fillStyle = "#cfd3e0";
+
+  for (let k = 0; k < 6; k += 1) ctx.fillRect(bx - u * 0.24 + k * u * 0.09, y0 - u * 2.22, u * 0.06, u * 0.12);
+
+  ctx.strokeStyle = "#555a6e";
+  ctx.lineWidth = Math.max(1.5, u * 0.04);
+  ctx.beginPath();
+  ctx.moveTo(bx + u * 0.2, y0 - u * 2.62);
+  ctx.lineTo(bx + u * 0.26, y0 - u * 2.95);
+  ctx.stroke();
+  ctx.fillStyle = Math.sin(e.tempo * 12) > 0 ? "#ff2a2a" : "#6a1010";
+  ctx.beginPath();
+  ctx.arc(bx + u * 0.26, y0 - u * 2.97, u * 0.05, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 // ----- Efeitos de tela e HUD -----
 
 function ruaDesenharEfeitos(ctx, e) {
@@ -1219,6 +1343,17 @@ function ruaDesenharEfeitos(ctx, e) {
       ctx.lineTo(x + lado * W * 0.05, y0 + H * 0.12);
       ctx.stroke();
     }
+  }
+
+  // aviso do robô: as bordas ficam vermelhas e pulsam quando ele está chegando perto
+  if (e.robo.ativo && e.robo.gap < 6.5 && e.estado === "jogando") {
+    const perigo = (6.5 - e.robo.gap) / 6.5;
+    const alerta = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
+
+    alerta.addColorStop(0, "rgba(255,0,0,0)");
+    alerta.addColorStop(1, `rgba(255,20,20,${(perigo * (0.35 + 0.15 * Math.sin(e.tempo * 10))).toFixed(3)})`);
+    ctx.fillStyle = alerta;
+    ctx.fillRect(0, 0, W, H);
   }
 
   // névoa leve perto do horizonte e vinheta suave
@@ -1337,7 +1472,15 @@ function ruaDesenhar() {
   for (const it of e.itens) itens.push({ z: it.s - e.dist, f: () => ruaDesenharItem(ctx, it, e) });
   for (const m of e.moedas) itens.push({ z: m.s - e.dist, f: () => ruaDesenharMoeda(ctx, m, e) });
 
-  itens.push({ z: 0, f: () => ruaDesenharCorredor(ctx, e) });
+  // tropeçou: o corredor pisca por um instante
+  itens.push({ z: 0, f: () => {
+    if (e.robo.tropeco > 0 && Math.sin(e.tempo * 36) > 0) ctx.globalAlpha = 0.4;
+
+    ruaDesenharCorredor(ctx, e);
+    ctx.globalAlpha = 1;
+  } });
+
+  if (e.robo.ativo && e.robo.gap < 4.5) itens.push({ z: 0.4, f: () => ruaDesenharRobo(ctx, e) });
   itens.sort((a, b) => b.z - a.z);
 
   for (const it of itens) if (it.z > -RUA.corpo.prof * 3 - 6) it.f();

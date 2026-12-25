@@ -19,6 +19,7 @@ function ruaNovoEstado(semente = 4321) {
     itens: [],                    // habilidades espalhadas pela rua
     efeitos: { escudo: 0, ima: 0, superpulo: 0, dobro: 0 },
     bonusDobro: 0,
+    robo: { ativo: true, gap: RUA.robo.gapInicial, x: 0, tropeco: 0, fase: 0 },   // o robô do mal que persegue
     fronteira: 28,                // até onde a rua já foi criada
     livre: 1,                     // pista livre do último trecho
     moedasColetadas: 0,
@@ -241,7 +242,19 @@ function ruaPasso(e, dt) {
         continue;
       }
 
-      e.batida = o.tipo;
+      if (e.robo.tropeco > 0) continue;          // acabou de tropeçar: ainda está se levantando
+
+      if (e.robo.ativo && e.robo.gap > RUA.robo.gapPerigo) {
+        // primeira batida: tropeça, o robô chega bem perto e o jogador fica um instante invulnerável
+        e.robo.gap = RUA.robo.gapTropeco;
+        e.robo.tropeco = RUA.robo.invulneravel;
+        e.eventos.push("tropeco");
+        ruaParticula(e, xj, j.y + 1, "#ff9a3c", 12);
+
+        continue;
+      }
+
+      e.batida = e.robo.ativo ? "robo" : o.tipo;
       e.estado = "fim";
       j.morto = true;
       e.eventos.push("batida");
@@ -250,6 +263,17 @@ function ruaPasso(e, dt) {
       return;
     }
   }
+
+  // o robô do mal: segue o jogador de lado a lado, recua aos poucos e faz barulho de passos quando está perto
+  const robo = e.robo;
+  const antes = Math.floor(robo.fase / Math.PI);
+
+  robo.tropeco = Math.max(0, robo.tropeco - dt);
+  robo.gap = Math.min(RUA.robo.gapInicial, robo.gap + RUA.robo.recuo * dt);
+  robo.x += (xj - robo.x) * Math.min(1, dt * 3.2);
+  robo.fase += dt * e.vel * 0.5;
+
+  if (robo.ativo && robo.gap < 5.5 && Math.floor(robo.fase / Math.PI) !== antes) e.eventos.push("pisada");
 
   // efeitos das habilidades: contam o tempo; o ímã puxa as moedas que estão logo à frente
   for (const k of Object.keys(e.efeitos)) e.efeitos[k] = Math.max(0, e.efeitos[k] - dt);
