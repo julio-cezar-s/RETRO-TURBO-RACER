@@ -1007,12 +1007,25 @@ function ruaDesenharCorredor(ctx, e) {
   const inclina = lado * 0.22 + (noAr ? 0 : s * 0.05);
   const frente = noAr ? 0.18 : 0.12 + Math.min(0.1, (e.vel - 15) / 200);
   const subida = noAr ? Math.max(-1, Math.min(1, q.vy / 11)) : 0;
+  const OL = Math.max(1.5, u * 0.035);                          // espessura do contorno escuro
+  const CONTORNO = "#07131d";
+
+  // marcador no chão: anel que deixa o corredor fácil de achar no meio do trânsito
+  const anel = 0.55 + 0.15 * Math.sin(e.tempo * 5);
+
+  ctx.strokeStyle = `rgba(80,235,255,${anel.toFixed(3)})`;
+  ctx.lineWidth = Math.max(1.5, u * 0.05);
+  ctx.beginPath();
+  ctx.ellipse(base.x, base.y, u * 0.62, u * 0.19, 0, 0, Math.PI * 2);
+  ctx.stroke();
 
   ruaSombra(ctx, base.x, base.y, u * 0.55 * (1 - Math.min(0.6, q.y / 3)));
   ruaDesenharPoeira(ctx, e, base, u);
 
   // auras das habilidades ativas (atrás do corredor)
   const centroY = base.y - q.y * u - h * 0.5;
+
+  ruaBrilho(base.x, centroY, u * 1.3, "90,230,255");
 
   if (e.efeitos.dobro > 0) ruaBrilho(base.x, centroY, u * 1.5, "255,200,60");
   if (e.efeitos.superpulo > 0) ruaBrilho(base.x, base.y - q.y * u, u * (noAr ? 1.8 : 1.1), "60,255,140");
@@ -1037,6 +1050,12 @@ function ruaDesenharCorredor(ctx, e) {
   const quadril = { x: bx, y: by - h * 0.5 };
   const ombroY = by - h * 0.82;
 
+  // o corredor é desenhado um pouco maior do que a caixa de colisão, para ser bem visível
+  ctx.save();
+  ctx.translate(base.x, base.y);
+  ctx.scale(1.18, 1.18);
+  ctx.translate(-base.x, -base.y);
+
   // deslizando: o corpo encolhe e se joga para trás, quase deitado
   const desliza = q.desliza > 0 ? Math.min(1, q.desliza / 0.12, (RUA.tempoDeslize - q.desliza) / 0.08 + 0.2) : 0;
 
@@ -1054,7 +1073,7 @@ function ruaDesenharCorredor(ctx, e) {
   ctx.rotate(inclina);
   ctx.translate(-quadril.x, -quadril.y);
 
-  // pernas: cada uma tem fase própria; no ar uma dobra para frente e a outra estica
+  // pernas: calça com listra e joelheira, meia, tênis com cadarço e sola
   for (const [dx, fase] of [[-0.16, 1], [0.16, -1]]) {
     const f = noAr ? (dx < 0 ? 0.9 : -0.5) : s * fase;           // -1 apoiada atrás ... 1 levantada
     const levanta = Math.max(0, f);
@@ -1066,67 +1085,162 @@ function ruaDesenharCorredor(ctx, e) {
     const peX = hx + dx * u * (0.25 + levanta * 0.15);
     const peY = by - levanta * h * 0.26 - (noAr && dx < 0 ? h * 0.2 : 0);
     const pe = { x: peX, y: Math.min(by, peY) };
+    const tx = pe.x;
+    const ty = pe.y - u * 0.08;
 
-    ruaMembro(ctx, hx, hy, joelhoX, joelhoY, pe.x, pe.y - u * 0.07, u * 0.2, "#2a3358");
-    ruaMembro(ctx, hx, hy, joelhoX, joelhoY, pe.x, pe.y - u * 0.07, u * 0.1, "#3d4a7f");
+    ruaMembro(ctx, hx, hy, joelhoX, joelhoY, tx, ty, u * 0.2 + OL * 2, CONTORNO);
+    ruaMembro(ctx, hx, hy, joelhoX, joelhoY, tx, ty, u * 0.2, "#2a3358");
+    ruaMembro(ctx, hx, hy, joelhoX, joelhoY, tx, ty, u * 0.1, "#46559a");
+    ruaMembro(ctx, hx + dx * u * 0.08, hy, joelhoX + dx * u * 0.07, joelhoY, tx + dx * u * 0.05, ty, Math.max(1, u * 0.025), "#e8eefc");
+
+    // joelheira
+    ctx.fillStyle = "#1b2140";
+    ctx.strokeStyle = CONTORNO;
+    ctx.lineWidth = OL;
+    ctx.beginPath();
+    ctx.arc(joelhoX, joelhoY, u * 0.085, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // meia branca com listra
+    ruaMembro(ctx, tx, ty, tx, ty + u * 0.01, tx, ty + u * 0.05, u * 0.15, "#f2f4fa");
 
     // tênis: quando a perna empurra o chão a sola aparece, quando levanta a ponta desce
     ctx.save();
     ctx.translate(pe.x, pe.y);
     ctx.rotate(empurra * 0.5 * -Math.sign(dx) * 0.4 - levanta * 0.25);
-    ctx.fillStyle = "#f6f6f8";
-    ruaRetangulo(ctx, -u * 0.14, -u * 0.1, u * 0.28, u * (0.12 + empurra * 0.04), u * 0.06);
+    ruaRetangulo(ctx, -u * 0.17, -u * 0.12, u * 0.34, u * (0.15 + empurra * 0.04), u * 0.07);
+    ctx.fillStyle = "#fbfbfd";
     ctx.fill();
+    ctx.strokeStyle = CONTORNO;
+    ctx.lineWidth = OL;
+    ctx.stroke();
     ctx.fillStyle = "#e0245e";
-    ctx.fillRect(-u * 0.14, -u * 0.02 + empurra * u * 0.02, u * 0.28, u * 0.035);
-    ctx.fillStyle = "#222633";
-    ctx.fillRect(-u * 0.14, u * 0.02 + empurra * u * 0.02, u * 0.28, u * 0.025);
+    ruaRetangulo(ctx, -u * 0.17, -u * 0.12, u * 0.34, u * 0.06, u * 0.05);
+    ctx.fill();
+    ctx.strokeStyle = "#9aa3bd";
+    ctx.lineWidth = Math.max(1, u * 0.02);
+
+    for (const k of [-0.05, 0.02, 0.09]) {
+      ctx.beginPath();
+      ctx.moveTo(-u * 0.07, -u * 0.04 + k * u * 0.4);
+      ctx.lineTo(u * 0.07, -u * 0.04 + k * u * 0.4);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "#14161d";
+    ctx.fillRect(-u * 0.18, u * 0.02 + empurra * u * 0.02, u * 0.36, u * 0.045);
+    ctx.fillStyle = "#e0245e";
+    ctx.fillRect(-u * 0.18, u * 0.065 + empurra * u * 0.02, u * 0.36, u * 0.015);
     ctx.restore();
   }
 
-  // mochila balança com atraso
-  const atraso = noAr ? subida * u * 0.05 : Math.sin(ph - 0.9) * u * 0.035;
-
-  ctx.fillStyle = "#ff8a1e";
-  ruaRetangulo(ctx, bx - u * 0.27, ombroY + u * 0.04 - atraso, u * 0.54, h * 0.3, u * 0.1);
-  ctx.fill();
-  ctx.fillStyle = "#c95f00";
-  ctx.fillRect(bx - u * 0.27, ombroY + h * 0.17 - atraso, u * 0.54, u * 0.04);
-  ctx.fillStyle = "#ffb15c";
-  ctx.fillRect(bx - u * 0.2, ombroY + u * 0.08 - atraso, u * 0.07, h * 0.18);
-
-  // moletom (tronco) com brilho e dobras; fica inclinado para frente
+  // moletom: tronco com contorno, brilho, dobras, barra elástica e zíper
   const topoY = ombroY - u * 0.02 * (frente * 4);
   const tronco = ctx.createLinearGradient(bx - u * 0.38, 0, bx + u * 0.38, 0);
 
   tronco.addColorStop(0, "#0b8895");
-  tronco.addColorStop(0.35, "#33e0f0");
+  tronco.addColorStop(0.3, "#38e6f5");
   tronco.addColorStop(0.7, "#27c5d6");
   tronco.addColorStop(1, "#0b8895");
-  ctx.fillStyle = tronco;
   ctx.beginPath();
   ctx.moveTo(bx - u * 0.36 + s * u * 0.02, topoY);
   ctx.quadraticCurveTo(bx, topoY - u * 0.1, bx + u * 0.36 + s * u * 0.02, topoY);
   ctx.lineTo(bx + u * 0.3, quadril.y + u * 0.08);
   ctx.quadraticCurveTo(bx, quadril.y + u * 0.18 + c * u * 0.02, bx - u * 0.3, quadril.y + u * 0.08);
   ctx.closePath();
+  ctx.fillStyle = tronco;
   ctx.fill();
-  ctx.strokeStyle = "rgba(0,70,80,0.4)";
-  ctx.lineWidth = Math.max(1, u * 0.03);
-  ctx.beginPath();
-  ctx.moveTo(bx + s * u * 0.1, topoY + h * 0.1);
-  ctx.lineTo(bx + s * u * 0.05, quadril.y);
-  ctx.moveTo(bx - u * 0.2, quadril.y - h * 0.08);
-  ctx.quadraticCurveTo(bx, quadril.y - h * 0.02 + c * u * 0.03, bx + u * 0.2, quadril.y - h * 0.08);
+  ctx.strokeStyle = CONTORNO;
+  ctx.lineWidth = OL * 1.3;
   ctx.stroke();
 
-  // capuz
+  // barra elástica na cintura
+  ctx.fillStyle = "#0a6f7b";
+  ruaRetangulo(ctx, bx - u * 0.3, quadril.y + u * 0.01, u * 0.6, u * 0.1, u * 0.04);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(0,40,50,0.6)";
+  ctx.lineWidth = Math.max(1, u * 0.02);
+
+  for (let k = 1; k < 8; k += 1) {
+    ctx.beginPath();
+    ctx.moveTo(bx - u * 0.3 + k * u * 0.075, quadril.y + u * 0.02);
+    ctx.lineTo(bx - u * 0.3 + k * u * 0.075, quadril.y + u * 0.1);
+    ctx.stroke();
+  }
+
+  // costura central, dobras e faixas refletivas nas costas
+  ctx.strokeStyle = "rgba(0,70,80,0.45)";
+  ctx.lineWidth = Math.max(1, u * 0.03);
+  ctx.beginPath();
+  ctx.moveTo(bx + s * u * 0.04, topoY + h * 0.06);
+  ctx.lineTo(bx + s * u * 0.03, quadril.y);
+  ctx.moveTo(bx - u * 0.22, quadril.y - h * 0.1);
+  ctx.quadraticCurveTo(bx, quadril.y - h * 0.04 + c * u * 0.03, bx + u * 0.22, quadril.y - h * 0.1);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(235,255,255,0.85)";
+  ctx.fillRect(bx - u * 0.33, topoY + h * 0.2, u * 0.66, u * 0.05);
+  ctx.fillRect(bx - u * 0.32, topoY + h * 0.27, u * 0.64, u * 0.03);
+
+  // mochila por cima das costas: bolso, zíper, fivela e faixa refletiva
+  const atraso = noAr ? subida * u * 0.05 : Math.sin(ph - 0.9) * u * 0.035;
+  const mt = ombroY + u * 0.14 - atraso;
+  const mochila = ctx.createLinearGradient(bx - u * 0.27, 0, bx + u * 0.27, 0);
+
+  mochila.addColorStop(0, "#d86400");
+  mochila.addColorStop(0.35, "#ffa23c");
+  mochila.addColorStop(1, "#c95a00");
+  ctx.fillStyle = mochila;
+  ruaRetangulo(ctx, bx - u * 0.27, mt, u * 0.54, h * 0.3, u * 0.1);
+  ctx.fill();
+  ctx.strokeStyle = CONTORNO;
+  ctx.lineWidth = OL * 1.2;
+  ctx.stroke();
+  ctx.fillStyle = "#b45000";
+  ruaRetangulo(ctx, bx - u * 0.2, mt + h * 0.14, u * 0.4, h * 0.13, u * 0.05);
+  ctx.fill();
+  ctx.strokeStyle = "#5d2a00";
+  ctx.lineWidth = Math.max(1, u * 0.02);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(bx - u * 0.17, mt + h * 0.16);
+  ctx.lineTo(bx + u * 0.17, mt + h * 0.16);
+  ctx.stroke();
+  ctx.fillStyle = "#f4f4f8";
+  ctx.fillRect(bx - u * 0.27, mt + h * 0.09, u * 0.54, u * 0.03);
+  ctx.fillStyle = "#3b3f4e";
+  ctx.fillRect(bx - u * 0.025, mt + h * 0.15, u * 0.05, u * 0.05);
+  ctx.fillStyle = "#ffd08a";
+  ctx.fillRect(bx - u * 0.2, mt + u * 0.04, u * 0.06, h * 0.07);
+
+  // alças da mochila sobre os ombros
+  ctx.fillStyle = "#2b2f3d";
+  ctx.fillRect(bx - u * 0.2, topoY + u * 0.01, u * 0.07, u * 0.16);
+  ctx.fillRect(bx + u * 0.13, topoY + u * 0.01, u * 0.07, u * 0.16);
+
+  // capuz com contorno e cordões soltos
   ctx.fillStyle = "#0a7480";
   ctx.beginPath();
-  ctx.ellipse(bx, topoY - u * 0.02, u * 0.24, u * 0.1, 0, 0, Math.PI * 2);
+  ctx.ellipse(bx, topoY - u * 0.02, u * 0.25, u * 0.11, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = CONTORNO;
+  ctx.lineWidth = OL;
+  ctx.stroke();
+  ctx.strokeStyle = "#f4f4f8";
+  ctx.lineWidth = Math.max(1, u * 0.025);
 
-  // braços dobrados no cotovelo, em oposição às pernas (de costas, a mão que vai à frente sobe)
+  for (const dx of [-0.07, 0.07]) {
+    ctx.beginPath();
+    ctx.moveTo(bx + dx * u, topoY + u * 0.04);
+    ctx.quadraticCurveTo(bx + dx * u * 1.6 + s * u * 0.04, topoY + u * 0.14, bx + dx * u * 1.4 - s * u * 0.03, topoY + u * 0.22);
+    ctx.stroke();
+    ctx.fillStyle = "#f4f4f8";
+    ctx.beginPath();
+    ctx.arc(bx + dx * u * 1.4 - s * u * 0.03, topoY + u * 0.23, u * 0.02, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // braços: manga com contorno, faixa refletiva, punho e mão com dedos
   for (const [dx, fase] of [[-1, -1], [1, 1]]) {
     const f = noAr ? (dx < 0 ? -1 : 0.7) : s * fase;
     const ombX = bx + dx * u * 0.36;
@@ -1136,40 +1250,109 @@ function ruaDesenharCorredor(ctx, e) {
     const mX = cotX + dx * u * (0.05 + (noAr ? 0.15 : 0)) - dx * f * u * 0.04;
     const mY = cotY - h * (0.02 + Math.max(0, f) * 0.2 + (noAr ? 0.14 : 0)) + Math.max(0, -f) * h * 0.1;
 
+    ruaMembro(ctx, ombX, ombY, cotX, cotY, mX, mY, u * 0.17 + OL * 2, CONTORNO);
     ruaMembro(ctx, ombX, ombY, cotX, cotY, mX, mY, u * 0.17, "#0b8895");
-    ruaMembro(ctx, ombX, ombY, cotX, cotY, mX, mY, u * 0.08, "#27c5d6");
-    ctx.fillStyle = "#f1c27d";
+    ruaMembro(ctx, ombX, ombY, cotX, cotY, mX, mY, u * 0.08, "#2fd3e4");
+    ruaMembro(ctx, ombX + (cotX - ombX) * 0.35, ombY + (cotY - ombY) * 0.35, ombX + (cotX - ombX) * 0.5, ombY + (cotY - ombY) * 0.5, ombX + (cotX - ombX) * 0.5, ombY + (cotY - ombY) * 0.5, u * 0.18, "rgba(240,255,255,0.8)");
+
+    // punho (elástico) e mão
+    ctx.strokeStyle = "#0a6f7b";
+    ctx.lineWidth = u * 0.045;
     ctx.beginPath();
     ctx.arc(mX, mY, u * 0.09, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#f1c27d";
+    ctx.strokeStyle = CONTORNO;
+    ctx.lineWidth = OL;
+    ctx.beginPath();
+    ctx.arc(mX, mY - u * 0.02, u * 0.085, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(120,70,20,0.6)";
+    ctx.lineWidth = Math.max(1, u * 0.018);
+
+    for (const k of [-0.03, 0.01, 0.05]) {
+      ctx.beginPath();
+      ctx.moveTo(mX + k * u, mY - u * 0.03);
+      ctx.lineTo(mX + k * u, mY - u * 0.08);
+      ctx.stroke();
+    }
   }
 
-  // cabeça, cabelo e boné; balançam um pouco com a passada
+  // cabeça de costas: pescoço, orelhas, cabelo com mechas e boné com costuras, fivela e logotipo
   const hx = bx + s * u * 0.03;
   const hy = topoY - h * 0.1 + c * u * 0.02;
 
-  ctx.fillStyle = "#f1c27d";
+  ctx.fillStyle = "#e3b06c";
+  ctx.fillRect(hx - u * 0.07, hy + h * 0.06, u * 0.14, u * 0.1);
+
+  for (const dx of [-1, 1]) {
+    ctx.fillStyle = "#f1c27d";
+    ctx.strokeStyle = CONTORNO;
+    ctx.lineWidth = OL;
+    ctx.beginPath();
+    ctx.ellipse(hx + dx * h * 0.095, hy + h * 0.005, h * 0.022, h * 0.035, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // de costas a cabeça é cabelo
+  ctx.fillStyle = "#3a2415";
   ctx.beginPath();
   ctx.arc(hx, hy, h * 0.095, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "#2a1a10";
-  ctx.beginPath();
-  ctx.arc(hx, hy - h * 0.01, h * 0.1, Math.PI * 0.9, Math.PI * 2.1);
-  ctx.fill();
+  ctx.strokeStyle = CONTORNO;
+  ctx.lineWidth = OL;
+  ctx.stroke();
 
-  // cabelo solto atrás, voando com o vento
+  // pontas do cabelo soltas atrás, voando
   ctx.fillStyle = "#2a1a10";
   ctx.beginPath();
-  ctx.ellipse(hx + s * u * 0.05, hy + h * 0.05, h * 0.07, h * 0.04, 0, 0, Math.PI * 2);
+  ctx.ellipse(hx + s * u * 0.05, hy + h * 0.085, h * 0.06, h * 0.03, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = "#6b4529";
+  ctx.lineWidth = Math.max(1, u * 0.02);
+
+  for (const k of [-0.05, 0, 0.05]) {
+    ctx.beginPath();
+    ctx.moveTo(hx + k * u, hy + h * 0.03);
+    ctx.quadraticCurveTo(hx + k * u * 1.3 + s * u * 0.06, hy + h * 0.08, hx + k * u * 1.2 + s * u * 0.09, hy + h * 0.11);
+    ctx.stroke();
+  }
+
+  // boné laranja
   ctx.fillStyle = "#ff8a1e";
   ctx.beginPath();
-  ctx.arc(hx, hy - h * 0.02, h * 0.105, Math.PI, Math.PI * 2);
+  ctx.arc(hx, hy - h * 0.02, h * 0.108, Math.PI, Math.PI * 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = CONTORNO;
+  ctx.lineWidth = OL;
+  ctx.stroke();
+  ctx.strokeStyle = "#c95f00";
+  ctx.lineWidth = Math.max(1, u * 0.02);
+
+  for (const k of [-0.5, 0, 0.5]) {
+    ctx.beginPath();
+    ctx.moveTo(hx, hy - h * 0.12);
+    ctx.quadraticCurveTo(hx + k * h * 0.12, hy - h * 0.08, hx + k * h * 0.2, hy - h * 0.02);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "#c95f00";
+  ctx.fillRect(hx - h * 0.11, hy - h * 0.027, h * 0.22, h * 0.022);
+  ctx.fillStyle = "#3b3f4e";
+  ctx.fillRect(hx - h * 0.04, hy - h * 0.006, h * 0.08, h * 0.022);
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(hx, hy - h * 0.07, h * 0.022, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#c95f00";
-  ctx.fillRect(hx - h * 0.04, hy - h * 0.005, h * 0.08, h * 0.025);
-  ctx.fillRect(hx - h * 0.11, hy - h * 0.025, h * 0.22, h * 0.02);
+  ctx.beginPath();
+  ctx.arc(hx, hy - h * 0.127, h * 0.012, 0, Math.PI * 2);
+  ctx.fill();
 
+  ctx.restore();
   ctx.restore();
   ctx.restore();
 
@@ -1183,7 +1366,7 @@ function ruaDesenharCorredor(ctx, e) {
     bolha.addColorStop(1, "rgba(160,230,255,0.7)");
     ctx.fillStyle = bolha;
     ctx.beginPath();
-    ctx.ellipse(bx, cy, u * 0.85, h * 0.62, 0, 0, Math.PI * 2);
+    ctx.ellipse(bx, cy, u * 0.95, h * 0.68, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = "rgba(220,245,255,0.85)";
     ctx.lineWidth = Math.max(1.5, u * 0.04);
