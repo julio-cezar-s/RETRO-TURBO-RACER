@@ -19,6 +19,9 @@ function ruaNovoEstado(semente = 4321) {
     itens: [],                    // habilidades espalhadas pela rua
     efeitos: { escudo: 0, ima: 0, superpulo: 0, dobro: 0 },
     bonusDobro: 0,
+    bonusFase: 0,
+    faseNum: 1,                   // fase atual (1, 2, 3...); o tipo de cenário é (faseNum - 1) % totalDeFases
+    faseAviso: 3.2,               // tempo restante do aviso de fase na tela
     robo: { ativo: true, gap: RUA.robo.gapInicial, x: 0, tropeco: 0, fase: 0 },   // o robô do mal que persegue
     fronteira: 28,                // até onde a rua já foi criada
     livre: 1,                     // pista livre do último trecho
@@ -35,7 +38,7 @@ function ruaNovoEstado(semente = 4321) {
 }
 
 function ruaPontos(e) {
-  return Math.floor(e.dist) + e.moedasColetadas * RUA.moeda.pontos + (e.bonusDobro || 0);
+  return Math.floor(e.dist) + e.moedasColetadas * RUA.moeda.pontos + (e.bonusDobro || 0) + (e.bonusFase || 0);
 }
 
 function ruaMudarPista(e, direcao) {
@@ -103,8 +106,13 @@ function ruaPoeMoedas(e, pista, s0, n, alto = 0.9) {
 // Cria "trechos" de rua à frente. Cada trecho deixa sempre ao menos uma pista passável perto da pista livre anterior
 function ruaGerar(e) {
   while (e.fronteira < e.dist + RUA.visao) {
-    const dificuldade = Math.min(1, e.dist / 1500);
     const s = e.fronteira;
+    const fase = Math.floor(s / RUA.faseMetros) % RUA.totalDeFases;        // 0 centro, 1 pôr do sol, 2 noite, 3 chuva, 4 neve
+    const volta = Math.floor(s / (RUA.faseMetros * RUA.totalDeFases));
+    const dificuldade = Math.min(1, e.dist / 1500 + volta * 0.15);
+    const maisMoto = fase === 2 ? 0.1 : 0;            // à noite vêm mais motos
+    const maisBuraco = fase === 3 ? 0.1 : 0;          // na chuva a rua tem mais buracos
+    const maisGente = fase === 1 ? 0.25 : 0;          // no fim da tarde a rua está cheia de gente
     const vizinhas = [e.livre - 1, e.livre, e.livre + 1].filter((p) => p >= 0 && p < RUA.pistas);
     const livre = vizinhas[Math.floor(e.rnd() * vizinhas.length)];
     const bloqueadas = [0, 1, 2].filter((p) => p !== livre);
@@ -125,14 +133,14 @@ function ruaGerar(e) {
       for (const p of [0, 1, 2]) if (p !== livre || e.rnd() < 0.7) ruaPoeObstaculo(e, "lixeira", p, s + 9);
 
       ocupou = 14;
-    } else if (s > 120 && especial < 0.2 + dificuldade * 0.1) {
+    } else if (s > 120 && especial < 0.2 + maisBuraco + dificuldade * 0.1) {
       // buracos na rua: só pulando
       for (const p of bloqueadas) if (e.rnd() < 0.8) ruaPoeObstaculo(e, "buraco", p, s);
 
       ruaPoeMoedas(e, livre, s - 2, 4);
       ruaPoeMoedas(e, bloqueadas[0], s - 1.2, 3, 1.5);
       ocupou = 7;
-    } else if (s > 150 && especial < 0.28 + dificuldade * 0.12) {
+    } else if (s > 150 && especial < 0.28 + maisBuraco + maisMoto + dificuldade * 0.12) {
       // moto vindo rápido na sua direção (duas, quando já está bem difícil)
       const pistas = [0, 1, 2].sort(() => e.rnd() - 0.5);
 
@@ -157,7 +165,7 @@ function ruaGerar(e) {
       ocupou = 10;
     } else if (sorteio < 0.72) {
       // pedestres atravessando o caminho
-      for (const p of bloqueadas) if (e.rnd() < 0.5 + dificuldade * 0.4) ruaPoeObstaculo(e, "pedestre", p, s + e.rnd() * 6);
+      for (const p of bloqueadas) if (e.rnd() < 0.5 + maisGente + dificuldade * 0.4) ruaPoeObstaculo(e, "pedestre", p, s + e.rnd() * 6);
 
       ruaPoeMoedas(e, livre, s - 2, 4);
     } else if (sorteio < 0.88 && dificuldade > 0.05) {
@@ -205,9 +213,24 @@ function ruaPasso(e, dt) {
   e.dist += e.vel * dt;
   j.passo += e.vel * dt * 0.55;
   j.desliza = Math.max(0, j.desliza - dt);
+  e.faseAviso = Math.max(0, e.faseAviso - dt);
+
+  // mudou de fase: prêmio em pontos, aviso na tela e um escudo de presente logo à frente
+  const faseAgora = Math.floor(e.dist / RUA.faseMetros) + 1;
+
+  if (faseAgora > e.faseNum) {
+    e.faseNum = faseAgora;
+    e.faseAviso = 3.2;
+    e.bonusFase += RUA.faseBonus;
+    e.eventos.push("fase");
+    ruaPoeItem(e, "escudo", 1, e.dist + 28);
+  }
 
   // Pista (movimento suave) e pulo
-  j.x += (j.pista - j.x) * Math.min(1, dt * RUA.trocaDePista);
+  // fase de neve (5ª): o chão é escorregadio e a troca de pista fica mais lenta
+  const gelo = (e.faseNum - 1) % RUA.totalDeFases === 4 ? 0.62 : 1;
+
+  j.x += (j.pista - j.x) * Math.min(1, dt * RUA.trocaDePista * gelo);
 
   if (!j.noChao) {
     j.vy -= RUA.gravidade * dt;

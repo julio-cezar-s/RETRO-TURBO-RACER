@@ -38,6 +38,7 @@ function ruaSom(evento) {
     switch (evento) {
       case "pulo": sonTom({ freq: 330, freqFim: 600, dur: 0.12, volume: 0.07, tipo: "triangle" }); break;
       case "desliza": sonRuido({ dur: 0.22, volume: 0.07, freq: 900, freqFim: 250 }); break;
+      case "fase": sonTom({ freq: 392, freqFim: 784, dur: 0.18, volume: 0.09, tipo: "triangle" }); sonTom({ freq: 587, freqFim: 1175, dur: 0.3, volume: 0.08, tipo: "triangle" }); break;
       case "item": sonTom({ freq: 520, freqFim: 1100, dur: 0.22, volume: 0.08, tipo: "triangle" }); break;
       case "escudo": sonTom({ freq: 700, freqFim: 120, dur: 0.3, volume: 0.1, tipo: "square" }); sonRuido({ dur: 0.18, volume: 0.1, freq: 2500, freqFim: 500 }); break;
       case "tropeco": sonTom({ freq: 220, freqFim: 70, dur: 0.35, volume: 0.15, tipo: "sawtooth" }); sonRuido({ dur: 0.25, volume: 0.12, freq: 900, freqFim: 200 }); break;

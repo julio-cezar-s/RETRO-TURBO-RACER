@@ -14,6 +14,54 @@ function ruaRuido(n) {
 
 // Dia e noite: a cada ~700 m o céu vai do dia à noite e volta (0 = dia, 1 = noite)
 let ruaNoite = 0;
+
+// Cenários das fases (cada um dura RUA.faseMetros; nos últimos metros um se mistura com o próximo)
+const RUA_FASES_CEU = [
+  { top: "#2f6fd1", mid: "#8cc3f0", bot: "#ffe2b0", noite: 0, sol: 1, solAlt: 0.1, chuva: 0, neve: 0 },          // centro, de dia
+  { top: "#5a3d9a", mid: "#ee6a3c", bot: "#ffc266", noite: 0.18, sol: 1, solAlt: 0.015, chuva: 0, neve: 0 },      // pôr do sol
+  { top: "#070c26", mid: "#1d2a66", bot: "#6a4f86", noite: 1, sol: 0, solAlt: 0.1, chuva: 0, neve: 0 },          // noite
+  { top: "#2e3850", mid: "#56637c", bot: "#8d98ad", noite: 0.42, sol: 0, solAlt: 0.1, chuva: 1, neve: 0 },       // chuva
+  { top: "#8aa3c2", mid: "#c3d2e3", bot: "#eef3f8", noite: 0.08, sol: 0.35, solAlt: 0.08, chuva: 0, neve: 1 },   // neve
+];
+
+let ruaCeu = RUA_FASES_CEU[0];
+
+function ruaMisturaHex(a, b, t) {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+
+  return "#" + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
+
+function ruaCeuDaFase(e) {
+  const idx = Math.floor(e.dist / RUA.faseMetros);
+  const a = RUA_FASES_CEU[idx % RUA.totalDeFases];
+  const b = RUA_FASES_CEU[(idx + 1) % RUA.totalDeFases];
+  const resto = e.dist - idx * RUA.faseMetros;
+  const t = Math.max(0, Math.min(1, (resto - (RUA.faseMetros - 90)) / 90));      // mistura nos últimos 90 m da fase
+  const num = (x, y) => x + (y - x) * t;
+
+  return {
+    top: ruaMisturaHex(a.top, b.top, t),
+    mid: ruaMisturaHex(a.mid, b.mid, t),
+    bot: ruaMisturaHex(a.bot, b.bot, t),
+    noite: num(a.noite, b.noite),
+    sol: num(a.sol, b.sol),
+    solAlt: num(a.solAlt, b.solAlt),
+    chuva: num(a.chuva, b.chuva),
+    neve: num(a.neve, b.neve),
+  };
+}
+
+function ruaNomeDaFase(indice) {
+  switch (indice % 5) {
+    case 0: return traduzir("rua.fase1");
+    case 1: return traduzir("rua.fase2");
+    case 2: return traduzir("rua.fase3");
+    case 3: return traduzir("rua.fase4");
+    default: return traduzir("rua.fase5");
+  }
+}
 let ruaBrilhos = [];
 
 function ruaMisturar(a, b, t) {
@@ -75,9 +123,9 @@ function ruaDesenharCeu(ctx, e) {
 
   const n = ruaNoite;
 
-  ceu.addColorStop(0, ruaMisturar("#2f6fd1", "#070c26", n));
-  ceu.addColorStop(0.55, ruaMisturar("#8cc3f0", "#1d2a66", n));
-  ceu.addColorStop(1, ruaMisturar("#ffe2b0", "#6a4f86", n));
+  ceu.addColorStop(0, ruaCeu.top);
+  ceu.addColorStop(0.55, ruaCeu.mid);
+  ceu.addColorStop(1, ruaCeu.bot);
   ctx.fillStyle = ceu;
   ctx.fillRect(0, 0, W, j.horizonte + 2);
 
@@ -86,7 +134,7 @@ function ruaDesenharCeu(ctx, e) {
     for (let i = 0; i < 70; i += 1) {
       const pisca = 0.5 + 0.5 * Math.sin(e.tempo * (1 + ruaRuido(i + 700) * 3) + i);
 
-      ctx.fillStyle = `rgba(255,255,255,${(n * (0.3 + 0.7 * pisca)).toFixed(3)})`;
+      ctx.fillStyle = `rgba(255,255,255,${(n * (1 - ruaCeu.chuva) * (0.3 + 0.7 * pisca)).toFixed(3)})`;
       ctx.fillRect(ruaRuido(i + 300) * W, ruaRuido(i + 400) * j.horizonte * 0.8, j.dpr * (1 + ruaRuido(i) * 1.2), j.dpr * (1 + ruaRuido(i) * 1.2));
     }
 
@@ -107,7 +155,7 @@ function ruaDesenharCeu(ctx, e) {
   }
 
   // passarinhos cruzando o céu de dia
-  if (n < 0.6) {
+  if (n < 0.6 && ruaCeu.chuva + ruaCeu.neve < 0.3) {
     ctx.strokeStyle = `rgba(40,50,80,${(0.7 * (1 - n)).toFixed(3)})`;
     ctx.lineWidth = Math.max(1, j.dpr * 1.3);
 
@@ -125,9 +173,9 @@ function ruaDesenharCeu(ctx, e) {
   }
 
   // sol com brilho
-  ctx.globalAlpha = 1 - n;
+  ctx.globalAlpha = Math.max(0, (1 - n) * ruaCeu.sol);
   const sx = W * 0.7;
-  const sy = j.horizonte - H * 0.1;
+  const sy = j.horizonte - H * ruaCeu.solAlt;
   const brilho = ctx.createRadialGradient(sx, sy, 0, sx, sy, H * 0.3);
 
   brilho.addColorStop(0, "rgba(255,250,220,0.95)");
@@ -185,8 +233,8 @@ function ruaDesenharChao(ctx, e) {
   // calçadas (a faixa inteira); o asfalto vem por cima
   const calcada = ctx.createLinearGradient(0, j.horizonte, 0, H);
 
-  calcada.addColorStop(0, "#a5a8b4");
-  calcada.addColorStop(1, "#8a8d99");
+  calcada.addColorStop(0, ruaMisturaHex("#a5a8b4", "#f2f6fb", ruaCeu.neve));
+  calcada.addColorStop(1, ruaMisturaHex("#8a8d99", "#dfe6ee", ruaCeu.neve));
   ctx.fillStyle = calcada;
   ctx.fillRect(0, j.horizonte, W, H - j.horizonte);
 
@@ -1025,7 +1073,7 @@ function ruaDesenharCorredor(ctx, e) {
   // auras das habilidades ativas (atrás do corredor)
   const centroY = base.y - q.y * u - h * 0.5;
 
-  ruaBrilho(base.x, centroY, u * 1.3, "90,230,255");
+  ruaBrilho(base.x, centroY, u * 0.95, "90,230,255");
 
   if (e.efeitos.dobro > 0) ruaBrilho(base.x, centroY, u * 1.5, "255,200,60");
   if (e.efeitos.superpulo > 0) ruaBrilho(base.x, base.y - q.y * u, u * (noAr ? 1.8 : 1.1), "60,255,140");
@@ -1820,11 +1868,12 @@ function ruaDesenharEfeitos(ctx, e) {
   // névoa leve perto do horizonte e vinheta suave
   const nevoa = ctx.createLinearGradient(0, j.horizonte - H * 0.02, 0, j.horizonte + H * 0.12);
 
-  const nc = n => ruaMisturar("#ffe2b0", "#6a4f86", n).replace("rgb(", "rgba(").replace(")", ",");
+  const rgb = [1, 3, 5].map((i) => parseInt(ruaCeu.bot.slice(i, i + 2), 16)).join(",");
+  const forcaNevoa = 0.35 + 0.3 * Math.max(ruaCeu.chuva, ruaCeu.neve);
 
-  nevoa.addColorStop(0, nc(ruaNoite) + "0)");
-  nevoa.addColorStop(0.3, nc(ruaNoite) + "0.35)");
-  nevoa.addColorStop(1, nc(ruaNoite) + "0)");
+  nevoa.addColorStop(0, `rgba(${rgb},0)`);
+  nevoa.addColorStop(0.3, `rgba(${rgb},${forcaNevoa.toFixed(3)})`);
+  nevoa.addColorStop(1, `rgba(${rgb},0)`);
   ctx.fillStyle = nevoa;
   ctx.fillRect(0, j.horizonte - H * 0.02, W, H * 0.14);
 
@@ -1834,6 +1883,70 @@ function ruaDesenharEfeitos(ctx, e) {
   vinheta.addColorStop(1, "rgba(5,6,20,0.38)");
   ctx.fillStyle = vinheta;
   ctx.fillRect(0, 0, W, H);
+}
+
+// Chuva (riscos e brilho de molhado) e neve (flocos), conforme a fase
+function ruaDesenharClima(ctx, e) {
+  const j = ruaJogo;
+  const W = j.largura;
+  const H = j.altura;
+  const d = j.dpr;
+
+  if (ruaCeu.chuva > 0.02) {
+    const molhado = ctx.createLinearGradient(0, j.horizonte, 0, H);
+
+    molhado.addColorStop(0, "rgba(170,190,225,0)");
+    molhado.addColorStop(1, `rgba(170,190,225,${(0.16 * ruaCeu.chuva).toFixed(3)})`);
+    ctx.fillStyle = molhado;
+    ctx.fillRect(0, j.horizonte, W, H - j.horizonte);
+    ctx.fillStyle = `rgba(20,30,60,${(0.18 * ruaCeu.chuva).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = `rgba(200,220,255,${(0.45 * ruaCeu.chuva).toFixed(3)})`;
+    ctx.lineWidth = Math.max(1, d);
+    ctx.beginPath();
+
+    for (let i = 0; i < 110; i += 1) {
+      const vel = (900 + ruaRuido(i + 800) * 700) * d;
+      const x = ((ruaRuido(i) * W * 1.3 - e.tempo * 60 * d + W * 2) % (W * 1.3)) - W * 0.1;
+      const y = ((ruaRuido(i + 50) * H + e.tempo * vel) % (H + 60 * d)) - 30 * d;
+      const len = (14 + ruaRuido(i + 90) * 18) * d;
+
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - len * 0.18, y + len);
+    }
+
+    ctx.stroke();
+
+    // respingos no chão
+    ctx.strokeStyle = `rgba(210,225,255,${(0.35 * ruaCeu.chuva).toFixed(3)})`;
+
+    for (let i = 0; i < 14; i += 1) {
+      const t = (e.tempo * 2.2 + ruaRuido(i + 300)) % 1;
+      const x = W * (0.22 + ruaRuido(i + 310) * 0.56);
+      const y = j.horizonte + (H - j.horizonte) * (0.25 + ruaRuido(i + 320) * 0.7);
+
+      ctx.globalAlpha = 1 - t;
+      ctx.beginPath();
+      ctx.ellipse(x, y, (4 + t * 14) * d, (1.5 + t * 4) * d, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.globalAlpha = 1;
+  }
+
+  if (ruaCeu.neve > 0.02) {
+    ctx.fillStyle = `rgba(255,255,255,${(0.85 * ruaCeu.neve).toFixed(3)})`;
+
+    for (let i = 0; i < 130; i += 1) {
+      const tam = (1.2 + ruaRuido(i + 400) * 2.6) * d;
+      const x = ((ruaRuido(i + 410) * W + Math.sin(e.tempo * 1.3 + i) * 22 * d - e.tempo * 14 * d + W * 3) % (W * 1.1)) - W * 0.05;
+      const y = ((ruaRuido(i + 420) * H + e.tempo * (50 + ruaRuido(i + 430) * 90) * d) % (H + 20 * d)) - 10 * d;
+
+      ctx.beginPath();
+      ctx.arc(x, y, tam, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 }
 
 function ruaDesenharHud(ctx, e) {
@@ -1858,6 +1971,47 @@ function ruaDesenharHud(ctx, e) {
   ctx.strokeText(linha, x, 46 * u);
   ctx.fillStyle = "#ffd23f";
   ctx.fillText(linha, x, 46 * u);
+  ctx.restore();
+
+  // fase atual no alto da tela e o aviso grande quando começa uma fase nova
+  const nome = traduzir("rua.faseNumero", { n: e.faseNum }) + " · " + ruaNomeDaFase(e.faseNum - 1);
+
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.lineJoin = "round";
+  ctx.font = `bold ${Math.round(12 * u)}px monospace`;
+  ctx.lineWidth = 4 * u;
+  ctx.strokeStyle = "rgba(0,0,40,0.75)";
+  ctx.strokeText(nome, ruaJogo.largura / 2, 10 * u);
+  ctx.fillStyle = "#9ff0ff";
+  ctx.fillText(nome, ruaJogo.largura / 2, 10 * u);
+
+  if (e.faseAviso > 0) {
+    const a = Math.min(1, e.faseAviso / 0.7, (3.2 - e.faseAviso) / 0.25 + 0.2);
+    const y = ruaJogo.altura * 0.22 - (1 - Math.min(1, (3.2 - e.faseAviso) / 0.35)) * 20 * u;
+
+    ctx.globalAlpha = Math.max(0, Math.min(1, a));
+    ctx.font = `bold ${Math.round(34 * u)}px monospace`;
+    ctx.lineWidth = 7 * u;
+    ctx.strokeText(traduzir("rua.faseNumero", { n: e.faseNum }), ruaJogo.largura / 2, y);
+    ctx.fillStyle = "#ffe25a";
+    ctx.fillText(traduzir("rua.faseNumero", { n: e.faseNum }), ruaJogo.largura / 2, y);
+    ctx.font = `bold ${Math.round(20 * u)}px monospace`;
+    ctx.lineWidth = 5 * u;
+    ctx.strokeText(ruaNomeDaFase(e.faseNum - 1), ruaJogo.largura / 2, y + 40 * u);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(ruaNomeDaFase(e.faseNum - 1), ruaJogo.largura / 2, y + 40 * u);
+
+    if (e.faseNum > 1) {
+      ctx.font = `bold ${Math.round(14 * u)}px monospace`;
+      ctx.lineWidth = 4 * u;
+      ctx.strokeText("+" + RUA.faseBonus, ruaJogo.largura / 2, y + 68 * u);
+      ctx.fillStyle = "#6dffa8";
+      ctx.fillText("+" + RUA.faseBonus, ruaJogo.largura / 2, y + 68 * u);
+    }
+  }
+
   ctx.restore();
 
   // habilidades ativas: ícone e barrinha com o tempo que falta
@@ -1900,7 +2054,8 @@ function ruaDesenhar() {
   const bal = e.estado === "jogando" ? Math.sin(e.jogador.passo * 4.4) * ruaJogo.S * 0.012 : 0;
   const tremor = veloz * ruaJogo.S * 0.008 * Math.sin(e.tempo * 53);
 
-  ruaNoite = 0.5 - 0.5 * Math.cos((e.dist / 700) * Math.PI * 2);
+  ruaCeu = ruaCeuDaFase(e);
+  ruaNoite = ruaCeu.noite;
   ruaBrilhos = [];
   ctx.translate(tremor, bal);
   ruaDesenharCeu(ctx, e);
@@ -1978,6 +2133,7 @@ function ruaDesenhar() {
 
   ctx.globalCompositeOperation = antes;
   ctx.restore();
+  ruaDesenharClima(ctx, e);
   ruaDesenharEfeitos(ctx, e);
   ruaDesenharHud(ctx, e);
 }

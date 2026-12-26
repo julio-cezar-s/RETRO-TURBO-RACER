@@ -24,6 +24,10 @@ const RUA = {
   },
   // 4.53.0: o robô do mal. A distância (gap) é em metros atrás do jogador; bateu uma vez, ele chega perto (2,2 m) e vai recuando de novo
   robo: { gapInicial: 9, gapTropeco: 2.2, gapPerigo: 4.2, recuo: 0.4, invulneravel: 1.4 },
+  // 4.54.0: fases. A cada `faseMetros` a rua muda de cenário e de desafio; depois da última volta para a primeira, mais difícil
+  faseMetros: 450,
+  totalDeFases: 5,
+  faseBonus: 100,
   visao: 95,                      // até onde a rua é criada à frente
   distanciaFocal: 6,
   moeda: { pontos: 10 },

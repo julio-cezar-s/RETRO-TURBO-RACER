@@ -235,3 +235,37 @@ test("rua — robô do mal: primeira batida só tropeça, a segunda perto dele t
   assert.equal(r.recuou, true);
   assert.equal(r.segue, true);
 });
+
+test("rua — fases: muda a cada 450 m com aviso, prêmio e escudo de presente", () => {
+  const j = carregarJogo();
+  const r = j.avaliar(`(() => {
+    const e = ruaNovoEstado(9); e.robo.ativo = false; e.obstaculos = []; e.moedas = []; e.itens = []; e.fronteira = 1e9;
+    const out = { inicio: e.faseNum, avisoInicial: e.faseAviso > 0 };
+    const pontos0 = ruaPontos(e);
+    e.dist = RUA.faseMetros - 1; ruaPasso(e, 0.016); out.aindaFase1 = e.faseNum;
+    e.dist = RUA.faseMetros + 1; ruaPasso(e, 0.016);
+    out.fase2 = e.faseNum; out.aviso = e.faseAviso > 3; out.bonus = e.bonusFase;
+    out.escudoNaPista = e.itens.some((i) => i.tipo === "escudo");
+    out.evento = e.eventos.includes("fase");
+    out.pontos = ruaPontos(e) - Math.floor(e.dist) - pontos0 ;
+    // volta ao ciclo: depois da 5ª vem a 1ª de novo, com a mesma regra de cenário
+    const f = ruaNovoEstado(9); f.dist = RUA.faseMetros * 5 + 5; ruaPasso(f, 0.016); out.fase6 = f.faseNum; out.tipo6 = (f.faseNum - 1) % RUA.totalDeFases;
+    // neve: troca de pista mais lenta
+    const a = ruaNovoEstado(9); a.obstaculos = []; a.fronteira = 1e9; ruaMudarPista(a, 1); for (let i = 0; i < 10; i++) ruaPasso(a, 0.016);
+    const b = ruaNovoEstado(9); b.obstaculos = []; b.fronteira = 1e9; b.dist = RUA.faseMetros * 4 + 5; b.faseNum = 5; ruaMudarPista(b, 1); for (let i = 0; i < 10; i++) ruaPasso(b, 0.016);
+    out.gelo = [a.jogador.x, b.jogador.x];
+    return out;
+  })()`);
+
+  assert.equal(r.inicio, 1);
+  assert.equal(r.avisoInicial, true);
+  assert.equal(r.aindaFase1, 1);
+  assert.equal(r.fase2, 2);
+  assert.equal(r.aviso, true);
+  assert.equal(r.bonus, 100);
+  assert.equal(r.escudoNaPista, true);
+  assert.equal(r.evento, true);
+  assert.equal(r.fase6, 6);
+  assert.equal(r.tipo6, 0);
+  assert.ok(r.gelo[1] < r.gelo[0] - 0.05, "no gelo a troca de pista é mais lenta");
+});
