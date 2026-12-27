@@ -114,6 +114,16 @@ function labRenderizar(p) {
       }
     }
 
+    // quadro pendurado nesta face da parede? (a face é a do lado em que o raio bateu)
+    let quadro = null;
+
+    if (mapa.quadros && tex.quadros && mx >= 0 && my >= 0 && mx < tam && my < tam) {
+      const face = lado === 0 ? (rdx > 0 ? 0 : 1) : (rdy > 0 ? 2 : 3);
+      const qv = mapa.quadros[(my * tam + mx) * 4 + face];
+
+      if (qv) quadro = tex.quadros[qv - 1];
+    }
+
     let perp = lado === 0 ? sdx - ddx : sdy - ddy;
 
     if (perp < 0.02) perp = 0.02;
@@ -160,13 +170,30 @@ function labRenderizar(p) {
     const fb = FB * aF;
 
     for (let y = y0; y < y1; y++) {
-      const c = t[((texPos | 0) & 127) * LAB_TEX + tx];
+      const vy = (texPos | 0) & 127;
+      let c = t[vy * LAB_TEX + tx];
       const k = cone[y * w + x];
+      let brilha = false;
+
+      if (quadro !== null && tx >= 32 && tx < 96 && vy >= 24 && vy < 104) {
+        c = quadro[(vy - 24) * 64 + (tx - 32)];
+        brilha = c >>> 24 === 254;
+      }
+
       let r = (c & 255) * (ar + fr * k);
       let g = ((c >>> 8) & 255) * (ag + fg * k);
       let b = ((c >>> 16) & 255) * (ab + fb * k);
 
       texPos += passoTex;
+
+      if (brilha) {
+        // olhos brilhantes dos monstros pintados: aparecem no escuro, só um pouco mais fracos de longe
+        const f = 1 / (1 + 0.012 * perp * perp);
+
+        r = (c & 255) * (0.55 + 0.45 * f);
+        g = ((c >>> 8) & 255) * (0.55 + 0.45 * f);
+        b = ((c >>> 16) & 255) * (0.55 + 0.45 * f);
+      }
 
       if (r > 255) r = 255;
       if (g > 255) g = 255;

@@ -1,0 +1,43 @@
+// Labirinto 4.56.0: quadros nas paredes (retratos de pessoas e pinturas de monstros)
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { carregarJogo } = require("./helpers/carregar-jogo");
+
+test("quadros — o mapa pendura quadros só em paredes que dão para um espaço aberto, repetindo com a mesma semente", () => {
+  const j = carregarJogo();
+  const r = j.avaliar(`(() => {
+    const a = labGerarMapa(29, 5, 3, 3), b = labGerarMapa(29, 5, 3, 3);
+    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    let ruins = 0, total = 0, tipos = new Set();
+    for (let i = 0; i < a.tam * a.tam; i++) for (let f = 0; f < 4; f++) {
+      const v = a.quadros[i * 4 + f];
+      if (!v) continue;
+      total++; tipos.add(v);
+      const x = i % a.tam, y = (i / a.tam) | 0, d = dirs[f];
+      if (a.tiles[i] !== 1 || a.tipos[i] === 5 || a.tiles[(y + d[1]) * a.tam + x + d[0]] !== 0) ruins++;
+      if (v < 1 || v > LAB_QUADROS_TOTAL) ruins++;
+    }
+    return { total, ruins, igual: a.quadros.join() === b.quadros.join(), n: a.totalDeQuadros };
+  })()`);
+
+  assert.ok(r.total >= 5, "há quadros no mapa");
+  assert.equal(r.ruins, 0);
+  assert.equal(r.igual, true);
+  assert.equal(r.n, r.total);
+});
+
+test("quadros — há 8 retratos e 8 monstros de 64×80 pixels e os olhos dos monstros brilham", () => {
+  const j = carregarJogo();
+  const r = j.avaliar(`(() => {
+    // o canvas de mentira dos testes não devolve pixels: troca a leitura por uma imagem vazia, com um pixel vermelho vivo nos monstros
+    labCanvasParaSprite = (c) => { const px = new Uint32Array(c.width * c.height); px[10] = 0xff1a2aff; return { w: c.width, h: c.height, px, luz: new Uint8Array(px.length) }; };
+    const q = labCriarQuadros();
+    const brilho = q.map((px) => px.reduce((n, c) => n + ((c >>> 24) === 254 ? 1 : 0), 0));
+    return { n: q.length, tam: q.every((px) => px.length === 64 * 80), pessoas: brilho.slice(0, 8), monstros: brilho.slice(8) };
+  })()`);
+
+  assert.equal(r.n, 16);
+  assert.equal(r.tam, true);
+  assert.ok(r.pessoas.every((n) => n === 0), "retratos não brilham");
+  assert.ok(r.monstros.every((n) => n === 1), "olhos vermelhos dos monstros viram pixels brilhantes");
+});

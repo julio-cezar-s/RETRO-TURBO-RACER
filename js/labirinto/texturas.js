@@ -276,6 +276,7 @@ function labCriarTexturas() {
     ],
     chao: labTexChao(),
     teto: labTexTeto(),
+    quadros: typeof labCriarQuadros === "function" ? labCriarQuadros() : [],
     madeiras: typeof labCriarTexturasDeMoveis === "function" ? labCriarTexturasDeMoveis() : [],
   };
 }

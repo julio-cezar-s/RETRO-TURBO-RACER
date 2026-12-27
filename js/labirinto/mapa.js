@@ -229,6 +229,8 @@ function labGerarMapa(celulas, semente, chavesPedidas, pilhasPedidas) {
     quantos++;
   }
 
+  if (typeof labColocarQuadros === "function") labColocarQuadros(mapa, semente);
+
   return mapa;
 }
 
