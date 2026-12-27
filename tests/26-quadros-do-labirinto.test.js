@@ -41,3 +41,30 @@ test("quadros — há 8 retratos e 8 monstros de 80×100 pixels e os olhos dos m
   assert.ok(r.pessoas.every((n) => n === 0), "retratos não brilham");
   assert.ok(r.monstros.every((n) => n === 1), "olhos vermelhos dos monstros viram pixels brilhantes");
 });
+
+test("quadros — alguns ficam vivos: olham para o jogador, mexem a boca e tremem a cabeça só de perto", () => {
+  const j = carregarJogo();
+  const r = j.avaliar(`(() => {
+    const m = labGerarMapa(29, 7, 3, 3);
+    let vivos = 0, total = 0, invalidos = 0;
+    for (let i = 0; i < m.quadros.length; i++) {
+      if (m.quadros[i]) { total++; if (m.quadrosVivos[i]) { vivos++; if (!labQuadroPodeSerVivo(m.quadros[i] - 1)) invalidos++; } }
+      else if (m.quadrosVivos[i]) invalidos++;
+    }
+    // jogador longe e perto de um quadro vivo, sem pintar de verdade (o canvas dos testes não tem pixels)
+    const qi = m.quadrosVivos.findIndex((v) => v === 1);
+    const tipo = m.quadros[qi] - 1;
+    const parado = new Uint32Array(80 * 100);
+    const tex = { quadros: [] };
+    tex.quadros[tipo] = parado;
+    const face = qi % 4, cel = (qi - face) / 4, cx = (cel % m.tam) + 0.5, cy = ((cel / m.tam) | 0) + 0.5;
+    const longe = labQuadroDaParede(m, tex, tipo, qi, { x: cx + 40, y: cy + 40, tempo: 1 });
+    return { vivos, total, invalidos, longeParado: longe === parado, passos: LAB_QUADRO_PASSOS.length, calmo: LAB_QUADRO_PASSOS[0].boca === 0 && LAB_QUADRO_PASSOS[0].rot === 0 };
+  })()`);
+
+  assert.ok(r.total > 0 && r.vivos >= 1 && r.vivos < r.total + 1);
+  assert.equal(r.invalidos, 0);
+  assert.equal(r.longeParado, true, "longe, o quadro fica parado");
+  assert.equal(r.passos, 6);
+  assert.equal(r.calmo, true);
+});

@@ -14,6 +14,9 @@ const LAB_QUADROS_PESSOAS = 8;
 const LAB_QUADROS_MONSTROS = 8;
 const LAB_QUADROS_TOTAL = LAB_QUADROS_PESSOAS + LAB_QUADROS_MONSTROS;
 
+// estado da animação do quadro que está sendo pintado: para onde olha, boca aberta (0 a 1) e tremor da cabeça
+let qAnim = { olhar: 0, boca: 0, dx: 0, dy: 0, rot: 0 };
+
 function qAleatorio(semente) {
   let s = (Math.imul(semente + 1, 2654435761) >>> 0) || 1;
 
@@ -91,6 +94,13 @@ function qFundo(g, c1, c2, rnd) {
   for (let i = 0; i < 10; i++) {
     g.fillStyle = `rgba(0,0,0,${0.05 + rnd() * 0.08})`;
     g.fillRect(rnd() * LAB_QUADRO_W, 0, 2 + rnd() * 5, LAB_QUADRO_H);
+  }
+
+  // daqui em diante tudo é o retratado: o tremor balança só ele (o fundo e a moldura ficam parados)
+  if (qAnim.rot || qAnim.dx || qAnim.dy) {
+    g.translate(40 + qAnim.dx, 84 + qAnim.dy);
+    g.rotate(qAnim.rot);
+    g.translate(-40, -84);
   }
 }
 
@@ -235,9 +245,9 @@ function qPintarPessoa(g, v, rnd) {
     g.fillStyle = "rgb(214,206,190)"; g.fill();
     g.clip();
     qSuave(g, ex, ey - 1.4, 3.4, 1.1, "30,16,10", 0.55);
-    g.beginPath(); g.arc(ex + dx * -0.2, ey - 0.1, 1.45, 0, Math.PI * 2);
+    g.beginPath(); g.arc(ex + dx * -0.2 + qAnim.olhar * 1.2, ey - 0.1, 1.45, 0, Math.PI * 2);
     g.fillStyle = qLinear(g, ex, ey - 1.5, ex, ey + 1.5, [[0, qRgb(c.olho, 0.45)], [1, qRgb(c.olho, 1.1)]]); g.fill();
-    g.beginPath(); g.arc(ex - dx * 0.2, ey - 0.1, 0.7, 0, Math.PI * 2); g.fillStyle = "rgb(8,6,6)"; g.fill();
+    g.beginPath(); g.arc(ex - dx * 0.2 + qAnim.olhar * 1.4, ey - 0.1, 0.7, 0, Math.PI * 2); g.fillStyle = "rgb(8,6,6)"; g.fill();
     g.restore();
     qSuave(g, ex - 0.6, ey - 0.7, 0.55, 0.55, "255,255,255", 0.85);
     g.strokeStyle = "rgba(34,18,12,0.8)"; g.lineWidth = 0.55;
@@ -269,12 +279,21 @@ function qPintarPessoa(g, v, rnd) {
   // boca
   const labio = c.sexo === "f" ? [176, 74, 80] : crianca ? [198, 104, 100] : [158, 90, 82];
 
-  qSuave(g, fx, my + 2.6, 4.5, 1.6, sombra, 0.4);
+  const ab = qAnim.boca;
+  const dj = ab * 2.6;
+
+  qSuave(g, fx, my + 2.6 + dj, 4.5, 1.6, sombra, 0.4);
+
+  if (ab > 0) {
+    g.beginPath(); g.ellipse(fx, my + 0.6 + ab * 1.3, 4.2, 0.5 + ab * 2.2, 0, 0, Math.PI * 2); g.fillStyle = "rgb(34,6,8)"; g.fill();
+    g.fillStyle = "rgb(226,218,200)"; g.fillRect(fx - 3, my - 0.4, 6, 0.9);
+  }
+
   g.beginPath(); g.moveTo(fx - 4.8, my); g.quadraticCurveTo(fx - 2, my - 1.9, fx, my - 1.4); g.quadraticCurveTo(fx + 2, my - 1.9, fx + 4.8, my); g.quadraticCurveTo(fx, my + 0.5, fx - 4.8, my); g.closePath();
   g.fillStyle = qRgb(labio, 0.8); g.fill();
-  g.beginPath(); g.moveTo(fx - 4.3, my + 0.1); g.quadraticCurveTo(fx, my + 3.1, fx + 4.3, my + 0.1); g.quadraticCurveTo(fx, my + 0.9, fx - 4.3, my + 0.1);
+  g.beginPath(); g.moveTo(fx - 4.3, my + 0.1 + dj * 0.5); g.quadraticCurveTo(fx, my + 3.1 + dj, fx + 4.3, my + 0.1 + dj * 0.5); g.quadraticCurveTo(fx, my + 0.9 + dj, fx - 4.3, my + 0.1 + dj * 0.5);
   g.fillStyle = qRgb(labio, 1.15); g.fill();
-  qSuave(g, fx - 0.6, my + 1.5, 1.8, 0.6, "255,214,200", 0.4);
+  qSuave(g, fx - 0.6, my + 1.5 + dj, 1.8, 0.6, "255,214,200", 0.4);
   g.strokeStyle = "rgba(44,18,14,0.85)"; g.lineWidth = 0.55;
   g.beginPath(); g.moveTo(fx - 5, my - 0.2); g.quadraticCurveTo(fx, my + 0.9 + (c.idade > 0.7 ? -0.3 : 0), fx + 5, my - 0.2); g.stroke();
 
@@ -318,6 +337,7 @@ function qPintarPessoa(g, v, rnd) {
 
 // ---------------------------------------------------------------- monstros
 function qOlhoVermelho(g, x, y, r, fenda = 0.7, inclina = 0) {
+  x += qAnim.olhar * 0.8;
   qSuave(g, x, y, r * 3.4, r * 2.8, "200,20,10", 0.38);
   g.save();
   g.translate(x, y);
@@ -516,6 +536,18 @@ function qPintarMonstro(g, v, rnd) {
 
     for (let k = 0; k < 9; k++) { const x = 27 + rnd() * 26; g.beginPath(); g.moveTo(x, 26 + rnd() * 3); g.quadraticCurveTo(x + (rnd() - 0.5) * 8, 20, x + (rnd() - 0.5) * 12, 14 + rnd() * 8); g.stroke(); }
   }
+  // boca abrindo: o escuro por dentro aparece e a mandíbula desce
+  const boca = [[40, 55, 16], [40, 57, 14], [40, 60, 12], null, null, [40, 58, 12], [40, 54, 12], [40, 60, 10]][v];
+
+  if (boca && qAnim.boca > 0) {
+    const [bx, by, bl] = boca;
+    const d = qAnim.boca;
+    const r2 = qAleatorio(v + 5);
+
+    g.beginPath(); g.ellipse(bx, by + 2 + d * 2.4, bl * 0.42, d * 3.6, 0, 0, Math.PI * 2); g.fillStyle = "rgb(10,0,0)"; g.fill();
+    qDentes(g, bx - bl * 0.3, bx + bl * 0.3, by, 6, 4.5, [228, 218, 186], r2);
+    qDentes(g, bx - bl * 0.28, bx + bl * 0.28, by + 2 + d * 6, 5, -3.2, [214, 204, 172], r2);
+  }
 }
 
 // ---------------------------------------------------------------- acabamento
@@ -614,57 +646,138 @@ function qFinalizar(px, monstro) {
   }
 }
 
-function labCriarQuadros() {
-  const quadros = [];
-  const grande = document.createElement("canvas");
+let qCanvasGrande = null;
+
+// pinta o quadro n (com ou sem animação) e devolve os pixels
+function labPintarQuadro(i, anim) {
   const S = 2;
 
-  grande.width = LAB_QUADRO_W * S;
-  grande.height = LAB_QUADRO_H * S;
-
-  for (let i = 0; i < LAB_QUADROS_TOTAL; i++) {
-    const monstro = i >= LAB_QUADROS_PESSOAS;
-    const rnd = qAleatorio(i * 977 + 31);
-    const g = grande.getContext("2d");
-
-    g.setTransform(S, 0, 0, S, 0, 0);
-    g.clearRect(0, 0, LAB_QUADRO_W, LAB_QUADRO_H);
-    g.save();
-    g.beginPath();
-    g.rect(7, 7, LAB_QUADRO_W - 14, LAB_QUADRO_H - 14);
-    g.clip();
-
-    if (monstro) qPintarMonstro(g, i - LAB_QUADROS_PESSOAS, rnd);
-    else qPintarPessoa(g, i, rnd);
-
-    g.restore();
-    g.save();
-    g.beginPath();
-    g.rect(7, 7, LAB_QUADRO_W - 14, LAB_QUADRO_H - 14);
-    g.clip();
-    qAcabamento(g, rnd, monstro);
-    g.restore();
-    qMoldura(g, rnd, monstro);
-
-    // reduz para o tamanho final (a redução suaviza as bordas)
-    const c = document.createElement("canvas");
-
-    c.width = LAB_QUADRO_W;
-    c.height = LAB_QUADRO_H;
-
-    const h = c.getContext("2d");
-
-    h.imageSmoothingEnabled = true;
-    h.imageSmoothingQuality = "high";
-    h.drawImage(grande, 0, 0, LAB_QUADRO_W, LAB_QUADRO_H);
-
-    const px = labCanvasParaSprite(c, () => false).px;
-
-    qFinalizar(px, monstro);
-    quadros.push(px);
+  if (!qCanvasGrande) {
+    qCanvasGrande = document.createElement("canvas");
+    qCanvasGrande.width = LAB_QUADRO_W * S;
+    qCanvasGrande.height = LAB_QUADRO_H * S;
   }
 
+  qAnim = anim || { olhar: 0, boca: 0, dx: 0, dy: 0, rot: 0 };
+
+  const monstro = i >= LAB_QUADROS_PESSOAS;
+  const rnd = qAleatorio(i * 977 + 31);
+  const g = qCanvasGrande.getContext("2d");
+
+  g.setTransform(S, 0, 0, S, 0, 0);
+  g.clearRect(0, 0, LAB_QUADRO_W, LAB_QUADRO_H);
+  g.save();
+  g.beginPath();
+  g.rect(7, 7, LAB_QUADRO_W - 14, LAB_QUADRO_H - 14);
+  g.clip();
+
+  if (monstro) qPintarMonstro(g, i - LAB_QUADROS_PESSOAS, rnd);
+  else qPintarPessoa(g, i, rnd);
+
+  g.restore();
+  g.save();
+  g.beginPath();
+  g.rect(7, 7, LAB_QUADRO_W - 14, LAB_QUADRO_H - 14);
+  g.clip();
+  qAcabamento(g, rnd, monstro);
+  g.restore();
+  qMoldura(g, rnd, monstro);
+
+  // reduz para o tamanho final (a redução suaviza as bordas)
+  const c = document.createElement("canvas");
+
+  c.width = LAB_QUADRO_W;
+  c.height = LAB_QUADRO_H;
+
+  const h = c.getContext("2d");
+
+  h.imageSmoothingEnabled = true;
+  h.imageSmoothingQuality = "high";
+  h.drawImage(qCanvasGrande, 0, 0, LAB_QUADRO_W, LAB_QUADRO_H);
+
+  const px = labCanvasParaSprite(c, () => false).px;
+
+  qFinalizar(px, monstro);
+  qAnim = { olhar: 0, boca: 0, dx: 0, dy: 0, rot: 0 };
+
+  return px;
+}
+
+function labCriarQuadros() {
+  const quadros = [];
+
+  for (let i = 0; i < LAB_QUADROS_TOTAL; i++) quadros.push(labPintarQuadro(i, null));
+
   return quadros;
+}
+
+// quais quadros podem ganhar vida: 3 retratos (mulher, velho, nobre) e todos os monstros
+function labQuadroPodeSerVivo(tipo) {
+  return tipo === 1 || tipo === 2 || tipo === 6 || tipo >= LAB_QUADROS_PESSOAS;
+}
+
+// os 6 passos do "tremor" (o 0 é a pose calma): cabeça balança, boca abre e fecha
+const LAB_QUADRO_PASSOS = [
+  { boca: 0, dx: 0, dy: 0, rot: 0 },
+  { boca: 0.55, dx: -0.9, dy: 0.4, rot: -0.035 },
+  { boca: 1, dx: 0.8, dy: -0.3, rot: 0.03 },
+  { boca: 0.35, dx: -0.7, dy: 0.5, rot: -0.04 },
+  { boca: 0.9, dx: 1, dy: -0.4, rot: 0.035 },
+  { boca: 0.2, dx: -0.5, dy: 0.2, rot: -0.025 },
+];
+
+const labQuadroAnimado = { quadrosPorCena: new Map(), tempo: -1, mapa: null, novosNestaCena: 0 };
+
+// Pixels do quadro que está na face `qi` da parede, com os olhos virados para o jogador e, de perto, boca e cabeça mexendo.
+// Os quadros vivos são pintados sob demanda (no máximo 1 nova pose por imagem) e guardados.
+function labQuadroDaParede(mapa, tex, tipo, qi, p) {
+  const parado = tex.quadros[tipo];
+
+  if (!mapa.quadrosVivos || !mapa.quadrosVivos[qi] || p.tempo === undefined) return parado;
+
+  const c = labQuadroAnimado;
+
+  if (c.tempo !== p.tempo || c.mapa !== mapa) {
+    c.tempo = p.tempo;
+    c.mapa = mapa;
+    c.quadrosPorCena.clear();
+    c.novosNestaCena = 0;
+  }
+
+  if (c.quadrosPorCena.has(qi)) return c.quadrosPorCena.get(qi);
+
+  const tam = mapa.tam;
+  const face = qi % 4;
+  const cel = (qi - face) / 4;
+  const cx = (cel % tam) + 0.5 + (face === 0 ? -0.5 : face === 1 ? 0.5 : 0);
+  const cy = ((cel / tam) | 0) + 0.5 + (face === 2 ? -0.5 : face === 3 ? 0.5 : 0);
+  const dx = p.x - cx;
+  const dy = p.y - cy;
+  const dist = Math.hypot(dx, dy);
+  let r = parado;
+
+  if (dist < 9) {
+    // eixo da largura do quadro, visto de frente (o mesmo sentido em que a textura é lida)
+    const u = face === 0 ? -dy : face === 1 ? dy : face === 2 ? dx : -dx;
+    const olhar = u / (dist || 1) > 0.3 ? 1 : u / (dist || 1) < -0.3 ? -1 : 0;
+    const passo = dist < 6 ? 1 + (Math.floor(p.tempo * 9 + cel * 0.37) % 5) : 0;
+    const chave = `${tipo}|${olhar}|${passo}`;
+    const cache = tex.quadrosVivos || (tex.quadrosVivos = new Map());
+
+    r = cache.get(chave);
+
+    if (!r && c.novosNestaCena < 1) {
+      c.novosNestaCena++;
+      r = labPintarQuadro(tipo, { olhar, ...LAB_QUADRO_PASSOS[passo] });
+      cache.set(chave, r);
+    }
+
+    if (!r) r = cache.get(`${tipo}|${olhar}|0`) || parado;
+  }
+
+  c.quadrosPorCena.set(qi, r);
+
+  return r;
 }
 
 // Escolhe onde pendurar os quadros: paredes que dão para um corredor ou sala, longe do início e dos móveis
@@ -672,6 +785,7 @@ function labColocarQuadros(mapa, semente) {
   const rnd = labAleatorio((semente * 7919 + 4242) >>> 0);
   const tam = mapa.tam;
   const q = new Int16Array(tam * tam * 4);
+  const vivos = new Uint8Array(tam * tam * 4);
   const feitos = [];
   const dirs = [[-1, 0, 0], [1, 0, 1], [0, -1, 2], [0, 1, 3]];     // face 0: aberta para oeste (-x) ... 3: aberta para sul (+y)
 
@@ -700,6 +814,7 @@ function labColocarQuadros(mapa, semente) {
         const tipo = monstro ? LAB_QUADROS_PESSOAS + Math.floor(rnd() * LAB_QUADROS_MONSTROS) : Math.floor(rnd() * LAB_QUADROS_PESSOAS);
 
         q[i * 4 + face] = tipo + 1;
+        if (labQuadroPodeSerVivo(tipo) && rnd() < 0.55) vivos[i * 4 + face] = 1;
         feitos.push([x, y]);
         break;
       }
@@ -707,5 +822,6 @@ function labColocarQuadros(mapa, semente) {
   }
 
   mapa.quadros = q;
+  mapa.quadrosVivos = vivos;
   mapa.totalDeQuadros = feitos.length;
 }

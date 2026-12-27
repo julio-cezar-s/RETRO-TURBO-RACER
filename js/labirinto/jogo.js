@@ -544,7 +544,7 @@ function labDesenharQuadro() {
     luz = Math.random() < 0.5 ? 1.6 : 0.5;
   }
 
-  labRenderizar({ mapa: j.mapa, x: j.x, y: j.y, ang: j.ang, balanco, olho: 0.5 + j.z * LAB.pulo.efeitoNaCamera, lanterna: luz, tex: j.tex, figuras, moveis: j.mapa.moveis, modelosDeMoveis: j.modelosDeMoveis });
+  labRenderizar({ mapa: j.mapa, x: j.x, y: j.y, ang: j.ang, balanco, olho: 0.5 + j.z * LAB.pulo.efeitoNaCamera, lanterna: luz, tex: j.tex, figuras, moveis: j.mapa.moveis, modelosDeMoveis: j.modelosDeMoveis, tempo: j.tempo });
 
   labDesenharHud();
 }

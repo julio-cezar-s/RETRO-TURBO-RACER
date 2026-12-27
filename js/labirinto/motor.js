@@ -119,9 +119,10 @@ function labRenderizar(p) {
 
     if (mapa.quadros && tex.quadros && mx >= 0 && my >= 0 && mx < tam && my < tam) {
       const face = lado === 0 ? (rdx > 0 ? 0 : 1) : (rdy > 0 ? 2 : 3);
-      const qv = mapa.quadros[(my * tam + mx) * 4 + face];
+      const qi = (my * tam + mx) * 4 + face;
+      const qv = mapa.quadros[qi];
 
-      if (qv) quadro = tex.quadros[qv - 1];
+      if (qv) quadro = labQuadroDaParede(mapa, tex, qv - 1, qi, p);
     }
 
     let perp = lado === 0 ? sdx - ddx : sdy - ddy;
