@@ -185,6 +185,14 @@ function ruaLaco(instante) {
   try {
     ruaPasso(j.e, dt);
 
+    // depois de bater, mostra a queda em câmera lenta antes da tela final
+    if (j.e.estado === "fim" && ruaAnimaFim(j.e, dt)) {
+      j.e.eventos = [];
+      ruaTerminar();
+
+      return;
+    }
+
     for (const ev of j.e.eventos) ruaSom(ev);
 
     j.e.eventos = [];
@@ -193,12 +201,6 @@ function ruaLaco(instante) {
     console.error(erro);
     j.estado = "pausado";
     ruaMostrarPainel("pausa");
-
-    return;
-  }
-
-  if (j.e.estado === "fim") {
-    ruaTerminar();
 
     return;
   }
@@ -331,7 +333,6 @@ function ruaTerminar() {
 
   j.estado = "fim";
   j.toque = null;
-  ruaSom("batida");
 
   if (pontos > j.melhor) {
     j.melhor = pontos;

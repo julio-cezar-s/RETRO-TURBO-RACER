@@ -28,6 +28,7 @@ const RUA = {
   faseMetros: 450,
   totalDeFases: 5,
   faseBonus: 100,
+  cenaDeBatida: 1.35,            // segundos da cena de queda antes de aparecer a tela final (4.55.0)
   visao: 95,                      // até onde a rua é criada à frente
   distanciaFocal: 6,
   moeda: { pontos: 10 },

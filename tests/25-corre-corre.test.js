@@ -269,3 +269,38 @@ test("rua — fases: muda a cada 450 m com aviso, prêmio e escudo de presente",
   assert.equal(r.tipo6, 0);
   assert.ok(r.gelo[1] < r.gelo[0] - 0.05, "no gelo a troca de pista é mais lenta");
 });
+
+test("rua — bater tem efeito físico: tremor, clarão, queda em câmera lenta e só depois a tela final", () => {
+  const j = carregarJogo();
+  const r = j.avaliar(`(() => {
+    const e = ruaNovoEstado(11); e.robo.ativo = false; e.obstaculos = []; e.moedas = []; e.itens = []; e.fronteira = 1e9;
+    const out = {};
+    ruaPoeObstaculo(e, "carro", 1, e.dist + 4);
+    for (let i = 0; i < 60 && e.estado === "jogando"; i++) ruaPasso(e, 0.016);
+    out.fim = e.estado === "fim"; out.tremor = e.impacto.tremor > 0.9; out.flash = e.impacto.flash > 0.5;
+    out.particulas = e.particulas.length > 30; out.lado = Math.abs(e.impacto.lado);
+    // cena de queda: sobe, volta ao chão e fica deitado de lado
+    let alto = 0, acabou = false, passos = 0;
+    while (!acabou && passos < 400) { acabou = ruaAnimaFim(e, 0.016); alto = Math.max(alto, ruaQueda(e).y); passos++; }
+    out.alto = alto; out.acabou = acabou; out.segundos = passos * 0.016;
+    const q = ruaQueda(e); out.deitado = Math.abs(Math.abs(q.rot) - Math.PI / 2) < 0.2 && q.y < 0.5; out.recuou = q.z < -0.7;
+    // tropeço (1ª batida com o robô): tremor menor e o corredor sacode
+    const t = ruaNovoEstado(11); t.obstaculos = []; t.moedas = []; t.itens = []; t.fronteira = 1e9;
+    ruaPoeObstaculo(t, "poste", 1, t.dist + 4);
+    for (let i = 0; i < 60 && t.robo.tropeco === 0; i++) ruaPasso(t, 0.016);
+    out.tropecou = t.estado === "jogando" && t.impacto.tremor > 0.3 && t.impacto.tremor < 0.6 && t.jogador.sacode > 0.3;
+    return out;
+  })()`);
+
+  assert.equal(r.fim, true);
+  assert.equal(r.tremor, true);
+  assert.equal(r.flash, true);
+  assert.equal(r.particulas, true);
+  assert.equal(r.lado, 1);
+  assert.ok(r.alto > 0.5, "o corredor é arremessado para cima");
+  assert.equal(r.acabou, true);
+  assert.ok(r.segundos >= 1.3 && r.segundos < 1.5);
+  assert.equal(r.deitado, true);
+  assert.equal(r.recuou, true);
+  assert.equal(r.tropecou, true);
+});

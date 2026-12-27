@@ -20,6 +20,7 @@ function ruaNovoEstado(semente = 4321) {
     efeitos: { escudo: 0, ima: 0, superpulo: 0, dobro: 0 },
     bonusDobro: 0,
     bonusFase: 0,
+    impacto: { tremor: 0, flash: 0, cor: "255,40,40", t: 0, lado: 1 },   // efeitos físicos de bater: tremor de tela, clarão e a queda do corredor
     faseNum: 1,                   // fase atual (1, 2, 3...); o tipo de cenário é (faseNum - 1) % totalDeFases
     faseAviso: 3.2,               // tempo restante do aviso de fase na tela
     robo: { ativo: true, gap: RUA.robo.gapInicial, x: 0, tropeco: 0, fase: 0 },   // o robô do mal que persegue
@@ -195,12 +196,66 @@ function ruaGerar(e) {
   }
 }
 
-function ruaParticula(e, x, y, cor, n = 6) {
+function ruaParticula(e, x, y, cor, n = 6, forca = 1, tam = 6) {
   for (let i = 0; i < n; i += 1) {
     const a = e.rnd() * Math.PI * 2;
+    const vida = 0.5 + (forca - 1) * 0.35;
 
-    e.particulas.push({ x, y, vx: Math.cos(a) * 2 * e.rnd(), vy: 1 + Math.abs(Math.sin(a)) * 3 * e.rnd(), vida: 0.5, total: 0.5, cor });
+    e.particulas.push({ x, y, vx: Math.cos(a) * 2 * forca * e.rnd(), vy: 1 + Math.abs(Math.sin(a)) * 3 * forca * e.rnd(), vida, total: vida, cor, tam });
   }
+}
+
+// Bateu: tremor de tela, clarão colorido (a duração é em segundos)
+function ruaImpacto(e, forca, cor) {
+  e.impacto.tremor = forca;
+  e.impacto.tremorTotal = forca;
+  e.impacto.flash = Math.min(1, 0.5 + forca * 0.5);
+  e.impacto.cor = cor;
+}
+
+function ruaFacilita(x) {
+  return 1 - (1 - x) * (1 - x);
+}
+
+// Posição do corredor derrubado em cada instante da cena de batida: é jogado para trás, gira no ar, quica e fica caído de lado
+function ruaQueda(e) {
+  const tt = e.impacto.t;
+  const lado = e.impacto.lado;
+  const voo = tt < 0.8 ? Math.max(0, 2.6 * tt * (0.8 - tt) * 2.2) : Math.max(0, 0.45 * Math.sin((tt - 0.8) * 10) * Math.exp(-(tt - 0.8) * 4));
+
+  return {
+    t: tt,
+    y: voo,
+    z: -0.9 * ruaFacilita(Math.min(1, tt / 0.7)),
+    rot: lado * (Math.PI / 2 + Math.PI * 2 * (1 - ruaFacilita(Math.min(1, tt / 0.9)))),
+    lado,
+  };
+}
+
+// Anima a cena depois da batida (o jogo já acabou, mas a tela só vira "fim" depois de mostrar a queda em câmera lenta)
+function ruaAnimaFim(e, dt) {
+  const im = e.impacto;
+  const lento = im.t < 0.5 ? 0.35 : 0.7;
+  const d = dt * lento;
+
+  im.t += dt;
+  im.tremor = Math.max(0, im.tremor - dt);
+  im.flash = Math.max(0, im.flash - dt * 1.6);
+  e.tempo += d;
+  e.dist += (e.velFim || 0) * Math.pow(Math.max(0, 1 - im.t / 0.3), 2) * d;
+
+  if (e.batida === "robo") e.robo.gap = Math.max(0.7, e.robo.gap - 7 * dt);
+
+  for (const q of e.particulas) {
+    q.x += q.vx * d;
+    q.y = Math.max(0, q.y + q.vy * d);
+    q.vy -= 9 * d;
+    q.vida -= d;
+  }
+
+  e.particulas = e.particulas.filter((q) => q.vida > 0);
+
+  return im.t >= RUA.cenaDeBatida;
 }
 
 function ruaPasso(e, dt) {
@@ -213,6 +268,9 @@ function ruaPasso(e, dt) {
   e.dist += e.vel * dt;
   j.passo += e.vel * dt * 0.55;
   j.desliza = Math.max(0, j.desliza - dt);
+  j.sacode = Math.max(0, (j.sacode || 0) - dt);
+  e.impacto.tremor = Math.max(0, e.impacto.tremor - dt);
+  e.impacto.flash = Math.max(0, e.impacto.flash - dt * 2.2);
   e.faseAviso = Math.max(0, e.faseAviso - dt);
 
   // mudou de fase: prêmio em pontos, aviso na tela e um escudo de presente logo à frente
@@ -272,7 +330,11 @@ function ruaPasso(e, dt) {
         e.robo.gap = RUA.robo.gapTropeco;
         e.robo.tropeco = RUA.robo.invulneravel;
         e.eventos.push("tropeco");
-        ruaParticula(e, xj, j.y + 1, "#ff9a3c", 12);
+        ruaParticula(e, xj, j.y + 1, "#ff9a3c", 14, 1.6, 7);
+        ruaParticula(e, xj, j.y + 0.6, "#ffffff", 8, 1.2, 5);
+        ruaParticula(e, xj, j.y + 0.4, "#8d93a3", 10, 1.8, 8);
+        ruaImpacto(e, 0.5, "255,150,60");
+        j.sacode = 0.6;
 
         continue;
       }
@@ -281,7 +343,12 @@ function ruaPasso(e, dt) {
       e.estado = "fim";
       j.morto = true;
       e.eventos.push("batida");
-      ruaParticula(e, xj, j.y + 1, "#ff5470", 14);
+      ruaParticula(e, xj, j.y + 1, "#ff5470", 18, 1.8, 7);
+      ruaParticula(e, xj, j.y + 0.8, "#ffd23f", 14, 2.2, 6);
+      ruaParticula(e, xj, j.y + 0.4, "#8d93a3", 16, 2.4, 9);
+      ruaImpacto(e, 1, "255,30,30");
+      e.impacto.lado = xj < 0 ? -1 : xj > 0 ? 1 : (e.rnd() < 0.5 ? -1 : 1);
+      e.velFim = e.vel;
 
       return;
     }

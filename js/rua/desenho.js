@@ -1042,17 +1042,19 @@ function ruaDesenharPoeira(ctx, e, base, u) {
 function ruaDesenharCorredor(ctx, e) {
   const j = ruaJogo;
   const q = e.jogador;
-  const base = ruaPonto((q.x - 1) * RUA.larguraPista, 0);
+  const queda = e.estado === "fim" ? ruaQueda(e) : null;          // cena de batida: o corredor é jogado para trás e cai
+  const qy = queda ? queda.y : q.y;
+  const base = ruaPonto((q.x - 1) * RUA.larguraPista, queda ? queda.z : 0);
   const u = j.S;
   const parado = j.estado === "inicio";
-  const ph = parado ? e.tempo * 9 : q.passo * 2.2;
+  const ph = parado ? e.tempo * 9 : queda ? e.tempo * 22 : q.passo * 2.2;
   const s = Math.sin(ph);
   const c = Math.cos(ph);
-  const noAr = !q.noChao;
+  const noAr = queda ? true : !q.noChao;
   const h = RUA.corpo.alt * u;
   const quique = noAr ? 0 : Math.abs(c) * u * 0.09;            // sobe e desce a cada passada
   const lado = Math.max(-1, Math.min(1, (q.pista - q.x)));      // inclina na direção da troca de pista
-  const inclina = lado * 0.22 + (noAr ? 0 : s * 0.05);
+  const inclina = lado * 0.22 + (noAr ? 0 : s * 0.05) + Math.sin(e.tempo * 40) * 0.16 * Math.min(1, (q.sacode || 0) / 0.3);
   const frente = noAr ? 0.18 : 0.12 + Math.min(0.1, (e.vel - 15) / 200);
   const subida = noAr ? Math.max(-1, Math.min(1, q.vy / 11)) : 0;
   const OL = Math.max(1.5, u * 0.035);                          // espessura do contorno escuro
@@ -1067,16 +1069,16 @@ function ruaDesenharCorredor(ctx, e) {
   ctx.ellipse(base.x, base.y, u * 0.62, u * 0.19, 0, 0, Math.PI * 2);
   ctx.stroke();
 
-  ruaSombra(ctx, base.x, base.y, u * 0.55 * (1 - Math.min(0.6, q.y / 3)));
+  ruaSombra(ctx, base.x, base.y, u * 0.55 * (1 - Math.min(0.6, qy / 3)));
   ruaDesenharPoeira(ctx, e, base, u);
 
   // auras das habilidades ativas (atrás do corredor)
-  const centroY = base.y - q.y * u - h * 0.5;
+  const centroY = base.y - qy * u - h * 0.5;
 
   ruaBrilho(base.x, centroY, u * 0.95, "90,230,255");
 
   if (e.efeitos.dobro > 0) ruaBrilho(base.x, centroY, u * 1.5, "255,200,60");
-  if (e.efeitos.superpulo > 0) ruaBrilho(base.x, base.y - q.y * u, u * (noAr ? 1.8 : 1.1), "60,255,140");
+  if (e.efeitos.superpulo > 0) ruaBrilho(base.x, base.y - qy * u, u * (noAr ? 1.8 : 1.1), "60,255,140");
   if (e.efeitos.ima > 0) {
     ctx.strokeStyle = `rgba(255,70,110,${(0.35 + 0.25 * Math.sin(e.tempo * 8)).toFixed(3)})`;
     ctx.lineWidth = Math.max(1.5, u * 0.06);
@@ -1094,7 +1096,7 @@ function ruaDesenharCorredor(ctx, e) {
   }
 
   const bx = base.x;
-  const by = base.y - q.y * u - quique;
+  const by = base.y - qy * u - quique;
   const quadril = { x: bx, y: by - h * 0.5 };
   const ombroY = by - h * 0.82;
 
@@ -1103,6 +1105,15 @@ function ruaDesenharCorredor(ctx, e) {
   ctx.translate(base.x, base.y);
   ctx.scale(1.18, 1.18);
   ctx.translate(-base.x, -base.y);
+
+  // caído: gira em volta do quadril até ficar deitado de lado
+  if (queda) {
+    const gy = by - h * 0.5;
+
+    ctx.translate(bx, gy);
+    ctx.rotate(queda.rot);
+    ctx.translate(-bx, -gy);
+  }
 
   // deslizando: o corpo encolhe e se joga para trás, quase deitado
   const desliza = q.desliza > 0 ? Math.min(1, q.desliza / 0.12, (RUA.tempoDeslize - q.desliza) / 0.08 + 0.2) : 0;
@@ -1403,6 +1414,29 @@ function ruaDesenharCorredor(ctx, e) {
   ctx.restore();
   ctx.restore();
   ctx.restore();
+
+  // estrelinhas girando em volta de quem apagou
+  if (queda && queda.t > 0.7) {
+    ctx.fillStyle = "#ffe25a";
+
+    for (let k = 0; k < 4; k += 1) {
+      const ang = e.tempo * 5 + (k * Math.PI) / 2;
+      const sx = bx + Math.cos(ang) * u * 0.55;
+      const sy = base.y - qy * u - u * 0.5 + Math.sin(ang) * u * 0.14;
+
+      ctx.beginPath();
+
+      for (let v = 0; v < 10; v += 1) {
+        const rr = v % 2 ? u * 0.05 : u * 0.12;
+        const aa = (v * Math.PI) / 5 - Math.PI / 2;
+
+        ctx.lineTo(sx + Math.cos(aa) * rr, sy + Math.sin(aa) * rr);
+      }
+
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
 
   // bolha do escudo (pisca quando está acabando)
   if (e.efeitos.escudo > 0 && (e.efeitos.escudo > 3 || Math.sin(e.tempo * 20) > 0)) {
@@ -2052,12 +2086,24 @@ function ruaDesenhar() {
   // câmera balança de leve a cada passada (e treme quando está muito rápido)
   const veloz = Math.max(0, (e.vel - 22) / 14);
   const bal = e.estado === "jogando" ? Math.sin(e.jogador.passo * 4.4) * ruaJogo.S * 0.012 : 0;
-  const tremor = veloz * ruaJogo.S * 0.008 * Math.sin(e.tempo * 53);
+  const im = e.impacto;
+  const forcaTremor = im.tremor > 0 ? Math.min(1, im.tremor / (im.tremorTotal || 0.5)) : 0;
+  const tremor = veloz * ruaJogo.S * 0.008 * Math.sin(e.tempo * 53) + forcaTremor * ruaJogo.S * 0.14 * Math.sin(e.tempo * 90);
+  const tremorY = forcaTremor * ruaJogo.S * 0.1 * Math.cos(e.tempo * 77);
 
   ruaCeu = ruaCeuDaFase(e);
   ruaNoite = ruaCeu.noite;
   ruaBrilhos = [];
-  ctx.translate(tremor, bal);
+  if (im.flash > 0.02) {
+    // golpe de câmera: dá um zoom rápido no centro
+    const z = 1 + 0.05 * im.flash;
+
+    ctx.translate(ruaJogo.largura / 2, ruaJogo.altura / 2);
+    ctx.scale(z, z);
+    ctx.translate(-ruaJogo.largura / 2, -ruaJogo.altura / 2);
+  }
+
+  ctx.translate(tremor, bal + tremorY);
   ruaDesenharCeu(ctx, e);
   ruaDesenharChao(ctx, e);
 
@@ -2089,7 +2135,7 @@ function ruaDesenhar() {
   for (const m of e.moedas) itens.push({ z: m.s - e.dist, f: () => ruaDesenharMoeda(ctx, m, e) });
 
   // tropeçou: o corredor pisca por um instante
-  itens.push({ z: 0, f: () => {
+  itens.push({ z: e.estado === "fim" ? ruaQueda(e).z : 0, f: () => {
     if (e.robo.tropeco > 0 && Math.sin(e.tempo * 36) > 0) ctx.globalAlpha = 0.4;
 
     ruaDesenharCorredor(ctx, e);
@@ -2106,7 +2152,9 @@ function ruaDesenhar() {
 
     ctx.globalAlpha = Math.max(0, q.vida / q.total);
     ctx.fillStyle = q.cor;
-    ctx.fillRect(b.x - 3, b.y - q.y * ruaJogo.S - 3, 6, 6);
+    const t = (q.tam || 6) * ruaJogo.dpr * 0.6;
+
+    ctx.fillRect(b.x - t / 2, b.y - q.y * ruaJogo.S - t / 2, t, t);
   }
 
   ctx.globalAlpha = 1;
@@ -2135,5 +2183,24 @@ function ruaDesenhar() {
   ctx.restore();
   ruaDesenharClima(ctx, e);
   ruaDesenharEfeitos(ctx, e);
+
+  // clarão da batida e escurecimento nas bordas enquanto o corredor cai
+  const imp = e.impacto;
+
+  if (imp.flash > 0.02) {
+    ctx.fillStyle = `rgba(${imp.cor},${(0.5 * imp.flash).toFixed(3)})`;
+    ctx.fillRect(0, 0, ruaJogo.largura, ruaJogo.altura);
+  }
+
+  if (e.estado === "fim") {
+    const W2 = ruaJogo.largura;
+    const H2 = ruaJogo.altura;
+    const esc = ctx.createRadialGradient(W2 / 2, H2 * 0.6, Math.min(W2, H2) * 0.15, W2 / 2, H2 * 0.6, Math.max(W2, H2) * 0.75);
+
+    esc.addColorStop(0, "rgba(0,0,0,0)");
+    esc.addColorStop(1, `rgba(40,0,10,${(0.65 * Math.min(1, imp.t / 0.6)).toFixed(3)})`);
+    ctx.fillStyle = esc;
+    ctx.fillRect(0, 0, W2, H2);
+  }
   ruaDesenharHud(ctx, e);
 }
