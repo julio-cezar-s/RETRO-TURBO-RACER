@@ -1300,7 +1300,9 @@ test("tiro — mochila: itens do chão vão para a mochila, arremessos explodem,
 
 test("defesa — a barra da torre flutua sobre o mapa e não tira espaço do campo", () => {
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "estilos", "menus.css"), "utf8");
-  const js = fs.readFileSync(path.join(__dirname, "..", "js", "defesa", "jogo.js"), "utf8");
+  // o código do jogo está dividido em vários arquivos pequenos: junta todos para procurar o trecho
+  const pastaJogo = path.join(__dirname, "..", "js", "defesa", "jogo");
+  const js = fs.readdirSync(pastaJogo).map((n) => fs.readFileSync(path.join(pastaJogo, n), "utf8")).join("\n");
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 
   assert.match(css, /\.defesa-selecao\s*\{[^}]*position:\s*absolute/);
