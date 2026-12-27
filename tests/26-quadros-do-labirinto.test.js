@@ -26,14 +26,14 @@ test("quadros — o mapa pendura quadros só em paredes que dão para um espaço
   assert.equal(r.n, r.total);
 });
 
-test("quadros — há 8 retratos e 8 monstros de 64×80 pixels e os olhos dos monstros brilham", () => {
+test("quadros — há 8 retratos e 8 monstros de 80×100 pixels e os olhos dos monstros brilham", () => {
   const j = carregarJogo();
   const r = j.avaliar(`(() => {
     // o canvas de mentira dos testes não devolve pixels: troca a leitura por uma imagem vazia, com um pixel vermelho vivo nos monstros
     labCanvasParaSprite = (c) => { const px = new Uint32Array(c.width * c.height); px[10] = 0xff1a2aff; return { w: c.width, h: c.height, px, luz: new Uint8Array(px.length) }; };
     const q = labCriarQuadros();
     const brilho = q.map((px) => px.reduce((n, c) => n + ((c >>> 24) === 254 ? 1 : 0), 0));
-    return { n: q.length, tam: q.every((px) => px.length === 64 * 80), pessoas: brilho.slice(0, 8), monstros: brilho.slice(8) };
+    return { n: q.length, tam: q.every((px) => px.length === 80 * 100), pessoas: brilho.slice(0, 8), monstros: brilho.slice(8) };
   })()`);
 
   assert.equal(r.n, 16);

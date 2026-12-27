@@ -175,8 +175,8 @@ function labRenderizar(p) {
       const k = cone[y * w + x];
       let brilha = false;
 
-      if (quadro !== null && tx >= 32 && tx < 96 && vy >= 24 && vy < 104) {
-        c = quadro[(vy - 24) * 64 + (tx - 32)];
+      if (quadro !== null && tx >= 24 && tx < 104 && vy >= 14 && vy < 114) {
+        c = quadro[(vy - 14) * 80 + (tx - 24)];
         brilha = c >>> 24 === 254;
       }
 
