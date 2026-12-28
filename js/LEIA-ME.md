@@ -2,7 +2,7 @@
 
 Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.html`.
 
-**Regra de tamanho (desde a 4.57.1):** cada arquivo deve ter cerca de 200 linhas, com um cabeçalho dizendo o que faz e um comentário antes de cada função. Os arquivos antigos maiores estão sendo divididos um por um (feito: `rua/desenho/`, `defesa/jogo/` e `css/estilos/menus/`).
+**Regra de tamanho (desde a 4.57.1):** cada arquivo deve ter cerca de 200 linhas, com um cabeçalho dizendo o que faz e um comentário antes de cada função. Os arquivos antigos maiores estão sendo divididos um por um (feito: `rua/desenho/`, `defesa/jogo/`, `css/estilos/menus/` e `tiro/jogo/`).
 
 | Pasta / arquivo | O que faz |
 |---|---|
@@ -25,7 +25,7 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 | `recompensas/` | Recompensas voluntárias com anúncio SIMULADO (3.8.0): `parametros.js`, `estado.js`, `solicitar.js` (fluxo), `concessao.js` (efeitos), `anuncios.js` (provedor de anúncios) e `interface.js` (botões e tela do anúncio) |
 | `scripts/` (raiz) | Ferramentas fora do jogo (o jogo não as usa): `preparar-web.js` (monta `www/`) e `configurar-android.js` (tela cheia) para o Android; `envio-github.js` (plano de envio pelo GitHub Web) |
 | `game/` | Ciclo da partida: `state.js` (loop), `reset.js`, `loop.js` |
-| `tiro/` | Jogo de tiro em primeira pessoa (4.16.0): raycaster, inimigos, entrada, mochila (granada, bomba, faca, atordoante) e partida; independente da corrida |
+| `tiro/` | Jogo de tiro em primeira pessoa (4.16.0): raycaster, inimigos, entrada, mochila (granada, bomba, faca, atordoante) e partida (`jogo/`: 13 arquivos de até ~210 linhas, 4.57.4); independente da corrida |
 | `defesa/` | Defesa de torres (4.21.0): dados (caminho, torres, robôs, ondas), partida/entrada (`jogo/` (20 arquivos de até ~190 linhas, 4.57.2: estado, recordes, sons, partida, torres, robôs, combate, passo, temas, fundo, HUD, painéis, laço, controles, teclado e abrir)) e a vista inclinada 4.42.0 (`vista.js` cena e toque, `torres-desenho.js`, `robos-desenho.js`) as torres especiais 4.43.0 e os poderes dos robôs 4.44.0 (`especiais.js`); independente da corrida |
 | `investidor/` | Investidor Idle (4.31.0): `jogo.js` (lógica e abrir/fechar), `dados/` (ativos, mercado, quiz, dicas) e `interface/` (HTML), `idiomas/` (traduções pt/en/es, 4.32.0); o estilo está em `css/investidor/jogo.css`. Isolado num Shadow DOM; progresso em localStorage |
 | `labirinto/` | Labirinto Sombrio (4.33.0): `dados.js` (constantes e níveis), `mapa.js` (gerador do labirinto e buscas), `isca.js` (isca de barulho, 4.40.0), `esconderijo.js` (esconder em armário ou cama, 4.39.0), `texturas.js` (texturas e figuras desenhadas por código), `quadros.js` (retratos e monstros pendurados nas paredes, 4.56.0), `motor.js` (raycaster com luz por pixel), `monstro.js` (a criatura), `entrada.js` (teclado, mouse e toque) e `jogo.js` (partida, HUD, sons e telas); `moveis/` (4.35.0): `modelos.js` (peças 3D dos móveis), `madeira.js` (texturas) e `desenho.js` (desenho por raios, fixo no mundo) |
