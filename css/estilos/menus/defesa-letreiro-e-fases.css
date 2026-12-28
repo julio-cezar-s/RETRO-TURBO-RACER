@@ -1,0 +1,116 @@
+/* css/estilos/menus/defesa-letreiro-e-fases.css
+   Defesa de torres: letreiro LED da dica automática, escolha de fase e foco.
+   Parte do antigo menus.css (4.57.3); a ordem dos arquivos em index.html é a ordem da cascata, então não troque a ordem. */
+
+/* Letreiro LED da dica do modo automático (aparece só enquanto o botão da onda está pressionado) */
+.defesa-dica-auto {
+  position: fixed;
+  z-index: 5;
+  transform: translateX(-50%);
+  padding: 6px 14px 6px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+  border: 2px solid #3cff8f;
+  background: rgba(2, 18, 10, 0.92);
+  color: #3cff8f;
+  font: 800 1.1rem "Courier New", monospace;
+  letter-spacing: 0.3em;
+  text-shadow: 0 0 6px #3cff8f, 0 0 14px rgba(60, 255, 143, 0.7);
+  box-shadow: 0 0 14px rgba(60, 255, 143, 0.45), inset 0 0 8px rgba(60, 255, 143, 0.2);
+  pointer-events: none;
+}
+
+.defesa-dica-auto.hidden {
+  display: none;
+}
+
+.defesa-dica-seta {
+  width: 0;
+  height: 0;
+  border-left: 11px solid transparent;
+  border-right: 11px solid transparent;
+  border-bottom: 16px solid #3cff8f;
+  filter: drop-shadow(0 0 5px #3cff8f);
+  animation: defesa-seta-sobe 0.8s ease-in-out infinite;
+}
+
+@keyframes defesa-seta-sobe {
+  0%, 100% { transform: translateY(3px); opacity: 0.55; }
+  50% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* Escolha de fase (ambiente) na tela da defesa */
+.defesa-fases {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+
+.defesa-fases.hidden {
+  display: none;
+}
+
+.defesa-fase {
+  min-width: 72px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  background: rgba(30, 40, 70, 0.85);
+  color: #fff;
+  font: 700 0.62rem monospace;
+}
+
+.defesa-fase b {
+  font-size: 1rem;
+  color: #ffd23f;
+}
+
+.defesa-fase.escolhida {
+  border-color: #7dffb0;
+  background: rgba(20, 70, 50, 0.9);
+  box-shadow: 0 0 10px rgba(125, 255, 176, 0.45);
+}
+
+.defesa-fase.bloqueada {
+  opacity: 0.45;
+}
+
+.defesa-fase.bloqueada b::after {
+  content: " 🔒";
+  font-size: 0.7rem;
+}
+
+.defesa-objetivo {
+  margin: 4px 0 8px;
+  color: #ffd23f;
+  font: 700 0.8rem monospace;
+}
+
+.defesa-objetivo.hidden {
+  display: none;
+}
+
+/* Foco em grandes: botão da torre selecionada */
+.defesa-selecao {
+  flex-wrap: wrap;
+}
+
+.defesa-acao.defesa-foco {
+  border-color: #ff465a;
+  background: rgba(90, 20, 36, 0.8);
+}
+
+.defesa-acao.defesa-foco.ativo {
+  background: #ff465a;
+  color: #1a0408;
+  box-shadow: 0 0 10px rgba(255, 70, 90, 0.6);
+}

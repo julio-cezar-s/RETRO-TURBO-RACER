@@ -1,6 +1,7 @@
 // Versão 4.6.0 — cada carro tem o seu estilo de carroceria (js/carros/estilos.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { lerPasta } = require("./helpers/ler-pasta");
 const { carregarJogo } = require("./helpers/carregar-jogo");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -1299,7 +1300,7 @@ test("tiro — mochila: itens do chão vão para a mochila, arremessos explodem,
 });
 
 test("defesa — a barra da torre flutua sobre o mapa e não tira espaço do campo", () => {
-  const css = fs.readFileSync(path.join(__dirname, "..", "css", "estilos", "menus.css"), "utf8");
+  const css = lerPasta("css/estilos/menus");
   // o código do jogo está dividido em vários arquivos pequenos: junta todos para procurar o trecho
   const pastaJogo = path.join(__dirname, "..", "js", "defesa", "jogo");
   const js = fs.readdirSync(pastaJogo).map((n) => fs.readFileSync(path.join(pastaJogo, n), "utf8")).join("\n");
@@ -1330,7 +1331,7 @@ test("opções (som etc.) acessíveis na escolha dos jogos, no tiro e na defesa,
   clicar(j.elementos.optionsBtn);
   assert.equal(tela().dataset.contexto, "corrida");
 
-  const css = fs.readFileSync(path.join(__dirname, "..", "css", "estilos", "menus.css"), "utf8");
+  const css = lerPasta("css/estilos/menus");
 
   assert.match(css, /#optionsScreen\s*\{[^}]*z-index:\s*90/);
   assert.match(css, /data-contexto="geral"\]\s*#optionsParticlesBtn/);

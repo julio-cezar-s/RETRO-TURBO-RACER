@@ -2,7 +2,7 @@
 
 Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.html`.
 
-**Regra de tamanho (desde a 4.57.1):** cada arquivo deve ter cerca de 200 linhas, com um cabeçalho dizendo o que faz e um comentário antes de cada função. Os arquivos antigos maiores estão sendo divididos um por um (feito: `rua/desenho/` e `defesa/jogo/`).
+**Regra de tamanho (desde a 4.57.1):** cada arquivo deve ter cerca de 200 linhas, com um cabeçalho dizendo o que faz e um comentário antes de cada função. Os arquivos antigos maiores estão sendo divididos um por um (feito: `rua/desenho/`, `defesa/jogo/` e `css/estilos/menus/`).
 
 | Pasta / arquivo | O que faz |
 |---|---|

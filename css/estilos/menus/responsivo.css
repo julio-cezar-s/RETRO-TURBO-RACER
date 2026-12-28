@@ -1,0 +1,104 @@
+/* css/estilos/menus/responsivo.css
+   Ajustes para celular e para telas com pouca altura.
+   Parte do antigo menus.css (4.57.3); a ordem dos arquivos em index.html é a ordem da cascata, então não troque a ordem. */
+
+/* =====================================================
+   RESPONSIVIDADE — CELULAR
+===================================================== */
+
+@media (max-width: 600px) {
+  .menu-content,
+  .modal-content {
+    width: min(92%, 360px);
+    padding: 14px;
+  }
+
+  .game-title {
+    font-size: 2rem;
+  }
+
+  #hud {
+    gap: 4px;
+    padding: 2px;
+  }
+
+  .hud-box {
+    gap: 4px;
+    padding: 4px 5px;
+    font-size: 0.7rem;
+  }
+
+  .hud-label {
+    font-size: 0.48rem;
+    letter-spacing: 0;
+  }
+
+  #score,
+  #speedometer,
+  #distanceometer {
+    font-size: 0.76rem;
+    letter-spacing: 0;
+  }
+
+  #distanceometer + small,
+  #speedometer small {
+    font-size: 0.48rem;
+  }
+
+  .hud-pause-btn {
+    flex-basis: 34px;
+    width: 34px;
+    height: 32px;
+  }
+
+  .turbo-info {
+    font-size: 0.65rem;
+  }
+
+  #mobile-controls {
+    gap: 8px;
+    padding: 3px 5px;
+  }
+
+}
+
+/* =====================================================
+   RESPONSIVIDADE — POUCA ALTURA
+===================================================== */
+
+@media (max-height: 450px) {
+  .menu-content,
+  .modal-content {
+    padding: 10px 16px;
+  }
+
+  .game-title {
+    font-size: 1.8rem;
+    margin-bottom: 12px;
+  }
+
+  .menu-buttons,
+  .pause-options {
+    gap: 6px;
+  }
+
+  .menu-btn,
+  .menu-btn-danger {
+    min-height: 34px;
+    padding: 6px 12px;
+  }
+
+  .modal-content h2 {
+    font-size: 1.4rem;
+    margin-bottom: 10px;
+  }
+
+  #mobile-controls {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  #turbo-container {
+    min-height: 22px;
+  }
+}

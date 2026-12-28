@@ -4,6 +4,7 @@
 // Só se concede DEPOIS da confirmação de conclusão do anúncio; cancelar/indisponível não atrapalha o jogo.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { lerPasta } = require("./helpers/ler-pasta");
 const fs = require("node:fs");
 const path = require("node:path");
 const { carregarJogo, scriptsDoIndex, RAIZ } = require("./helpers/carregar-jogo");
@@ -816,15 +817,15 @@ test("index.html — os módulos de recompensas carregam em ordem e antes do pro
 test("a tela do anúncio fica acima de todas as outras e nada por baixo recebe toque", () => {
   const css = lerArquivo("css/estilos/recompensas.css");
   assert.match(css, /#adScreen \{[^}]*z-index:\s*70/);
-  assert.match(lerArquivo("css/estilos/menus.css"), /z-index:\s*50/);
+  assert.match(lerPasta("css/estilos/menus"), /z-index:\s*50/);
 });
 
-test("versão 4.57.2 em todos os lugares e LEIA-ME documenta o sistema de recompensas", () => {
+test("versão 4.57.3 em todos os lugares e LEIA-ME documenta o sistema de recompensas", () => {
   const html = lerArquivo("index.html");
   const versoes = new Set([...html.matchAll(/\?v=([\w.]+)"/g)].map((m) => m[1]));
-  assert.deepEqual([...versoes], ["4.57.2"]);
-  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.57.2");
-  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.57.2");
+  assert.deepEqual([...versoes], ["4.57.3"]);
+  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.57.3");
+  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.57.3");
 
   const leia = lerArquivo("js/LEIA-ME.md");
   assert.match(leia, /3\.8\.0/);

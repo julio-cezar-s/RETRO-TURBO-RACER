@@ -1,0 +1,115 @@
+/* css/estilos/menus/botoes.css
+   Botões dos menus e títulos dos modais.
+   Parte do antigo menus.css (4.57.3); a ordem dos arquivos em index.html é a ordem da cascata, então não troque a ordem. */
+
+/* ==========================================
+   BOTÕES DOS MENUS
+========================================== */
+
+.menu-buttons,
+.pause-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.menu-btn,
+.menu-btn-danger {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 16px;
+
+  border: 2px solid #00d9f5;
+  border-radius: 3px;
+
+  background: linear-gradient(
+    180deg,
+    #183b58,
+    #0b1729
+  );
+
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: bold;
+  letter-spacing: 1px;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 4px 0 #062b43,
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+
+  transition:
+    background 0.15s,
+    box-shadow 0.15s,
+    transform 0.1s;
+}
+
+.menu-btn:hover {
+  background: linear-gradient(
+    180deg,
+    #087f9e,
+    #06435e
+  );
+
+  box-shadow:
+    0 4px 0 #032d43,
+    0 0 15px rgba(0, 229, 255, 0.5);
+}
+
+.menu-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #062b43;
+}
+
+.menu-btn.primary {
+  background: linear-gradient(
+    180deg,
+    #00a8c5,
+    #00617d
+  );
+
+  border-color: #00efff;
+}
+
+.menu-btn-danger {
+  background: linear-gradient(
+    180deg,
+    #76203b,
+    #35101f
+  );
+
+  border-color: #ff3355;
+
+  box-shadow:
+    0 4px 0 #310b19,
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.menu-btn-danger:hover {
+  background: linear-gradient(
+    180deg,
+    #bd244c,
+    #671329
+  );
+
+  box-shadow:
+    0 4px 0 #310b19,
+    0 0 14px rgba(255, 51, 85, 0.4);
+}
+
+/* ==========================================
+   TÍTULOS DOS MODAIS
+========================================== */
+
+.modal-content h2 {
+  color: #00e5ff;
+  font-size: 1.8rem;
+  margin-bottom: 20px;
+  letter-spacing: 2px;
+}
+
+.modal-content p {
+  color: #ffffff;
+  margin-bottom: 16px;
+}

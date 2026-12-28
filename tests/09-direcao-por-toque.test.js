@@ -1,6 +1,7 @@
 // Versão 3.5.0 (revisado na 4.0.0 para o layout de tela cheia): direção por toque em duas zonas invisíveis (metade esquerda / metade direita)
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { lerPasta } = require("./helpers/ler-pasta");
 const fs = require("node:fs");
 const path = require("node:path");
 const { carregarJogo, RAIZ } = require("./helpers/carregar-jogo");
@@ -472,7 +473,7 @@ test("CSS e viewport: sem rolagem, sem puxar-para-atualizar e sem zoom por gesto
 
 test("os botões de esquerda e direita foram removidos; turbo, pausa e tela cheia continuam", () => {
   const html = lerArquivo("index.html");
-  // Os antigos botões visíveis não voltaram; os ◀ ▶ de hoje só existem no bloco opcional do modo "botões" (4.57.2)
+  // Os antigos botões visíveis não voltaram; os ◀ ▶ de hoje só existem no bloco opcional do modo "botões" (4.57.3)
   assert.doesNotMatch(html, /id="leftBtn"|id="rightBtn"/);
   assert.doesNotMatch(html.replace(/<div id="botoesDirecao"[\s\S]*?<\/div>/, "").replace(/<button id="hubVoltarBtn"[\s\S]*?<\/button>/, ""), /◀|▶/);
   assert.match(html, /id="turboBtn"/);
@@ -489,9 +490,10 @@ test("os botões de esquerda e direita foram removidos; turbo, pausa e tela chei
 });
 
 test("nenhum CSS carregado ainda fala dos botões removidos, e os textos de acessibilidade sobrando também saíram", () => {
-  for (const arquivo of ["base", "menus", "paisagem", "hud", "carregamento", "layout"]) {
+  for (const arquivo of ["base", "paisagem", "hud", "carregamento", "layout"]) {
     assert.doesNotMatch(lerArquivo(`css/estilos/${arquivo}.css`), /#leftBtn|#rightBtn/, arquivo);
   }
+  assert.doesNotMatch(lerPasta("css/estilos/menus"), /#leftBtn|#rightBtn/, "menus");
   for (const cod of ["pt", "en", "es"]) {
     const fonte = lerArquivo(`js/idiomas/textos/${cod}.js`);
     assert.doesNotMatch(fonte, /\besquerda:|\bdireita:/, cod);
@@ -514,7 +516,7 @@ test("o turbo continua no layout (4.0.0): área de toque circular sobre o indica
   assert.match(l, /#game-container\[data-layout\] #turboBtn \{[^}]*right:[^}]*bottom:/);
   assert.match(l, /#mobile-controls \{[^}]*pointer-events:\s*none/);
   assert.match(l, /#mobile-controls button \{[^}]*pointer-events:\s*auto/);
-  assert.match(lerArquivo("css/estilos/menus.css"), /#turboBtn \{[^}]*border-radius:\s*50%/);
+  assert.match(lerPasta("css/estilos/menus"), /#turboBtn \{[^}]*border-radius:\s*50%/);
 });
 
 // ============================================================
@@ -592,7 +594,7 @@ test("sensibilidade da direção, hitbox, velocidade e valores do jogo seguem os
   assert.equal(j.v.HITBOX_WIDTH_FACTOR, 0.84);
   assert.equal(j.avaliar("KMH_PER_SPEED"), 24);
   assert.equal(j.v.TIPOS_DE_POWERUP.nitro.energia, 40);
-  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.57.2");
+  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.57.3");
   const loop = lerArquivo("js/game/loop.js");
   assert.match(loop, /if \(input\.left\) player\.worldX -= passo;/);
   assert.match(loop, /if \(input\.right\) player\.worldX \+= passo;/);

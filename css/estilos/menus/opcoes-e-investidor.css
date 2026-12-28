@@ -1,0 +1,70 @@
+/* css/estilos/menus/opcoes-e-investidor.css
+   Opções acima dos jogos e cartão e tela do Investidor Idle.
+   Parte do antigo menus.css (4.57.3); a ordem dos arquivos em index.html é a ordem da cascata, então não troque a ordem. */
+
+/* Opções acima dos jogos de tiro e de defesa (z-index 80) e da escolha de jogos */
+#optionsScreen {
+  z-index: 90;
+}
+
+#optionsScreen[data-contexto="geral"] #optionsParticlesBtn,
+#optionsScreen[data-contexto="geral"] #optionsControleBtn,
+#optionsScreen[data-contexto="geral"] #optionsLadoBtn,
+#optionsScreen[data-contexto="geral"] .seletor-unidades {
+  display: none;
+}
+
+.hub-opcoes {
+  margin-top: 14px;
+}
+
+/* Investidor Idle (4.31.0) */
+.hub-investidor {
+  border-color: rgba(255, 210, 63, 0.7);
+  background: linear-gradient(180deg, rgba(70, 58, 14, 0.7), rgba(8, 14, 34, 0.9));
+}
+
+.hub-investidor .hub-tipo {
+  color: #ffd23f;
+}
+
+.investidor-tela {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  background: #05070d;
+}
+
+.investidor-tela.hidden {
+  display: none;
+}
+
+.investidor-barra {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  padding-top: max(6px, env(safe-area-inset-top, 0px));
+  background: #0b1020;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.investidor-btn {
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.investidor-campo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}

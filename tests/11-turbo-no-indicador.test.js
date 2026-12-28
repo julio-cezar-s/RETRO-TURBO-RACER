@@ -2,6 +2,7 @@
 // enquanto o turbo está ativo; o antigo botão quadrado laranja foi removido. Mecânica inalterada.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { lerPasta } = require("./helpers/ler-pasta");
 const fs = require("node:fs");
 const path = require("node:path");
 const { carregarJogo, scriptsDoIndex, RAIZ } = require("./helpers/carregar-jogo");
@@ -69,7 +70,7 @@ test("index.html — o botão de turbo não tem texto, nem classe, nem estilo: �
 });
 
 test("CSS — nenhuma cor, borda, sombra ou fonte do antigo botão quadrado laranja sobrou", () => {
-  const menus = lerArquivo("css/estilos/menus.css");
+  const menus = lerPasta("css/estilos/menus");
   const bloco = menus.match(/\n#turboBtn \{[^}]*\}/)[0];
 
   assert.match(bloco, /background:\s*transparent/);
@@ -274,7 +275,7 @@ test("a mecânica do turbo não foi tocada: o trecho do loop, o input.js e os va
   assert.equal(j.avaliar("KMH_PER_SPEED"), 24);
   assert.equal(j.avaliar("WORLD_SPEED_FACTOR"), 0.023);
   assert.equal(j.v.TIPOS_DE_POWERUP.nitro.energia, 40);
-  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.57.2");
+  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.57.3");
 });
 
 test("física, pontuação e balanceamento idênticos com o turbo acionado pelo círculo, em vistas diferentes", () => {
@@ -567,13 +568,13 @@ test("o círculo continua no canto direito da vista em qualquer largura (acompan
 // 8. Estrutura e versão
 // ============================================================
 
-test("versão 4.57.2 em todos os lugares: versao.js, package.json, ?v= do index.html, rodapé e LEIA-ME", () => {
+test("versão 4.57.3 em todos os lugares: versao.js, package.json, ?v= do index.html, rodapé e LEIA-ME", () => {
   const html = lerArquivo("index.html");
   const versoes = new Set([...html.matchAll(/\?v=([\w.]+)"/g)].map((m) => m[1]));
 
-  assert.deepEqual([...versoes], ["4.57.2"]);
-  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.57.2");
-  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.57.2");
+  assert.deepEqual([...versoes], ["4.57.3"]);
+  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.57.3");
+  assert.equal(JSON.parse(lerArquivo("package.json")).version, "4.57.3");
   assert.match(lerArquivo("js/LEIA-ME.md"), /3\.7\.0/);
   assert.match(lerArquivo("js/LEIA-ME.md"), /indicador/);
   assert.equal(new Set(scriptsDoIndex()).size, scriptsDoIndex().length);

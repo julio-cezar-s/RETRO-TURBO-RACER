@@ -65,7 +65,7 @@ test("plano — cada arquivo do projeto está em exatamente um lote e nenhum lot
   }
 });
 
-test("plano — são 8 lotes lógicos (base+testes, motor do jogo, sistemas e interface, jogo de tiro, defesa de torres, investidor, labirinto, corre-corre) e não há lote extra", () => {
+test("plano — são 9 lotes lógicos (base, motor do jogo, sistemas e interface, jogo de tiro, defesa de torres, investidor, labirinto, corre-corre, testes) e não há lote extra", () => {
   const plano = planejar();
 
   assert.equal(plano.lotes.length, LOTES.length);
@@ -78,6 +78,7 @@ test("plano — são 8 lotes lógicos (base+testes, motor do jogo, sistemas e in
   assert.match(plano.lotes[5].nome, /Investidor/);
   assert.match(plano.lotes[6].nome, /Labirinto/);
   assert.match(plano.lotes[7].nome, /Corre/);
+  assert.match(plano.lotes[8].nome, /Testes/);
   for (const l of plano.lotes) assert.ok(l.arquivos.length <= 70, `lote ${l.numero} com folga: ${l.arquivos.length}`);
 });
 
@@ -121,7 +122,7 @@ test("plano — o lote 1 leva o que o Capacitor e o npm precisam (package.json, 
 
   for (const a of ["index.html", "package.json", "capacitor.config.json", ".gitignore", "scripts/preparar-web.js", "scripts/configurar-android.js", "scripts/envio-github.js",
     "audio/batidaCarro.mp3", "audio/freadaCarro.mp3", "audio/policia.mp3"]) assert.ok(lote1.includes(a), a);
-  assert.ok(lote1.some((a) => a.startsWith("tests/")));
+  assert.ok(planejar().lotes[8].arquivos.every((a) => a.startsWith("tests/")));
 });
 
 test("plano — o texto do plano mostra a contagem por pasta de cada lote", () => {
@@ -268,11 +269,11 @@ test("scripts npm, Capacitor, testes e documentação continuam no projeto", () 
   assert.ok(testes.length >= 15);
 });
 
-test("a versão web continua intacta: o jogo carrega sem erro e a versão segue 4.57.2", () => {
+test("a versão web continua intacta: o jogo carrega sem erro e a versão segue 4.57.3", () => {
   const j = carregarJogo();
   assert.equal(j.avaliar("falhasDoJogo.length"), 0);
-  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.57.2");
-  assert.equal(JSON.parse(ler("package.json")).version, "4.57.2");
+  assert.equal(j.avaliar("VERSAO_DO_JOGO"), "4.57.3");
+  assert.equal(JSON.parse(ler("package.json")).version, "4.57.3");
   assert.equal(j.avaliar("obterProvedorDeAnuncios().nome"), "simulado");
 });
 

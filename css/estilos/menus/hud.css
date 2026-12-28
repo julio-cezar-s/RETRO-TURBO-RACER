@@ -1,0 +1,137 @@
+/* css/estilos/menus/hud.css
+   HUD (painel digital arcade) e botão de pausa.
+   Parte do antigo menus.css (4.57.3); a ordem dos arquivos em index.html é a ordem da cascata, então não troque a ordem. */
+
+/* =====================================================
+   HUD — PAINEL DIGITAL ARCADE
+===================================================== */
+
+#hud {
+  position: relative;
+  z-index: 20;
+
+  width: 100%;
+  min-height: 42px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  padding: 3px 6px;
+
+  background: linear-gradient(
+    180deg,
+    #18243a,
+    #090e1b
+  );
+
+  border: 2px solid #303e58;
+  border-radius: 3px;
+
+  box-shadow:
+    inset 0 0 10px rgba(0, 0, 0, 0.7),
+    0 2px 0 #05070e;
+}
+
+.hud-box {
+  position: relative;
+
+  min-width: 0;
+  flex: 1;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  padding: 5px 8px;
+
+  background: #080e19;
+  border: 1px solid #28617b;
+  border-left: 3px solid #00c9e8;
+  border-radius: 2px;
+
+  color: #ffffff;
+
+  font-size: 1rem;
+  font-weight: bold;
+
+  box-shadow:
+    inset 0 0 8px rgba(0, 0, 0, 0.8),
+    0 0 7px rgba(0, 229, 255, 0.12);
+}
+
+.hud-label {
+  color: #00dff5;
+
+  font-size: 0.62rem;
+  font-weight: bold;
+  letter-spacing: 1px;
+
+  white-space: nowrap;
+}
+
+#score,
+#speedometer,
+#distanceometer {
+  color: #fff2a6;
+
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+
+  text-shadow:
+    0 0 6px rgba(255, 220, 80, 0.4);
+  white-space: nowrap;
+}
+
+#speedometer small,
+#distanceometer + small {
+  color: #00e5ff;
+  font-size: 0.6rem;
+  font-weight: bold;
+}
+
+/* ==========================================
+   BOTÃO DE PAUSA
+========================================== */
+
+.hud-pause-btn {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 36px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 2px solid #ffbd35;
+  border-radius: 3px;
+
+  background: linear-gradient(
+    180deg,
+    #604014,
+    #251908
+  );
+
+  color: #ffe18a;
+  font-size: 1.15rem;
+  font-weight: bold;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 3px 0 #241605,
+    0 0 9px rgba(255, 190, 50, 0.2);
+}
+
+.hud-pause-btn:hover {
+  background: #946319;
+  box-shadow: 0 0 13px rgba(255, 190, 50, 0.5);
+}
+
+.hud-pause-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #241605;
+}

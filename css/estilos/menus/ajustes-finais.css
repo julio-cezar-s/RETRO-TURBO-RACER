@@ -1,0 +1,137 @@
+/* css/estilos/menus/ajustes-finais.css
+   Ajustes posteriores: loja de torres, barra mais compacta, botões organizados e painéis em duas colunas.
+   Parte do antigo menus.css (4.57.3); a ordem dos arquivos em index.html é a ordem da cascata, então não troque a ordem. */
+
+/* 4.43.0: loja com 9 torres (rola de lado) e barra da torre com estatísticas, habilidades e escolha de ramo */
+.defesa-loja-torres {
+  display: flex;
+  flex: 1 1 0;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.defesa-loja-torres::-webkit-scrollbar {
+  display: none;
+}
+
+.defesa-loja-torres .defesa-torre {
+  flex: 0 0 66px;
+}
+
+.defesa-onda-btn {
+  flex: 0 0 22%;
+}
+
+.defesa-sel-stats,
+.defesa-sel-hab {
+  flex: 1 1 100%;
+  order: 5;
+  font: 600 0.66rem monospace;
+  line-height: 1.25;
+  color: #cfe6ff;
+}
+
+.defesa-sel-hab {
+  color: #ffe9a8;
+  font-weight: 500;
+  font-size: 0.6rem;
+}
+
+.defesa-sel-hab:empty {
+  display: none;
+}
+
+.defesa-acao.hidden {
+  display: none;
+}
+
+.defesa-acao.defesa-ramo {
+  border-color: #ffd23f;
+  background: rgba(80, 70, 20, 0.85);
+  max-width: 48%;
+}
+
+/* barra da torre mais compacta: não cobre tanto do mapa */
+.defesa-selecao {
+  gap: 5px;
+  padding: 5px 8px;
+}
+
+.defesa-selecao .defesa-acao {
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 0.64rem;
+}
+
+.defesa-selecao .defesa-sel-nome {
+  font-size: 0.74rem;
+}
+
+
+/* Botões organizados (4.46.4) */
+
+/* A escolha de jogos tem as Opções sempre à vista no canto de cima (antes ficavam no fim da lista e sumiam no celular) */
+#hubScreen .hub-opcoes {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 12px;
+  min-height: 0;
+  font-size: 0.75rem;
+  z-index: 2;
+}
+
+/* Pausa do tiro no alto, no meio da tela: a base é do joystick e dos botões, e o canto de cima direito é do mapa */
+.tiro-pausa {
+  top: 8px;
+  bottom: auto;
+}
+
+.tiro-pausa.lab-pausa {
+  left: auto;
+  margin-left: 0;
+}
+
+/* Celular deitado: os painéis do tiro, do labirinto e da defesa usam duas colunas, para o Sair não ficar escondido */
+@media (max-height: 420px) and (min-aspect-ratio: 1/1) {
+  .tiro-painel-caixa {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    width: min(94%, 600px);
+    gap: 5px 8px;
+  }
+
+  .tiro-painel-caixa > * {
+    flex: 1 1 100%;
+  }
+
+  .tiro-painel-caixa > .menu-btn {
+    flex: 1 1 44%;
+  }
+
+  .tiro-painel-caixa > .hidden {
+    display: none;
+  }
+
+  /* As 8 fases cabem numa linha só */
+  .defesa-fases {
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin: 2px 0;
+  }
+
+  .defesa-fase {
+    min-width: 0;
+    flex: 1 1 0;
+    padding: 3px 2px;
+    font-size: 0.5rem;
+  }
+}

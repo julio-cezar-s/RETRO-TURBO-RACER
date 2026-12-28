@@ -29,7 +29,7 @@ const FORA_DO_ENVIO = [/^\.git(\/|$)/, /^node_modules(\/|$)/, /^www(\/|$)/, /^an
 const LOTES = [
   {
     nome: "Base, recursos, scripts e testes",
-    itens: ["index.html", "ultima-versao.js", "README.md", "package.json", "capacitor.config.json", ".gitignore", "css/", "audio/*", "scripts/", "tests/"],
+    itens: ["index.html", "ultima-versao.js", "README.md", "package.json", "capacitor.config.json", ".gitignore", "css/", "audio/*", "scripts/"],
   },
   {
     nome: "Motor do jogo: partida, pista, cenário, carros, oficina, obstáculos e dificuldade",
@@ -58,6 +58,10 @@ const LOTES = [
   {
     nome: "Jogo Corre-Corre",
     itens: ["js/rua/"],
+  },
+  {
+    nome: "Testes automatizados",
+    itens: ["tests/"],
   },
   {
     nome: "Efeitos sonoros gravados (CC0)",
