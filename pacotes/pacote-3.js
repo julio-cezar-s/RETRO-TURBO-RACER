@@ -1,3 +1,318 @@
+//@@ARQUIVO js/combo/parametros.js
+/* js/combo/parametros.js
+   AJUSTES do COMBO de pontuação. É aqui que se calibra o ritmo da escada.
+
+   O combo é um multiplicador que vale para a PARTIDA TODA e cresce a cada
+   obstáculo desviado sem encostar. Ele multiplica:
+     - a pontuação que corre com o tempo (0,5 por quadro)
+     - o bônus de cada desvio
+
+   (As quase-colisões têm a sua própria SEQUÊNCIA, de curta duração, em
+   quase-colisao/. As duas se somam, mas são coisas diferentes.)
+
+   Tudo que NÃO bate conta como desvio: carro, caminhão, moto, barreira,
+   cone e mancha de óleo que passaram sem tocar o jogador.
+   Bater em carro/caminhão/moto/barreira encerra a partida, então o combo
+   só perde força ao tropeçar num cone ou derrapar no óleo.
+*/
+
+const COMBO = {
+  // Sequência de desvios necessária para cada multiplicador (x1, x2, x3 ...)
+  degraus: [0, 6, 14, 26, 42, 64, 90, 120],
+
+  // Pontos base de cada desvio (× peso do tipo × multiplicador do combo)
+  bonusPorDesvio: 10,
+
+  // Quanto cada tipo vale na sequência. Veículos difíceis valem mais;
+  // cones e óleo valem pouco para fileiras deles não inflarem o combo.
+  pesoDoDesvio: {
+    civilian: 1,
+    police: 1,
+    truck: 2,
+    motorcycle: 2,
+    barrier: 1,
+    cone: 0.25,
+    oil: 0.5,
+  },
+
+  // Fração da sequência perdida em cada erro (1 = zera tudo, 0.5 = metade)
+  penalidade: {
+    tropeco: 0.5,       // bateu num cone
+    derrapagem: 0.5,    // passou no óleo
+  },
+};
+
+// Duração (em quadros) das animações do painel
+const COMBO_ANIMACAO = {
+  pulso: 24,       // painel "pulsa" ao subir de multiplicador
+  aviso: 80,       // texto "COMBO x4!" abaixo do painel
+  perda: 50,       // painel treme em vermelho ao perder
+};
+//@@ARQUIVO js/combo/deteccao.js
+/* js/combo/deteccao.js
+   Detecta o DESVIO: o obstáculo passou pelo jogador sem encostar.
+   Chamado pelo movimento a cada quadro, para cada obstáculo; cada um
+   conta uma única vez.
+*/
+
+function observarDesvio(obstaculo) {
+  if (obstaculo.desviado || obstaculo.atingido) return;
+  if (!jaPassouDoJogador(obstaculo)) return;
+
+  obstaculo.desviado = true;
+
+  registrarDesvio(obstaculo);
+}
+//@@ARQUIVO js/combo/pontuacao.js
+/* js/combo/pontuacao.js
+   Estado e regras do COMBO de pontuação.
+
+   Cada desvio soma à sequência (com o peso do tipo) e paga um bônus já
+   multiplicado. Ao atingir um degrau, o multiplicador sobe. Erros leves
+   (cone, óleo) tiram parte da sequência — o multiplicador pode cair.
+*/
+
+const combo = {
+  sequencia: 0,         // desvios acumulados (ponderados pelo tipo)
+  degrau: 0,            // 0 = x1, 1 = x2, ...
+  melhorDegrau: 0,
+  totalDeDesvios: 0,
+  pontosDeDesvios: 0,   // bônus ganhos só com desvios
+
+  // Animações do painel (quadros restantes)
+  pulso: 0,
+  aviso: 0,
+  avisoChave: "",          // chave do texto do aviso (traduzido ao desenhar)
+  avisoMultiplicador: 1,   // valor que entra no texto ({n})
+  avisoPerda: false,
+  perda: 0,
+};
+
+function reiniciarCombo() {
+  combo.sequencia = 0;
+  combo.degrau = 0;
+  combo.melhorDegrau = 0;
+  combo.totalDeDesvios = 0;
+  combo.pontosDeDesvios = 0;
+  combo.pulso = 0;
+  combo.aviso = 0;
+  combo.avisoChave = "";
+  combo.avisoMultiplicador = 1;
+  combo.avisoPerda = false;
+  combo.perda = 0;
+}
+
+function multiplicadorDeCombo() {
+  return combo.degrau + 1;
+}
+
+// Qual degrau uma dada sequência alcança
+function degrauDaSequencia(sequencia) {
+  let degrau = 0;
+
+  COMBO.degraus.forEach((minimo, i) => {
+    if (sequencia >= minimo) degrau = i;
+  });
+
+  return degrau;
+}
+
+function registrarDesvio(obstaculo) {
+  const peso = COMBO.pesoDoDesvio[obstaculo.type] ?? 1;
+
+  // Bônus calculado com o multiplicador de ANTES deste desvio
+  const base = Math.round(COMBO.bonusPorDesvio * peso * multiplicadorDeCombo());
+
+  // Entra pela pontuação central (bônus globais, como PONTOS x2, valem aqui também)
+  const pontos = adicionarPontos(base);
+
+  combo.sequencia += peso;
+  combo.totalDeDesvios++;
+  combo.pontosDeDesvios += pontos;
+
+  const novoDegrau = degrauDaSequencia(combo.sequencia);
+
+  if (novoDegrau > combo.degrau) {
+    combo.degrau = novoDegrau;
+    combo.melhorDegrau = Math.max(combo.melhorDegrau, novoDegrau);
+
+    combo.pulso = COMBO_ANIMACAO.pulso;
+    combo.aviso = COMBO_ANIMACAO.aviso;
+    combo.avisoChave = "combo.subiu";
+    combo.avisoMultiplicador = multiplicadorDeCombo();
+    combo.avisoPerda = false;
+
+    if (typeof tocarSomDeCombo === "function") tocarSomDeCombo(novoDegrau);
+  }
+}
+
+// motivo: "tropeco" | "derrapagem" (ver COMBO.penalidade)
+function penalizarCombo(motivo) {
+  if (combo.sequencia <= 0) return;
+
+  const fracao = COMBO.penalidade[motivo] ?? 1;
+  const degrauAntes = combo.degrau;
+
+  combo.sequencia = Math.floor(combo.sequencia * (1 - fracao));
+  combo.degrau = degrauDaSequencia(combo.sequencia);
+
+  combo.perda = COMBO_ANIMACAO.perda;
+
+  if (combo.degrau < degrauAntes) {
+    combo.aviso = COMBO_ANIMACAO.aviso;
+    combo.avisoChave = combo.degrau === 0 ? "combo.perdido" : "combo.caiu";
+    combo.avisoMultiplicador = multiplicadorDeCombo();
+    combo.avisoPerda = true;
+
+    if (typeof tocarSomDePerdaDeCombo === "function") tocarSomDePerdaDeCombo();
+  }
+}
+
+// Chamado a cada quadro: só anima o painel
+function atualizarCombo(dt) {
+  combo.pulso = Math.max(0, combo.pulso - dt);
+  combo.aviso = Math.max(0, combo.aviso - dt);
+  combo.perda = Math.max(0, combo.perda - dt);
+}
+
+// Linha para a tela de Game Over (vazia se não houve nenhum desvio)
+function resumoDeCombo() {
+  if (combo.totalDeDesvios === 0) return "";
+
+  return traduzir("resumo.combo", {
+    melhor: combo.melhorDegrau + 1,
+    desvios: combo.totalDeDesvios,
+    pontos: combo.pontosDeDesvios,
+  });
+}
+//@@ARQUIVO js/combo/hud.js
+/* js/combo/hud.js
+   Painel do COMBO no canto superior esquerdo do canvas:
+   multiplicador atual, barra de progresso até o próximo degrau e avisos
+   ao subir ou perder. Pulsa ao subir e treme em vermelho ao perder.
+*/
+
+// Cor de cada multiplicador (x1 ... x8): do frio ao quente
+const CORES_DO_COMBO = [
+  "#9fefff", "#37f2ff", "#7dffb0", "#ffd23f", "#ff8a2a", "#ff5a4a", "#ff2e63", "#d36bff",
+];
+
+function desenharPainelDeCombo() {
+  const x = 8;
+  const y = 8;
+  const largura = 104;
+  const altura = 38;
+
+  const cor = CORES_DO_COMBO[Math.min(combo.degrau, CORES_DO_COMBO.length - 1)];
+  const noMaximo = combo.degrau >= COMBO.degraus.length - 1;
+
+  // Progresso até o próximo degrau
+  const minimo = COMBO.degraus[combo.degrau];
+  const proximo = noMaximo ? minimo : COMBO.degraus[combo.degrau + 1];
+  const progresso = noMaximo ? 1 : (combo.sequencia - minimo) / (proximo - minimo);
+
+  const escala = 1 + 0.3 * (combo.pulso / COMBO_ANIMACAO.pulso);
+  const tremor = combo.perda > 0
+    ? Math.sin(combo.perda * 1.7) * 2.2 * (combo.perda / COMBO_ANIMACAO.perda)
+    : 0;
+
+  ctx.save();
+
+  // Fica discreto enquanto não há sequência
+  ctx.globalAlpha = combo.sequencia > 0 ? (VISTA.retrato ? 0.85 : 1) : (VISTA.retrato ? 0.4 : 0.6);
+
+  ctx.translate(x + largura / 2 + tremor, y + altura / 2);
+  ctx.scale(escala, escala);
+  ctx.translate(-largura / 2, -altura / 2);
+
+  // Painel
+  ctx.fillStyle = "rgba(6,12,24,0.72)";
+  ctx.fillRect(0, 0, largura, altura);
+
+  ctx.fillStyle = combo.perda > 0 ? "#ff4a5e" : cor;
+  ctx.fillRect(0, 0, 3, altura);
+
+  // Rótulo e multiplicador
+  ctx.textBaseline = "middle";
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(160,225,245,0.9)";
+  ctx.font = `700 8px ${HUD_FONTE}`;
+  ctx.fillText(traduzir("hud.combo"), 10, 9);
+
+  ctx.fillStyle = "rgba(160,225,245,0.65)";
+  ctx.font = `700 7px ${HUD_FONTE}`;
+  ctx.fillText(
+    noMaximo ? traduzir("hud.comboMaximo") : `${Math.floor(combo.sequencia)}/${proximo}`,
+    10, 20
+  );
+
+  ctx.textAlign = "right";
+  ctx.shadowColor = cor;
+  ctx.shadowBlur = noMaximo ? 10 : 5;
+  ctx.fillStyle = cor;
+  ctx.font = `900 22px ${HUD_FONTE}`;
+  ctx.fillText(`x${multiplicadorDeCombo()}`, largura - 8, 15);
+  ctx.shadowBlur = 0;
+
+  // Barra de progresso
+  ctx.fillStyle = "rgba(255,255,255,0.14)";
+  ctx.fillRect(8, altura - 9, largura - 16, 4);
+  ctx.fillStyle = cor;
+  ctx.fillRect(8, altura - 9, (largura - 16) * Math.max(0, Math.min(1, progresso)), 4);
+
+  ctx.restore();
+
+  desenharAvisoDeCombo(x + largura / 2, y + altura + 12, cor);
+}
+
+// "COMBO x4!" ao subir; "COMBO PERDIDO" ao cair
+function desenharAvisoDeCombo(cx, cy, cor) {
+  if (combo.aviso <= 0) return;
+
+  const t = combo.aviso / COMBO_ANIMACAO.aviso;
+
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, t * 3);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `900 13px ${HUD_FONTE}`;
+  ctx.lineWidth = 3;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(8,12,24,0.9)";
+
+  const texto = traduzir(combo.avisoChave, { n: combo.avisoMultiplicador });
+  const sobe = (1 - t) * -6;
+
+  ctx.strokeText(texto, cx, cy + sobe);
+  ctx.fillStyle = combo.avisoPerda ? "#ff4a5e" : cor;
+  ctx.fillText(texto, cx, cy + sobe);
+
+  ctx.restore();
+}
+//@@ARQUIVO js/combo/som.js
+/* js/combo/som.js
+   Sons do COMBO, sintetizados (audio/sintetizador.js):
+     - subir de multiplicador: dois toques ascendentes, mais agudos a cada degrau
+     - perder: queda de tom
+*/
+
+function tocarSomDeCombo(degrau) {
+  // Sons gravados: cada degrau sobe um tom (a pasta audio/sons tem 5 degraus)
+  if (typeof tocarAmostra === "function" && tocarAmostra(`comboDegrau${Math.max(1, Math.min(5, degrau))}`, { volume: 0.8 })) return;
+
+  // Sobe um tom (2 semitons) por degrau
+  const base = 392 * Math.pow(2, (degrau * 2) / 12);
+
+  tocarNota({ freq: base, duracao: 0.16, volume: 0.12, tipo: "square" });
+  tocarNota({ freq: base * 1.5, atraso: 0.09, duracao: 0.24, volume: 0.12, tipo: "square" });
+}
+
+function tocarSomDePerdaDeCombo() {
+  if (typeof tocarAmostra === "function" && tocarAmostra("comboPerdido", { volume: 0.7 })) return;
+
+  tocarNota({ freq: 330, freqFinal: 110, duracao: 0.32, volume: 0.13, tipo: "sawtooth" });
+}
 //@@ARQUIVO js/quase-colisao/parametros.js
 /* js/quase-colisao/parametros.js
    AJUSTES da quase-colisão. É aqui que se calibra o "risco e recompensa".

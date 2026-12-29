@@ -2030,31 +2030,30 @@ function desenharFaixaDaRoda(c, wx, y, w, h, cor) {
 
   c.restore();
 }
-//@@ARQUIVO js/carros/estilos.js
-// =====================================================
-// RETRO TURBO RACER
-// Estilos de carroceria dos carros do jogador (4.6.0)
-// =====================================================
-//
-// Cada carro tem um "estilo" (carros/catalogo.js) com uma carroceria PRÓPRIA, vista de trás:
-//
-//   esportivo  Rubro      o desenho original (player-carroceria.js e player-detalhes.js, intocados)
-//   classico   Cobalto    coupé clássico: quadris arredondados, cabine alta, parachoque cromado, lanternas redondas
-//   cunha      Solar      supercarro em cunha: baixo, de arestas vivas, tampa do motor com venezianas, lanternas em Y
-//   muscular   Viper      muscle car: ombros largos, vidro traseiro reto, painel preto com 4 lanternas, escapes grossos
-//   hiper      Fantasma   hiper-esportivo: formas curvas, metade de baixo em carbono, espinha central e barra de luz
-//   furtivo    Noturno    furtivo facetado: painéis angulares, lanterna em fenda e escape central
-//
-// São formas ORIGINAIS (nenhuma marca, logotipo ou modelo real é copiado). Todos cabem na mesma caixa
-// do carro (x, y, w, h), então a hitbox (84% da largura) e a física NÃO mudam com o estilo.
-// A paleta (carro.paleta) continua mandando nas cores: a pintura da oficina vale para todos os estilos.
-//
-// Cada estilo desenha o carro SEM as rodas/sombra (drawPlayerBase, que é comum) e informa onde ficam
-// as lanternas (para o brilho) e os escapes (para as chamas do turbo), em frações da caixa.
+//@@ARQUIVO js/carros/estilos/ferramentas.js
+/* js/carros/estilos/ferramentas.js
+   ESTILOS DE CARRO (4.6.0), ferramentas comuns: o que todos os estilos usam (marcar polígono, degradês do corpo, do vidro e
+   do cromo, placa, escape redondo e luz redonda).
 
-// -----------------------------------------------------
-// FERRAMENTAS COMUNS
-// -----------------------------------------------------
+   Cada carro tem um "estilo" (carros/catalogo.js) com uma carroceria PRÓPRIA, vista de trás:
+     esportivo  Rubro      o desenho original (player-carroceria.js e player-detalhes.js, intocados)
+     classico   Cobalto    coupé clássico: quadris arredondados, cabine alta, parachoque cromado, lanternas redondas
+     cunha      Solar      supercarro em cunha: baixo, de arestas vivas, tampa do motor com venezianas, lanternas em Y
+     muscular   Viper      muscle car: ombros largos, vidro traseiro reto, painel preto com 4 lanternas, escapes grossos
+     hiper      Fantasma   hiper-esportivo: formas curvas, metade de baixo em carbono, espinha central e barra de luz
+     furtivo    Noturno    furtivo facetado: painéis angulares, lanterna em fenda e escape central
+
+   São formas ORIGINAIS (nenhuma marca, logotipo ou modelo real é copiado). Todos cabem na mesma caixa
+   do carro (x, y, w, h), então a hitbox (84% da largura) e a física NÃO mudam com o estilo.
+   A paleta (carro.paleta) continua mandando nas cores: a pintura da oficina vale para todos os estilos.
+
+   Cada estilo desenha o carro SEM as rodas/sombra (drawPlayerBase, que é comum) e informa onde ficam
+   as lanternas (para o brilho) e os escapes (para as chamas do turbo), em frações da caixa.
+
+   Arquivos (pasta js/carros/estilos/, desde a 4.58.3): ferramentas · classico · cunha · muscular · hiper · furtivo · tabela.
+   Cada estilo é uma função principal que chama partes menores (carroceria, vidro, lanternas...), passando as variáveis
+   comuns (p, l, X, Y...) por um objeto P.
+*/
 
 function marcarPontos(c, x, y, w, h, pontos) {
   c.beginPath();
@@ -2160,12 +2159,14 @@ function desenharLuzRedonda(c, cx, cy, raio, l) {
   c.arc(cx - raio * 0.25, cy - raio * 0.3, raio * 0.22, 0, Math.PI * 2);
   c.fill();
 }
+//@@ARQUIVO js/carros/estilos/classico.js
+/* js/carros/estilos/classico.js
+   ESTILOS DE CARRO: CLÁSSICO, coupé dos anos 60/70.
+   Quadris arredondados, cabine alta, para-choque cromado e lanternas redondas.
+*/
 
-// -----------------------------------------------------
-// CLÁSSICO — coupé dos anos 60/70
-// -----------------------------------------------------
-
-function desenharCarroClassico(c, x, y, w, h, carro) {
+// Quadris largos e arredondados (as rodas aparecem por baixo).
+function carroClassicoQuadris(c, x, y, w, h, carro, P) {
   const p = carro.paleta;
   const l = p.lanterna;
   const X = (f) => x + w * f;
@@ -2190,6 +2191,13 @@ function desenharCarroClassico(c, x, y, w, h, carro) {
   c.lineWidth = 1.8;
   c.stroke();
 
+  Object.assign(P, { p, l, X, Y, corpo });
+}
+
+// Cabine alta e arredondada, com a faixa de corrida no teto.
+function carroClassicoCabine(c, x, y, w, h, carro, P) {
+  const { X, Y, corpo } = P;
+
   // Cabine alta e arredondada
   c.fillStyle = corpo;
   c.beginPath();
@@ -2207,6 +2215,11 @@ function desenharCarroClassico(c, x, y, w, h, carro) {
 
   // Faixa de corrida no teto
   desenharListraDoCarro(c, x, Y(0.04), w, h * 0.06, carro.listra);
+}
+
+// Vidro traseiro grande e curvo, com moldura cromada e reflexo.
+function carroClassicoVidro(c, x, y, w, h, carro, P) {
+  const { X, Y } = P;
 
   // Vidro traseiro grande e curvo, com moldura cromada
   c.fillStyle = degradeDoVidro(c, y, h, 0.09, 0.42);
@@ -2230,6 +2243,11 @@ function desenharCarroClassico(c, x, y, w, h, carro) {
   c.lineTo(X(0.30), Y(0.34));
   c.closePath();
   c.fill();
+}
+
+// Reflexo no alto dos quadris, tampa do porta-malas e friso cromado.
+function carroClassicoReflexos(c, x, y, w, h, carro, P) {
+  const { p, X, Y } = P;
 
   // Reflexo no alto dos quadris e tampa do porta-malas
   c.strokeStyle = p.reflexoFinal;
@@ -2250,6 +2268,11 @@ function desenharCarroClassico(c, x, y, w, h, carro) {
   c.beginPath();
   c.roundRect(X(0.45), Y(0.50), w * 0.10, h * 0.022, 2);
   c.fill();
+}
+
+// Fundo escuro sob os quadris e os escapes cromados redondos.
+function carroClassicoFundo(c, x, y, w, h, carro, P) {
+  const { X, Y } = P;
 
   // Fundo escuro sob os quadris
   c.fillStyle = "#07090e";
@@ -2264,6 +2287,11 @@ function desenharCarroClassico(c, x, y, w, h, carro) {
   // Escapes cromados redondos
   desenharEscapeRedondo(c, X(0.30), Y(0.865), w * 0.036);
   desenharEscapeRedondo(c, X(0.70), Y(0.865), w * 0.036);
+}
+
+// Para-choque cromado com para-choquinhos verticais.
+function carroClassicoParachoque(c, x, y, w, h, carro, P) {
+  const { X, Y } = P;
 
   // Para-choque cromado com para-choquinhos verticais
   c.fillStyle = degradeDeCromo(c, X(0.5), Y(0.715), Y(0.785));
@@ -2282,6 +2310,11 @@ function desenharCarroClassico(c, x, y, w, h, carro) {
     c.fill();
     c.stroke();
   });
+}
+
+// Placa e lanternas redondas grandes, com aro cromado, e luz de ré pequena.
+function carroClassicoLanternas(c, x, y, w, h, carro, P) {
+  const { l, X, Y } = P;
 
   // Placa
   desenharPlacaDoEstilo(c, x, y, w, h, 0.405, 0.605, 0.19, 0.088);
@@ -2312,11 +2345,26 @@ function desenharCarroClassico(c, x, y, w, h, carro) {
   });
 }
 
-// -----------------------------------------------------
-// CUNHA — supercarro baixo, de arestas vivas
-// -----------------------------------------------------
+// Desenha o carro de estilo clássico (Cobalto) dentro da caixa x, y, w, h
+function desenharCarroClassico(c, x, y, w, h, carro) {
+  const P = {};  // variáveis compartilhadas entre as partes do desenho
 
-function desenharCarroEmCunha(c, x, y, w, h, carro) {
+  carroClassicoQuadris(c, x, y, w, h, carro, P);
+  carroClassicoCabine(c, x, y, w, h, carro, P);
+  carroClassicoVidro(c, x, y, w, h, carro, P);
+  carroClassicoReflexos(c, x, y, w, h, carro, P);
+  carroClassicoFundo(c, x, y, w, h, carro, P);
+  carroClassicoParachoque(c, x, y, w, h, carro, P);
+  carroClassicoLanternas(c, x, y, w, h, carro, P);
+}
+//@@ARQUIVO js/carros/estilos/cunha.js
+/* js/carros/estilos/cunha.js
+   ESTILOS DE CARRO: CUNHA, supercarro baixo, de arestas vivas.
+   Tampa do motor com venezianas, painel traseiro com saídas hexagonais e lanternas em Y.
+*/
+
+// Silhueta em cunha: o corpo todo em um polígono.
+function carroCunhaCorpo(c, x, y, w, h, carro, P) {
   const p = carro.paleta;
   const l = p.lanterna;
   const X = (f) => x + w * f;
@@ -2332,6 +2380,13 @@ function desenharCarroEmCunha(c, x, y, w, h, carro) {
   c.strokeStyle = p.contorno;
   c.lineWidth = 1.8;
   c.stroke();
+
+  Object.assign(P, { p, l, X, Y });
+}
+
+// Arestas (vinco do teto aos cantos), entradas de ar nos ombros e janelinha traseira.
+function carroCunhaArestas(c, x, y, w, h, carro, P) {
+  const { p, X, Y } = P;
 
   // Arestas: o "vinco" que vai do teto aos cantos
   c.strokeStyle = p.reflexoFinal;
@@ -2360,6 +2415,11 @@ function desenharCarroEmCunha(c, x, y, w, h, carro) {
   c.strokeStyle = p.vidroBorda;
   c.lineWidth = 1.2;
   c.stroke();
+}
+
+// Tampa do motor com venezianas e nervura central com a listra.
+function carroCunhaTampa(c, x, y, w, h, carro, P) {
+  const { p, X, Y } = P;
 
   // Tampa do motor com venezianas
   c.fillStyle = "#07090d";
@@ -2386,6 +2446,11 @@ function desenharCarroEmCunha(c, x, y, w, h, carro) {
 
   desenharListraDoCarro(c, x, Y(0.07), w, h * 0.10, carro.listra);
   desenharListraDoCarro(c, x, Y(0.20), w, h * 0.32, carro.listra);
+}
+
+// Painel traseiro preto com saídas hexagonais, placa e lanternas angulares em "Y".
+function carroCunhaTraseira(c, x, y, w, h, carro, P) {
+  const { l, Y } = P;
 
   // Painel traseiro preto com saídas de ar hexagonais
   c.fillStyle = "#07090d";
@@ -2420,6 +2485,11 @@ function desenharCarroEmCunha(c, x, y, w, h, carro) {
     c.fill();
     c.fillStyle = gl;
   });
+}
+
+// Difusor em degraus com aletas e os dois escapes centrais.
+function carroCunhaDifusor(c, x, y, w, h, carro, P) {
+  const { X, Y } = P;
 
   // Difusor em degraus com aletas
   c.fillStyle = "#030509";
@@ -2439,11 +2509,24 @@ function desenharCarroEmCunha(c, x, y, w, h, carro) {
   desenharPlacaDoEstilo(c, x, y, w, h, 0.43, 0.745, 0.14, 0.06);
 }
 
-// -----------------------------------------------------
-// MUSCULAR — muscle car largo e quadrado
-// -----------------------------------------------------
+// Desenha o carro de estilo cunha (Solar) dentro da caixa x, y, w, h
+function desenharCarroEmCunha(c, x, y, w, h, carro) {
+  const P = {};  // variáveis compartilhadas entre as partes do desenho
 
-function desenharCarroMuscular(c, x, y, w, h, carro) {
+  carroCunhaCorpo(c, x, y, w, h, carro, P);
+  carroCunhaArestas(c, x, y, w, h, carro, P);
+  carroCunhaTampa(c, x, y, w, h, carro, P);
+  carroCunhaTraseira(c, x, y, w, h, carro, P);
+  carroCunhaDifusor(c, x, y, w, h, carro, P);
+}
+//@@ARQUIVO js/carros/estilos/muscular.js
+/* js/carros/estilos/muscular.js
+   ESTILOS DE CARRO: MUSCULAR, muscle car largo e quadrado.
+   Ombros largos, vidro traseiro reto, painel preto com quatro lanternas e escapes grossos.
+*/
+
+// Ombros largos e quadrados.
+function carroMuscularOmbros(c, x, y, w, h, carro, P) {
   const p = carro.paleta;
   const l = p.lanterna;
   const X = (f) => x + w * f;
@@ -2468,6 +2551,13 @@ function desenharCarroMuscular(c, x, y, w, h, carro) {
   c.strokeStyle = p.contorno;
   c.lineWidth = 1.8;
   c.stroke();
+
+  Object.assign(P, { p, l, X, Y, corpo });
+}
+
+// Cabine baixa de teto reto, listras dobradas e vidro traseiro largo.
+function carroMuscularCabine(c, x, y, w, h, carro, P) {
+  const { p, X, Y, corpo } = P;
 
   // Cabine baixa de teto reto
   c.fillStyle = corpo;
@@ -2497,6 +2587,11 @@ function desenharCarroMuscular(c, x, y, w, h, carro) {
   c.fillStyle = "rgba(105, 178, 218, 0.3)";
   marcarPontos(c, x, y, w, h, [[0.31, 0.205], [0.43, 0.205], [0.37, 0.37], [0.27, 0.37]]);
   c.fill();
+}
+
+// Rabo de pato, tampa do porta-malas e painel preto com as quatro lanternas redondas.
+function carroMuscularTraseira(c, x, y, w, h, carro, P) {
+  const { p, l, X, Y } = P;
 
   // Rabo de pato e tampa do porta-malas
   c.fillStyle = "#12151c";
@@ -2520,6 +2615,11 @@ function desenharCarroMuscular(c, x, y, w, h, carro) {
   [0.15, 0.275, 0.725, 0.85].forEach((fx) => desenharLuzRedonda(c, X(fx), Y(0.63), w * 0.048, l));
 
   desenharPlacaDoEstilo(c, x, y, w, h, 0.405, 0.575, 0.19, 0.088);
+}
+
+// Para-choque grosso com entrada de ar central e escapes grossos nas pontas.
+function carroMuscularParachoque(c, x, y, w, h, carro, P) {
+  const { p, X, Y } = P;
 
   // Para-choque grosso com entrada de ar central
   const gb = c.createLinearGradient(0, Y(0.73), 0, Y(0.89));
@@ -2550,11 +2650,23 @@ function desenharCarroMuscular(c, x, y, w, h, carro) {
   desenharEscapeRedondo(c, X(0.765), Y(0.87), w * 0.05);
 }
 
-// -----------------------------------------------------
-// HIPER — formas curvas, metade de baixo em carbono, espinha central
-// -----------------------------------------------------
+// Desenha o carro de estilo muscular (Viper) dentro da caixa x, y, w, h
+function desenharCarroMuscular(c, x, y, w, h, carro) {
+  const P = {};  // variáveis compartilhadas entre as partes do desenho
 
-function desenharCarroHiper(c, x, y, w, h, carro) {
+  carroMuscularOmbros(c, x, y, w, h, carro, P);
+  carroMuscularCabine(c, x, y, w, h, carro, P);
+  carroMuscularTraseira(c, x, y, w, h, carro, P);
+  carroMuscularParachoque(c, x, y, w, h, carro, P);
+}
+//@@ARQUIVO js/carros/estilos/hiper.js
+/* js/carros/estilos/hiper.js
+   ESTILOS DE CARRO: HIPER, formas curvas, metade de baixo em carbono, espinha central.
+   Barra de luz de ponta a ponta e três escapes.
+*/
+
+// Carroceria toda curva (o contorno que as outras partes reaproveitam).
+function carroHiperCarroceria(c, x, y, w, h, carro, P) {
   const p = carro.paleta;
   const l = p.lanterna;
   const X = (f) => x + w * f;
@@ -2578,6 +2690,13 @@ function desenharCarroHiper(c, x, y, w, h, carro) {
   c.fillStyle = degradeDoCorpo(c, x, y, w, p);
   corpoPath();
   c.fill();
+
+  Object.assign(P, { p, l, X, Y, corpoPath });
+}
+
+// Metade de baixo em carbono escuro, com a trama do carbono.
+function carroHiperCarbono(c, x, y, w, h, carro, P) {
+  const { p, X, Y, corpoPath } = P;
 
   // Metade de baixo em carbono escuro (dois tons)
   c.save();
@@ -2616,6 +2735,11 @@ function desenharCarroHiper(c, x, y, w, h, carro) {
   c.lineWidth = 1.8;
   corpoPath();
   c.stroke();
+}
+
+// Vidro pequeno e oval e os reflexos nos ombros.
+function carroHiperVidro(c, x, y, w, h, carro, P) {
+  const { p, X, Y } = P;
 
   // Vidro pequeno e oval
   c.fillStyle = degradeDoVidro(c, y, h, 0.09, 0.32);
@@ -2649,6 +2773,11 @@ function desenharCarroHiper(c, x, y, w, h, carro) {
   c.moveTo(X(0.92), Y(0.42));
   c.quadraticCurveTo(X(0.87), Y(0.22), X(0.72), Y(0.12));
   c.stroke();
+}
+
+// Espinha central (nervura na cor do carro, do teto ao rabo) e a barra de luz contínua.
+function carroHiperEspinha(c, x, y, w, h, carro, P) {
+  const { p, l, X, Y } = P;
 
   // Espinha central: a nervura na cor do carro, do teto ao rabo
   const espinha = c.createLinearGradient(X(0.46), 0, X(0.54), 0);
@@ -2687,6 +2816,13 @@ function desenharCarroHiper(c, x, y, w, h, carro) {
   c.fillStyle = l.led;
   c.fillRect(X(0.10), Y(0.563), w * 0.80, h * 0.007);
 
+  Object.assign(P, { espinha, barra });
+}
+
+// A espinha cruza a barra, placa em cima dela e escapes (um oval grande e dois menores).
+function carroHiperTraseira(c, x, y, w, h, carro, P) {
+  const { X, Y, espinha, barra } = P;
+
   // A espinha cruza a barra
   c.fillStyle = espinha;
   c.fillRect(X(0.47), Y(0.54), w * 0.06, h * 0.06);
@@ -2713,11 +2849,24 @@ function desenharCarroHiper(c, x, y, w, h, carro) {
   [0.375, 0.458, 0.542, 0.625].forEach((fx) => desenharEscapeRedondo(c, X(fx), Y(0.8525), w * 0.028));
 }
 
-// -----------------------------------------------------
-// FURTIVO — painéis angulares e lanterna em fenda
-// -----------------------------------------------------
+// Desenha o carro de estilo hiper-esportivo (Fantasma) dentro da caixa x, y, w, h
+function desenharCarroHiper(c, x, y, w, h, carro) {
+  const P = {};  // variáveis compartilhadas entre as partes do desenho
 
-function desenharCarroFurtivo(c, x, y, w, h, carro) {
+  carroHiperCarroceria(c, x, y, w, h, carro, P);
+  carroHiperCarbono(c, x, y, w, h, carro, P);
+  carroHiperVidro(c, x, y, w, h, carro, P);
+  carroHiperEspinha(c, x, y, w, h, carro, P);
+  carroHiperTraseira(c, x, y, w, h, carro, P);
+}
+//@@ARQUIVO js/carros/estilos/furtivo.js
+/* js/carros/estilos/furtivo.js
+   ESTILOS DE CARRO: FURTIVO, painéis angulares e lanterna em fenda.
+   Facetas de tons diferentes, listra central em duas partes e escape hexagonal.
+*/
+
+// Contorno facetado e painéis (cada faceta com um tom diferente, como uma peça dobrada).
+function carroFurtivoPaineis(c, x, y, w, h, carro, P) {
   const p = carro.paleta;
   const l = p.lanterna;
   const X = (f) => x + w * f;
@@ -2761,6 +2910,13 @@ function desenharCarroFurtivo(c, x, y, w, h, carro) {
   marcarPontos(c, x, y, w, h, contorno);
   c.stroke();
 
+  Object.assign(P, { p, l, Y });
+}
+
+// Vidro (hexágono achatado), listra central e painel traseiro escuro.
+function carroFurtivoCabine(c, x, y, w, h, carro, P) {
+  const { p, Y } = P;
+
   // Vidro: um hexágono achatado
   c.fillStyle = degradeDoVidro(c, y, h, 0.19, 0.33);
   marcarPontos(c, x, y, w, h, [[0.36, 0.21], [0.64, 0.21], [0.76, 0.31], [0.24, 0.31]]);
@@ -2783,6 +2939,11 @@ function desenharCarroFurtivo(c, x, y, w, h, carro) {
   c.lineWidth = 1.2;
   marcarPontos(c, x, y, w, h, [[0.17, 0.54], [0.83, 0.54], [0.975, 0.80], [0.90, 0.94], [0.10, 0.94], [0.025, 0.80]]);
   c.stroke();
+}
+
+// Lanterna em fenda (linha fina de ponta a ponta) e difusor em ponta com escape hexagonal.
+function carroFurtivoTraseira(c, x, y, w, h, carro, P) {
+  const { l, Y } = P;
 
   // Lanterna em fenda: uma linha fina de ponta a ponta, com um corte no meio
   const fenda = c.createLinearGradient(0, Y(0.575), 0, Y(0.625));
@@ -2828,9 +2989,20 @@ function desenharCarroFurtivo(c, x, y, w, h, carro) {
   desenharPlacaDoEstilo(c, x, y, w, h, 0.42, 0.67, 0.16, 0.075);
 }
 
-// -----------------------------------------------------
-// TABELA DE ESTILOS
-// -----------------------------------------------------
+// Desenha o carro de estilo furtivo (Noturno) dentro da caixa x, y, w, h
+function desenharCarroFurtivo(c, x, y, w, h, carro) {
+  const P = {};  // variáveis compartilhadas entre as partes do desenho
+
+  carroFurtivoPaineis(c, x, y, w, h, carro, P);
+  carroFurtivoCabine(c, x, y, w, h, carro, P);
+  carroFurtivoTraseira(c, x, y, w, h, carro, P);
+}
+//@@ARQUIVO js/carros/estilos/tabela.js
+/* js/carros/estilos/tabela.js
+   ESTILOS DE CARRO: a tabela que liga cada estilo à sua função de desenho, às lanternas e aos escapes.
+   Carrega depois dos desenhos (a tabela guarda as funções).
+*/
+
 //   luzes:   posições (fração da largura) onde as lanternas brilham, e luzY (fração da altura)
 //   escapes: onde saem as chamas do turbo (fração da caixa)
 // O estilo "esportivo" (Rubro) não está aqui: usa as funções originais de player-carroceria.js.
@@ -5069,319 +5241,4 @@ function drawObstacle(obstaculo) {
   }
 
   ctx.restore();
-}
-//@@ARQUIVO js/combo/parametros.js
-/* js/combo/parametros.js
-   AJUSTES do COMBO de pontuação. É aqui que se calibra o ritmo da escada.
-
-   O combo é um multiplicador que vale para a PARTIDA TODA e cresce a cada
-   obstáculo desviado sem encostar. Ele multiplica:
-     - a pontuação que corre com o tempo (0,5 por quadro)
-     - o bônus de cada desvio
-
-   (As quase-colisões têm a sua própria SEQUÊNCIA, de curta duração, em
-   quase-colisao/. As duas se somam, mas são coisas diferentes.)
-
-   Tudo que NÃO bate conta como desvio: carro, caminhão, moto, barreira,
-   cone e mancha de óleo que passaram sem tocar o jogador.
-   Bater em carro/caminhão/moto/barreira encerra a partida, então o combo
-   só perde força ao tropeçar num cone ou derrapar no óleo.
-*/
-
-const COMBO = {
-  // Sequência de desvios necessária para cada multiplicador (x1, x2, x3 ...)
-  degraus: [0, 6, 14, 26, 42, 64, 90, 120],
-
-  // Pontos base de cada desvio (× peso do tipo × multiplicador do combo)
-  bonusPorDesvio: 10,
-
-  // Quanto cada tipo vale na sequência. Veículos difíceis valem mais;
-  // cones e óleo valem pouco para fileiras deles não inflarem o combo.
-  pesoDoDesvio: {
-    civilian: 1,
-    police: 1,
-    truck: 2,
-    motorcycle: 2,
-    barrier: 1,
-    cone: 0.25,
-    oil: 0.5,
-  },
-
-  // Fração da sequência perdida em cada erro (1 = zera tudo, 0.5 = metade)
-  penalidade: {
-    tropeco: 0.5,       // bateu num cone
-    derrapagem: 0.5,    // passou no óleo
-  },
-};
-
-// Duração (em quadros) das animações do painel
-const COMBO_ANIMACAO = {
-  pulso: 24,       // painel "pulsa" ao subir de multiplicador
-  aviso: 80,       // texto "COMBO x4!" abaixo do painel
-  perda: 50,       // painel treme em vermelho ao perder
-};
-//@@ARQUIVO js/combo/deteccao.js
-/* js/combo/deteccao.js
-   Detecta o DESVIO: o obstáculo passou pelo jogador sem encostar.
-   Chamado pelo movimento a cada quadro, para cada obstáculo; cada um
-   conta uma única vez.
-*/
-
-function observarDesvio(obstaculo) {
-  if (obstaculo.desviado || obstaculo.atingido) return;
-  if (!jaPassouDoJogador(obstaculo)) return;
-
-  obstaculo.desviado = true;
-
-  registrarDesvio(obstaculo);
-}
-//@@ARQUIVO js/combo/pontuacao.js
-/* js/combo/pontuacao.js
-   Estado e regras do COMBO de pontuação.
-
-   Cada desvio soma à sequência (com o peso do tipo) e paga um bônus já
-   multiplicado. Ao atingir um degrau, o multiplicador sobe. Erros leves
-   (cone, óleo) tiram parte da sequência — o multiplicador pode cair.
-*/
-
-const combo = {
-  sequencia: 0,         // desvios acumulados (ponderados pelo tipo)
-  degrau: 0,            // 0 = x1, 1 = x2, ...
-  melhorDegrau: 0,
-  totalDeDesvios: 0,
-  pontosDeDesvios: 0,   // bônus ganhos só com desvios
-
-  // Animações do painel (quadros restantes)
-  pulso: 0,
-  aviso: 0,
-  avisoChave: "",          // chave do texto do aviso (traduzido ao desenhar)
-  avisoMultiplicador: 1,   // valor que entra no texto ({n})
-  avisoPerda: false,
-  perda: 0,
-};
-
-function reiniciarCombo() {
-  combo.sequencia = 0;
-  combo.degrau = 0;
-  combo.melhorDegrau = 0;
-  combo.totalDeDesvios = 0;
-  combo.pontosDeDesvios = 0;
-  combo.pulso = 0;
-  combo.aviso = 0;
-  combo.avisoChave = "";
-  combo.avisoMultiplicador = 1;
-  combo.avisoPerda = false;
-  combo.perda = 0;
-}
-
-function multiplicadorDeCombo() {
-  return combo.degrau + 1;
-}
-
-// Qual degrau uma dada sequência alcança
-function degrauDaSequencia(sequencia) {
-  let degrau = 0;
-
-  COMBO.degraus.forEach((minimo, i) => {
-    if (sequencia >= minimo) degrau = i;
-  });
-
-  return degrau;
-}
-
-function registrarDesvio(obstaculo) {
-  const peso = COMBO.pesoDoDesvio[obstaculo.type] ?? 1;
-
-  // Bônus calculado com o multiplicador de ANTES deste desvio
-  const base = Math.round(COMBO.bonusPorDesvio * peso * multiplicadorDeCombo());
-
-  // Entra pela pontuação central (bônus globais, como PONTOS x2, valem aqui também)
-  const pontos = adicionarPontos(base);
-
-  combo.sequencia += peso;
-  combo.totalDeDesvios++;
-  combo.pontosDeDesvios += pontos;
-
-  const novoDegrau = degrauDaSequencia(combo.sequencia);
-
-  if (novoDegrau > combo.degrau) {
-    combo.degrau = novoDegrau;
-    combo.melhorDegrau = Math.max(combo.melhorDegrau, novoDegrau);
-
-    combo.pulso = COMBO_ANIMACAO.pulso;
-    combo.aviso = COMBO_ANIMACAO.aviso;
-    combo.avisoChave = "combo.subiu";
-    combo.avisoMultiplicador = multiplicadorDeCombo();
-    combo.avisoPerda = false;
-
-    if (typeof tocarSomDeCombo === "function") tocarSomDeCombo(novoDegrau);
-  }
-}
-
-// motivo: "tropeco" | "derrapagem" (ver COMBO.penalidade)
-function penalizarCombo(motivo) {
-  if (combo.sequencia <= 0) return;
-
-  const fracao = COMBO.penalidade[motivo] ?? 1;
-  const degrauAntes = combo.degrau;
-
-  combo.sequencia = Math.floor(combo.sequencia * (1 - fracao));
-  combo.degrau = degrauDaSequencia(combo.sequencia);
-
-  combo.perda = COMBO_ANIMACAO.perda;
-
-  if (combo.degrau < degrauAntes) {
-    combo.aviso = COMBO_ANIMACAO.aviso;
-    combo.avisoChave = combo.degrau === 0 ? "combo.perdido" : "combo.caiu";
-    combo.avisoMultiplicador = multiplicadorDeCombo();
-    combo.avisoPerda = true;
-
-    if (typeof tocarSomDePerdaDeCombo === "function") tocarSomDePerdaDeCombo();
-  }
-}
-
-// Chamado a cada quadro: só anima o painel
-function atualizarCombo(dt) {
-  combo.pulso = Math.max(0, combo.pulso - dt);
-  combo.aviso = Math.max(0, combo.aviso - dt);
-  combo.perda = Math.max(0, combo.perda - dt);
-}
-
-// Linha para a tela de Game Over (vazia se não houve nenhum desvio)
-function resumoDeCombo() {
-  if (combo.totalDeDesvios === 0) return "";
-
-  return traduzir("resumo.combo", {
-    melhor: combo.melhorDegrau + 1,
-    desvios: combo.totalDeDesvios,
-    pontos: combo.pontosDeDesvios,
-  });
-}
-//@@ARQUIVO js/combo/hud.js
-/* js/combo/hud.js
-   Painel do COMBO no canto superior esquerdo do canvas:
-   multiplicador atual, barra de progresso até o próximo degrau e avisos
-   ao subir ou perder. Pulsa ao subir e treme em vermelho ao perder.
-*/
-
-// Cor de cada multiplicador (x1 ... x8): do frio ao quente
-const CORES_DO_COMBO = [
-  "#9fefff", "#37f2ff", "#7dffb0", "#ffd23f", "#ff8a2a", "#ff5a4a", "#ff2e63", "#d36bff",
-];
-
-function desenharPainelDeCombo() {
-  const x = 8;
-  const y = 8;
-  const largura = 104;
-  const altura = 38;
-
-  const cor = CORES_DO_COMBO[Math.min(combo.degrau, CORES_DO_COMBO.length - 1)];
-  const noMaximo = combo.degrau >= COMBO.degraus.length - 1;
-
-  // Progresso até o próximo degrau
-  const minimo = COMBO.degraus[combo.degrau];
-  const proximo = noMaximo ? minimo : COMBO.degraus[combo.degrau + 1];
-  const progresso = noMaximo ? 1 : (combo.sequencia - minimo) / (proximo - minimo);
-
-  const escala = 1 + 0.3 * (combo.pulso / COMBO_ANIMACAO.pulso);
-  const tremor = combo.perda > 0
-    ? Math.sin(combo.perda * 1.7) * 2.2 * (combo.perda / COMBO_ANIMACAO.perda)
-    : 0;
-
-  ctx.save();
-
-  // Fica discreto enquanto não há sequência
-  ctx.globalAlpha = combo.sequencia > 0 ? (VISTA.retrato ? 0.85 : 1) : (VISTA.retrato ? 0.4 : 0.6);
-
-  ctx.translate(x + largura / 2 + tremor, y + altura / 2);
-  ctx.scale(escala, escala);
-  ctx.translate(-largura / 2, -altura / 2);
-
-  // Painel
-  ctx.fillStyle = "rgba(6,12,24,0.72)";
-  ctx.fillRect(0, 0, largura, altura);
-
-  ctx.fillStyle = combo.perda > 0 ? "#ff4a5e" : cor;
-  ctx.fillRect(0, 0, 3, altura);
-
-  // Rótulo e multiplicador
-  ctx.textBaseline = "middle";
-
-  ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(160,225,245,0.9)";
-  ctx.font = `700 8px ${HUD_FONTE}`;
-  ctx.fillText(traduzir("hud.combo"), 10, 9);
-
-  ctx.fillStyle = "rgba(160,225,245,0.65)";
-  ctx.font = `700 7px ${HUD_FONTE}`;
-  ctx.fillText(
-    noMaximo ? traduzir("hud.comboMaximo") : `${Math.floor(combo.sequencia)}/${proximo}`,
-    10, 20
-  );
-
-  ctx.textAlign = "right";
-  ctx.shadowColor = cor;
-  ctx.shadowBlur = noMaximo ? 10 : 5;
-  ctx.fillStyle = cor;
-  ctx.font = `900 22px ${HUD_FONTE}`;
-  ctx.fillText(`x${multiplicadorDeCombo()}`, largura - 8, 15);
-  ctx.shadowBlur = 0;
-
-  // Barra de progresso
-  ctx.fillStyle = "rgba(255,255,255,0.14)";
-  ctx.fillRect(8, altura - 9, largura - 16, 4);
-  ctx.fillStyle = cor;
-  ctx.fillRect(8, altura - 9, (largura - 16) * Math.max(0, Math.min(1, progresso)), 4);
-
-  ctx.restore();
-
-  desenharAvisoDeCombo(x + largura / 2, y + altura + 12, cor);
-}
-
-// "COMBO x4!" ao subir; "COMBO PERDIDO" ao cair
-function desenharAvisoDeCombo(cx, cy, cor) {
-  if (combo.aviso <= 0) return;
-
-  const t = combo.aviso / COMBO_ANIMACAO.aviso;
-
-  ctx.save();
-  ctx.globalAlpha = Math.min(1, t * 3);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = `900 13px ${HUD_FONTE}`;
-  ctx.lineWidth = 3;
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = "rgba(8,12,24,0.9)";
-
-  const texto = traduzir(combo.avisoChave, { n: combo.avisoMultiplicador });
-  const sobe = (1 - t) * -6;
-
-  ctx.strokeText(texto, cx, cy + sobe);
-  ctx.fillStyle = combo.avisoPerda ? "#ff4a5e" : cor;
-  ctx.fillText(texto, cx, cy + sobe);
-
-  ctx.restore();
-}
-//@@ARQUIVO js/combo/som.js
-/* js/combo/som.js
-   Sons do COMBO, sintetizados (audio/sintetizador.js):
-     - subir de multiplicador: dois toques ascendentes, mais agudos a cada degrau
-     - perder: queda de tom
-*/
-
-function tocarSomDeCombo(degrau) {
-  // Sons gravados: cada degrau sobe um tom (a pasta audio/sons tem 5 degraus)
-  if (typeof tocarAmostra === "function" && tocarAmostra(`comboDegrau${Math.max(1, Math.min(5, degrau))}`, { volume: 0.8 })) return;
-
-  // Sobe um tom (2 semitons) por degrau
-  const base = 392 * Math.pow(2, (degrau * 2) / 12);
-
-  tocarNota({ freq: base, duracao: 0.16, volume: 0.12, tipo: "square" });
-  tocarNota({ freq: base * 1.5, atraso: 0.09, duracao: 0.24, volume: 0.12, tipo: "square" });
-}
-
-function tocarSomDePerdaDeCombo() {
-  if (typeof tocarAmostra === "function" && tocarAmostra("comboPerdido", { volume: 0.7 })) return;
-
-  tocarNota({ freq: 330, freqFinal: 110, duracao: 0.32, volume: 0.13, tipo: "sawtooth" });
 }

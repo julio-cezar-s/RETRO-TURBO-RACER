@@ -2,7 +2,7 @@
 
 Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.html`.
 
-**Regra de tamanho (desde a 4.57.1):** cada arquivo deve ter cerca de 200 linhas, com um cabeçalho dizendo o que faz e um comentário antes de cada função. Os arquivos antigos maiores estão sendo divididos um por um (feito: `rua/desenho/`, `defesa/jogo/`, `css/estilos/menus/` , `tiro/jogo/`, `labirinto/quadros/`, `labirinto/texturas/`, `tiro/dados/` e `labirinto/jogo/`).
+**Regra de tamanho (desde a 4.57.1):** cada arquivo deve ter cerca de 200 linhas, com um cabeçalho dizendo o que faz e um comentário antes de cada função. Os arquivos antigos maiores estão sendo divididos um por um (feito: `rua/desenho/`, `defesa/jogo/`, `css/estilos/menus/` , `tiro/jogo/`, `labirinto/quadros/`, `labirinto/texturas/`, `tiro/dados/`, `carros/estilos/` e `labirinto/jogo/`).
 
 | Pasta / arquivo | O que faz |
 |---|---|
@@ -56,7 +56,7 @@ No menu, o botão **CARRO: NOME** abre a tela **Escolha seu carro**: prévia do 
 uma bolinha de cor por carro, **ESCOLHER** (confirma e salva) e **VOLTAR** (descarta a prévia). A escolha fica no
 `localStorage` (`retroTurboCar`) e vale nas próximas partidas e aberturas do jogo.
 
-- **Estilos de carroceria (4.6.0):** cada carro tem a sua silhueta (`estilo` no catálogo; desenhos em `carros/estilos.js`):
+- **Estilos de carroceria (4.6.0):** cada carro tem a sua silhueta (`estilo` no catálogo; desenhos em `carros/estilos/`, um arquivo por estilo, 4.58.3):
   Rubro `esportivo` (o original), Cobalto `classico` (coupé de quadris redondos e para-choque cromado), Solar `cunha`
   (supercarro de arestas vivas), Víbora `muscular` (muscle car quadrado), Fantasma `hiper` (curvo, carbono e espinha central)
   e Noturno `furtivo` (facetado, lanterna em fenda). São formas originais, sem marcas. Cada estilo informa onde
