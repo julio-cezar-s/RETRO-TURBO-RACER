@@ -1,6 +1,6 @@
 {
   "name": "retro-turbo-racer",
-  "version": "4.57.5",
+  "version": "4.57.6",
   "private": true,
   "description": "Retro Turbo Racer — jogo de corrida arcade em HTML/CSS/JS (Canvas 2D).",
   "scripts": {
