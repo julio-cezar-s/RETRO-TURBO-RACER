@@ -164,7 +164,10 @@ test("caminhos — nenhum arquivo do jogo usa file://, http(s):// ou caminho abs
     const t = ler(a).replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
     assert.doesNotMatch(t, /file:\/\//, a);
     assert.doesNotMatch(t, /(?:src|href)="(?:https?:)?\/\//, a);
-    assert.doesNotMatch(t, /fetch\(|XMLHttpRequest|importScripts|new Worker\(|serviceWorker/, `${a}: pedido de rede/worker`);
+    // Exceção declarada: a tela de carregamento (carregador.js) usa fetch só para baixar os próprios arquivos do jogo,
+    // por caminho relativo (a regra abaixo continua valendo para ela: nada de endereço externo ou absoluto).
+    const regraDeRede = a === "js/inicio/carregador.js" ? /XMLHttpRequest|importScripts|new Worker\(|serviceWorker/ : /fetch\(|XMLHttpRequest|importScripts|new Worker\(|serviceWorker/;
+    assert.doesNotMatch(t, regraDeRede, `${a}: pedido de rede/worker`);
     assert.doesNotMatch(t, /url\(\s*["']?\//, `${a}: url() absoluta`);
     assert.doesNotMatch(t, /new Audio\(\s*['"]\//, `${a}: áudio com caminho absoluto`);
     void permitidoHtml;
@@ -299,12 +302,12 @@ test("sem AdMob: nenhuma dependência, configuração ou código de anúncio rea
 // 6. Versão e documentação
 // ============================================================
 
-test("versão 4.57.7 em todos os lugares e LEIA-ME documenta os comandos do Android", () => {
+test("versão 4.58.0 em todos os lugares e LEIA-ME documenta os comandos do Android", () => {
   const html = ler("index.html");
   const versoes = new Set([...html.matchAll(/\?v=([\w.]+)"/g)].map((m) => m[1]));
-  assert.deepEqual([...versoes], ["4.57.7"]);
-  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.57.7");
-  assert.equal(JSON.parse(ler("package.json")).version, "4.57.7");
+  assert.deepEqual([...versoes], ["4.58.0"]);
+  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.58.0");
+  assert.equal(JSON.parse(ler("package.json")).version, "4.58.0");
 
   const leia = ler("js/LEIA-ME.md");
   assert.match(leia, /4\.0\.0/);

@@ -124,12 +124,12 @@ test("a preferência é gravada no localStorage e vale ao fechar e abrir o jogo"
   assert.equal(segunda.f.obterIdioma(), "en");
   assert.equal(segunda.elementos.playBtn.textContent, "PLAY");
   assert.equal(segunda.avaliar("document.documentElement.getAttribute('lang')"), "en");
-  assert.equal(segunda.elementos.versaoDoJogo.textContent, "version 4.57.7");
+  assert.equal(segunda.elementos.versaoDoJogo.textContent, "version 4.58.0");
 
   trocar(segunda, "pt");
   const terceira = carregarJogo({ armazenamento: { ...segunda.armazenamento } });
   assert.equal(terceira.f.obterIdioma(), "pt");
-  assert.equal(terceira.elementos.versaoDoJogo.textContent, "versão 4.57.7");
+  assert.equal(terceira.elementos.versaoDoJogo.textContent, "versão 4.58.0");
 });
 
 test("preferência inválida ou armazenamento bloqueado voltam ao português sem erro", () => {
@@ -386,6 +386,10 @@ test("nenhum texto em português ficou solto no código (tudo vem de js/idiomas/
       // única exceção declarada: cópia de emergência (conferida em teste próprio)
       codigo = codigo.replace(/const TEXTOS_DE_EMERGENCIA = \{[\s\S]*?\n\};/, "");
     }
+    if (rel === "js/inicio/carregador.js") {
+      // segunda exceção declarada: a tela de carregamento roda antes do módulo de idiomas e tem os próprios textos
+      codigo = codigo.replace(/const TEXTOS_DO_CARREGADOR = \{[\s\S]*?\n\};/, "");
+    }
 
     for (const m of codigo.matchAll(literal)) achados.push(`${rel}: ${m[2].slice(0, 60)}`);
   }
@@ -403,6 +407,7 @@ test("palavras da interface que antes estavam espalhadas não aparecem mais no c
     if (rel.startsWith("js/idiomas/textos/")) continue;
     let codigo = codigoSemComentarios(fs.readFileSync(caminho, "utf8"));
     if (rel === "js/inicio/diagnostico.js") codigo = codigo.replace(/const TEXTOS_DE_EMERGENCIA = \{[\s\S]*?\n\};/, "");
+    if (rel === "js/inicio/carregador.js") codigo = codigo.replace(/const TEXTOS_DO_CARREGADOR = \{[\s\S]*?\n\};/, "");
     // Os símbolos de unidade (KM/H, MPH, KM, MI) são universais e moram só no catálogo de unidades.js
     const permitidas = rel === "js/idiomas/unidades.js" ? ["KM/H"] : [];
     // ids e constantes técnicas (ex.: "RENTE" como identificador de nível) não são texto da tela

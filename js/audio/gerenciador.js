@@ -173,9 +173,14 @@ const gerenciadorAudio = {
     }
 };
 
-document.addEventListener('DOMContentLoaded', () => {
+// O carregador roda este arquivo depois do HTML pronto (o DOMContentLoaded já passou): nesse caso inicializa na hora
+if (document.readyState === 'interactive' || document.readyState === 'complete') {
     gerenciadorAudio.inicializar();
-});
+} else {
+    document.addEventListener('DOMContentLoaded', () => {
+        gerenciadorAudio.inicializar();
+    });
+}
 
 // Sirene da viatura: só inicia se ainda não estiver tocando, SEMPRE começando baixinha
 function playPoliceSiren() {

@@ -30,3 +30,75 @@ body.carregando #startScreen .menu-btn {
   letter-spacing: 1px;
   opacity: 0.45;
 }
+
+/* =====================================================
+   TELA DE CARREGAMENTO (js/inicio/carregador.js)
+   Cobre o jogo inteiro enquanto os arquivos são baixados e rodados.
+===================================================== */
+
+.tela-carregando {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: radial-gradient(ellipse at center, #14142b 0%, #080810 75%);
+  transition: opacity 0.4s ease;
+}
+
+.tela-carregando.saindo {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tela-carregando-caixa {
+  width: min(420px, 100%);
+  text-align: center;
+  color: #fff;
+}
+
+.tela-carregando-titulo {
+  margin-bottom: 18px;
+  font-size: clamp(1.1rem, 5vw, 1.8rem);
+  letter-spacing: 3px;
+  color: #ff2e63;
+  text-shadow: 0 0 14px rgba(255, 46, 99, 0.6);
+}
+
+.tela-carregando-trilho {
+  height: 14px;
+  border: 2px solid #7fdcff;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(127, 220, 255, 0.08);
+}
+
+.tela-carregando-barra {
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #ff2e63, #ffd23f);
+  transition: width 0.15s linear;
+}
+
+.tela-carregando-texto {
+  margin-top: 12px;
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+  color: #7fdcff;
+}
+
+.tela-carregando-erro {
+  margin-top: 10px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: #ff9aa9;
+  white-space: pre-line;
+  word-break: break-all;
+}
+
+.tela-carregando-erro:empty { display: none; }
+
+.tela-carregando-caixa .menu-btn { margin-top: 14px; }
+.tela-carregando-caixa .menu-btn[hidden] { display: none; }

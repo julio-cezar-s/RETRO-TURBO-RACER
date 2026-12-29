@@ -6,7 +6,7 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 
 | Pasta / arquivo | O que faz |
 |---|---|
-| `inicio/` | Primeiros e últimos scripts: `versao.js`, `diagnostico.js` (faixa de erro na tela), `compatibilidade.js` (recursos que faltam em navegadores antigos) e `pronto.js` (libera o botão JOGAR) e `atualizacao.js` (aviso de nova versão, 4.38.0) |
+| `inicio/` | Primeiros e últimos scripts: `carregador.js` (tela de carregamento, 4.58.0: baixa os arquivos poucos por vez, tenta de novo se falhar e roda tudo em ordem), `versao.js`, `diagnostico.js` (faixa de erro na tela), `compatibilidade.js` (recursos que faltam em navegadores antigos) e `pronto.js` (libera o botão JOGAR) e `atualizacao.js` (aviso de nova versão, 4.38.0) |
 | `config.js` | Canvas, estado global (`gameState`), jogador e constantes de tamanho (`GAME_HEIGHT` = 360 lógicos fixos; `GAME_WIDTH` = 640 é a largura-base — a largura real da vista é `VISTA.largura`; `RENDER_SCALE` = resolução interna, ajustada pelo layout) |
 | `idiomas/` | Idiomas: `nucleo.js` (registro, `traduzir`, fallback, preferência salva), `formatacao.js` (números, unidades, ordinais, datas), `interface.js` (HTML e seletor), `unidades.js` (km/h, mph, km, mi), `textos/pt.js`, `en.js` e `es.js` (TODOS os textos do jogo) |
 | `layout/` | Layout responsivo: `vista.js` (largura lógica do mundo, `VISTA`), `calculo.js` (onde fica cada parte da tela), `responsivo.js` (aplica na página, rotação, redimensionamento), `tela-cheia.js` e `desempenho.js` (baixa a resolução se o aparelho for lento) |
@@ -569,3 +569,13 @@ salva capturas de tela:
     python3 tests/ferramentas/verificar-vista-ampla-no-navegador.py   # tela toda: mede faixas vazias e proporção dos objetos
 
 Os testes **não** medem FPS nem aparência: isso exige um aparelho real.
+
+## Tela de carregamento (desde a 4.58.0)
+
+Todos os `<script>` do `index.html` (menos o `carregador.js`) levam `type="text/x-jogo"`: o navegador **não** baixa esses
+arquivos sozinho. O `js/inicio/carregador.js` baixa 6 por vez (com até 4 tentativas cada), mostra a barra de progresso
+(`#telaCarregando`, estilo em `css/estilos/carregamento.css`) e só depois de ter todos roda os scripts, um a um, na ordem do
+`index.html`. Se um arquivo não chegar, nada roda pela metade: a tela mostra o arquivo e o botão TENTAR DE NOVO.
+Ao criar um arquivo `.js` novo, coloque a tag no `index.html` **com** `type="text/x-jogo"`. Scripts que esperavam o
+`DOMContentLoaded` precisam também funcionar quando ele já passou (veja `audio/gerenciador.js`). Abrindo o `index.html`
+direto do disco (`file://`) o carregador usa tags comuns, em ordem.
