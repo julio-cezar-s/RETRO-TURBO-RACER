@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.58.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.58.1-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -285,7 +285,7 @@ Sons do tiro (desde a 4.23.1): estampido próprio de cada arma (com a bombeada d
 
 **Mais fases na defesa (desde a 4.47.0):** agora são **8 fases**. As três novas são o **Pântano** (lama, juncos e esporos brilhando; 22 ondas), a **Cidade** em ruínas (concreto rachado, postes e poeira; 24 ondas) e o **Espaço** (rochas roxas, cristais e estrelas; 26 ondas). Cada uma tem caminho próprio, mais longo, robôs mais fortes (1,9 / 2,05 / 2,2 de vida) e mais sucata inicial (260 / 280 / 300). Seguem liberadas uma a uma ao vencer a anterior, e o recorde é guardado por fase. Dados em `DEFESA_FASES` (`js/defesa/dados.js`) e ambientes em `DEFESA_TEMAS` (`js/defesa/jogo.js`).
 
-**Tela de carregamento (desde a 4.58.0):** o jogo tem mais de 200 arquivos e baixá-los todos de uma vez fazia alguns falharem (principalmente no celular). Agora uma tela com barra de progresso baixa os arquivos aos poucos, tenta de novo os que falharem e só então abre o jogo; se um arquivo não chegar, mostra qual foi e um botão TENTAR DE NOVO (`js/inicio/carregador.js`; os `<script>` do `index.html` levam `type="text/x-jogo"`).
+**Tela de carregamento e pacotes (desde a 4.58.0):** o jogo tem mais de 200 arquivos e baixá-los todos de uma vez fazia alguns falharem (principalmente no celular). Uma tela com barra de progresso baixa o jogo, tenta de novo o que falhar e só então abre; se algo não chegar, mostra qual arquivo e um botão TENTAR DE NOVO. Desde a 4.58.1 o jogo é baixado em 8 pacotes (`pacotes/`, gerados por `npm run empacotar` — rode depois de mexer em qualquer `.js`), o que deixou o carregamento cerca de 4x mais rápido nos testes com rede lenta.
 
 **Arquivos pequenos (desde a 4.57.1):** a meta é ~200 linhas por arquivo, com cabeçalho e comentário em cada função. Já divididos: `js/rua/desenho/` (22 arquivos, 4.57.1), `js/defesa/jogo/` (20 arquivos, 4.57.2) e `css/estilos/menus/` (13 arquivos, 4.57.3; a ordem em `index.html` é a ordem da cascata) e `js/tiro/jogo/` (13 arquivos, 4.57.4) e `js/labirinto/jogo/` (9 arquivos, 4.57.5) e `js/labirinto/quadros/` (12 arquivos, 4.57.6) e `js/labirinto/texturas/` (9 arquivos, 4.57.7). Os testes que procuram texto em código dividido usam `tests/helpers/ler-pasta.js`, e os testes ganharam um lote próprio no plano de envio ao GitHub.
 

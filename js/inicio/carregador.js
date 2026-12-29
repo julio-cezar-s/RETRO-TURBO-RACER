@@ -1,20 +1,22 @@
 /* js/inicio/carregador.js
-   TELA DE CARREGAMENTO. O jogo tem mais de 200 arquivos; se o navegador pedir todos de uma vez, alguns falham
-   (rede de celular, limite do servidor) e o jogo abre quebrado. Por isso os <script> do index.html levam
-   type="text/x-jogo": o navegador NÃO baixa esses arquivos sozinho. Este carregador:
+   TELA DE CARREGAMENTO (1/3): configuração, textos, barra de progresso, aviso de falha e fim da tela.
+   O jogo tem mais de 200 arquivos; se o navegador pedir todos de uma vez, alguns falham (rede de celular, limite do
+   servidor) e o jogo abre quebrado. Por isso os <script> do index.html levam type="text/x-jogo": o navegador NÃO baixa
+   esses arquivos sozinho. O carregador (estes 3 arquivos):
      1. mostra a tela "carregando" com barra de progresso;
-     2. baixa os arquivos aos poucos (poucos por vez), tentando de novo se algum falhar;
-     3. só depois de ter TODOS, roda os scripts um a um, na mesma ordem do index.html;
-     4. esconde a tela de carregamento (o último script, pronto.js, libera o menu).
-   Se um arquivo não chegar mesmo depois das tentativas, a tela explica e oferece "tentar de novo".
-   Abrindo o index.html direto do disco (file://) o navegador não deixa baixar por fetch: nesse caso os scripts
-   são inseridos como tags comuns, em ordem.
+     2. baixa o jogo em poucos PACOTES (pacotes/, gerados por `npm run empacotar`); se não houver pacote ou ele não bater
+        com o index.html, baixa os arquivos um a um, poucos por vez, tentando de novo se algum falhar;
+     3. só depois de ter TUDO, roda os scripts um a um, na mesma ordem do index.html;
+     4. esconde a tela (o último script, pronto.js, libera o menu).
+   Se algo não chegar mesmo depois das tentativas, a tela explica e oferece "tentar de novo".
+   Os outros dois arquivos: carregador-rede.js (downloads) e carregador-rodar.js (rodar os scripts e dar a partida).
 */
 
 const CARREGADOR = {
   tipo: "text/x-jogo",       // marca dos scripts que este carregador cuida
   simultaneos: 6,            // downloads ao mesmo tempo
   tentativas: 4,             // por arquivo
+  tentativasDoPacote: 2,     // por pacote (se falhar, o plano B baixa os arquivos um a um)
   esperaMs: 500,             // espera entre tentativas (cresce a cada falha)
   lote: 24,                  // quantos scripts rodam seguidos antes de deixar a tela respirar
 };
@@ -26,7 +28,8 @@ const TEXTOS_DO_CARREGADOR = {
   es: { baixando: "Cargando archivos", iniciando: "Iniciando...", falha: "No se pudo cargar:", tentar: "REINTENTAR", dica: "Revisa tu conexión a internet e inténtalo de nuevo." },
 };
 
-const estadoDoCarregador = { total: 0, baixados: 0, executados: 0, textos: TEXTOS_DO_CARREGADOR.pt };
+// aBaixar = downloads previstos (pacotes ou arquivos); total = scripts a rodar. Baixar e rodar valem metade da barra cada
+const estadoDoCarregador = { aBaixar: 0, baixados: 0, total: 0, executados: 0, textos: TEXTOS_DO_CARREGADOR.pt };
 
 // Idioma escolhido no jogo (mesma chave do módulo de idiomas) ou, se não houver, o do navegador
 function carregadorEscolherTextos() {
@@ -48,110 +51,16 @@ function carregadorLista() {
   return [...document.querySelectorAll(`script[type="${CARREGADOR.tipo}"][src]`)].map((s) => s.getAttribute("src"));
 }
 
-// Atualiza a barra e o texto "Carregando arquivos 120/238" (baixar e rodar contam metade cada)
+// Atualiza a barra e o texto "Carregando arquivos 45%"
 function carregadorMostrarProgresso(texto) {
   const e = estadoDoCarregador;
   const barra = document.getElementById("carregandoBarra");
   const rotulo = document.getElementById("carregandoTexto");
-  const parte = e.total ? (e.baixados + e.executados) / (2 * e.total) : 0;
+  const parte = (e.aBaixar ? e.baixados / e.aBaixar : 0) * 0.5 + (e.total ? e.executados / e.total : 0) * 0.5;
+  const pct = Math.round(parte * 100);
 
-  if (barra) barra.style.width = Math.round(parte * 100) + "%";
-  if (rotulo) rotulo.textContent = texto || `${e.textos.baixando} ${e.baixados}/${e.total}`;
-}
-
-// Baixa um arquivo; se falhar (rede, erro do servidor), espera um pouco e tenta de novo
-async function carregadorBaixar(url) {
-  let ultimoErro = null;
-
-  for (let tentativa = 1; tentativa <= CARREGADOR.tentativas; tentativa++) {
-    try {
-      const resposta = await fetch(url);
-
-      if (!resposta.ok) throw new Error("HTTP " + resposta.status);
-
-      return await resposta.text();
-    } catch (erro) {
-      ultimoErro = erro;
-      await new Promise((ok) => setTimeout(ok, CARREGADOR.esperaMs * tentativa));
-    }
-  }
-
-  const falha = new Error(url);
-
-  falha.arquivo = url;
-  falha.causa = ultimoErro;
-  throw falha;
-}
-
-// Baixa todos, poucos por vez, e devolve os textos na mesma ordem da lista
-async function carregadorBaixarTudo(urls) {
-  const textos = new Array(urls.length);
-  let proximo = 0;
-  let falha = null;
-
-  const trabalhador = async () => {
-    while (!falha && proximo < urls.length) {
-      const i = proximo++;
-
-      try {
-        textos[i] = await carregadorBaixar(urls[i]);
-        estadoDoCarregador.baixados++;
-        carregadorMostrarProgresso();
-      } catch (erro) {
-        falha = falha || erro;
-      }
-    }
-  };
-
-  await Promise.all(Array.from({ length: CARREGADOR.simultaneos }, trabalhador));
-
-  if (falha) throw falha;
-
-  return textos;
-}
-
-// Roda um script já baixado. O sourceURL faz o navegador mostrar o nome do arquivo nos erros
-function carregadorRodar(url, codigo) {
-  const el = document.createElement("script");
-
-  el.text = codigo + "\n//# sourceURL=" + url.split("?")[0];
-  document.head.appendChild(el);
-  el.remove();
-}
-
-// Roda todos na ordem, em lotes, para a barra continuar andando
-async function carregadorRodarTudo(urls, textos) {
-  for (let i = 0; i < urls.length; i++) {
-    carregadorRodar(urls[i], textos[i]);
-    estadoDoCarregador.executados++;
-
-    if ((i + 1) % CARREGADOR.lote === 0) {
-      carregadorMostrarProgresso(estadoDoCarregador.textos.iniciando);
-      await new Promise((ok) => setTimeout(ok, 0));
-    }
-  }
-}
-
-// Plano B (file:// ou navegador sem fetch): tags comuns inseridas em ordem
-function carregadorViaTags(urls) {
-  return new Promise((resolver, rejeitar) => {
-    let feitos = 0;
-
-    urls.forEach((url) => {
-      const el = document.createElement("script");
-
-      el.src = url;
-      el.async = false;                       // mantém a ordem de execução
-      el.onload = () => {
-        estadoDoCarregador.baixados++;
-        estadoDoCarregador.executados++;
-        carregadorMostrarProgresso();
-        if (++feitos === urls.length) resolver();
-      };
-      el.onerror = () => rejeitar(Object.assign(new Error(url), { arquivo: url }));
-      document.head.appendChild(el);
-    });
-  });
+  if (barra) barra.style.width = pct + "%";
+  if (rotulo) rotulo.textContent = texto || `${e.textos.baixando} ${pct}%`;
 }
 
 // Mostra qual arquivo falhou e o botão de tentar de novo
@@ -163,7 +72,7 @@ function carregadorMostrarFalha(erro) {
   console.error("[Retro Turbo Racer] falha ao carregar", erro && erro.arquivo, erro && erro.causa);
   carregadorMostrarProgresso(t.falha);
 
-  if (aviso) aviso.textContent = `${(erro && erro.arquivo || "").split("?")[0]}\n${t.dica}`;
+  if (aviso) aviso.textContent = `${((erro && erro.arquivo) || "").split("?")[0]}\n${t.dica}`;
 
   if (botao) {
     botao.textContent = t.tentar;
@@ -180,36 +89,4 @@ function carregadorEsconder() {
 
   tela.classList.add("saindo");
   setTimeout(() => tela.remove(), 450);
-}
-
-// Ponto de partida: baixa tudo, roda tudo e esconde a tela
-async function carregadorIniciar() {
-  const urls = carregadorLista();
-
-  if (!urls.length) return;                   // nada a fazer (ex.: ambiente de testes)
-
-  estadoDoCarregador.textos = carregadorEscolherTextos();
-  estadoDoCarregador.total = urls.length;
-  carregadorMostrarProgresso();
-
-  try {
-    if (typeof fetch !== "function" || location.protocol === "file:") {
-      await carregadorViaTags(urls);
-    } else {
-      const textos = await carregadorBaixarTudo(urls);
-
-      await carregadorRodarTudo(urls, textos);
-    }
-
-    carregadorMostrarProgresso(estadoDoCarregador.textos.iniciando);
-    carregadorEsconder();
-  } catch (erro) {
-    carregadorMostrarFalha(erro);
-  }
-}
-
-if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
-  // Os scripts do jogo esperam a página inteira (o carregador roda depois do HTML pronto)
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", carregadorIniciar);
-  else carregadorIniciar();
 }

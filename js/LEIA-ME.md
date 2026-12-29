@@ -6,7 +6,7 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 
 | Pasta / arquivo | O que faz |
 |---|---|
-| `inicio/` | Primeiros e últimos scripts: `carregador.js` (tela de carregamento, 4.58.0: baixa os arquivos poucos por vez, tenta de novo se falhar e roda tudo em ordem), `versao.js`, `diagnostico.js` (faixa de erro na tela), `compatibilidade.js` (recursos que faltam em navegadores antigos) e `pronto.js` (libera o botão JOGAR) e `atualizacao.js` (aviso de nova versão, 4.38.0) |
+| `inicio/` | Primeiros e últimos scripts: `carregador.js`, `carregador-rede.js` e `carregador-rodar.js` (tela de carregamento, 4.58.0/4.58.1: baixa os pacotes, tenta de novo se falhar e roda tudo em ordem), `versao.js`, `diagnostico.js` (faixa de erro na tela), `compatibilidade.js` (recursos que faltam em navegadores antigos) e `pronto.js` (libera o botão JOGAR) e `atualizacao.js` (aviso de nova versão, 4.38.0) |
 | `config.js` | Canvas, estado global (`gameState`), jogador e constantes de tamanho (`GAME_HEIGHT` = 360 lógicos fixos; `GAME_WIDTH` = 640 é a largura-base — a largura real da vista é `VISTA.largura`; `RENDER_SCALE` = resolução interna, ajustada pelo layout) |
 | `idiomas/` | Idiomas: `nucleo.js` (registro, `traduzir`, fallback, preferência salva), `formatacao.js` (números, unidades, ordinais, datas), `interface.js` (HTML e seletor), `unidades.js` (km/h, mph, km, mi), `textos/pt.js`, `en.js` e `es.js` (TODOS os textos do jogo) |
 | `layout/` | Layout responsivo: `vista.js` (largura lógica do mundo, `VISTA`), `calculo.js` (onde fica cada parte da tela), `responsivo.js` (aplica na página, rotação, redimensionamento), `tela-cheia.js` e `desempenho.js` (baixa a resolução se o aparelho for lento) |
@@ -570,12 +570,20 @@ salva capturas de tela:
 
 Os testes **não** medem FPS nem aparência: isso exige um aparelho real.
 
-## Tela de carregamento (desde a 4.58.0)
+## Tela de carregamento e pacotes (desde a 4.58.0 / 4.58.1)
 
-Todos os `<script>` do `index.html` (menos o `carregador.js`) levam `type="text/x-jogo"`: o navegador **não** baixa esses
-arquivos sozinho. O `js/inicio/carregador.js` baixa 6 por vez (com até 4 tentativas cada), mostra a barra de progresso
-(`#telaCarregando`, estilo em `css/estilos/carregamento.css`) e só depois de ter todos roda os scripts, um a um, na ordem do
-`index.html`. Se um arquivo não chegar, nada roda pela metade: a tela mostra o arquivo e o botão TENTAR DE NOVO.
-Ao criar um arquivo `.js` novo, coloque a tag no `index.html` **com** `type="text/x-jogo"`. Scripts que esperavam o
-`DOMContentLoaded` precisam também funcionar quando ele já passou (veja `audio/gerenciador.js`). Abrindo o `index.html`
-direto do disco (`file://`) o carregador usa tags comuns, em ordem.
+Todos os `<script>` do `index.html` (menos os 3 arquivos `inicio/carregador*.js`) levam `type="text/x-jogo"`: o navegador
+**não** baixa esses arquivos sozinho. O carregador mostra a barra de progresso (`#telaCarregando`, estilo em
+`css/estilos/carregamento.css`), baixa o jogo e só depois de ter tudo roda os scripts, um a um, na ordem do `index.html`.
+Se algo não chegar, nada roda pela metade: a tela mostra o arquivo e o botão TENTAR DE NOVO.
+
+**Pacotes (4.58.1):** baixar 238 arquivos pequenos é lento (cada pedido paga uma ida e volta de rede). Por isso
+`npm run empacotar` (`scripts/empacotar.js`) junta os `.js` em 8 pacotes (`pacotes/pacote-N.js`, ~170 KB cada) e guarda a
+lista no `index.html` (bloco `PACOTES`). O carregador baixa só os pacotes (2 tentativas cada); se faltar pacote ou ele não
+bater com o `index.html`, cai para os arquivos um a um (mais lento, mas sempre certo).
+
+**Regra de ouro:** os arquivos em `js/` continuam sendo os originais; `pacotes/` é GERADO (nunca edite). **Depois de mexer em
+qualquer `.js`, na lista de scripts do `index.html` ou na versão, rode `npm run empacotar`** — o teste `tests/28` falha se
+os pacotes estiverem velhos. Ao criar um `.js` novo, ponha a tag no `index.html` **com** `type="text/x-jogo"` e rode o comando.
+Scripts que esperavam o `DOMContentLoaded` precisam funcionar também quando ele já passou (veja `audio/gerenciador.js`).
+Abrindo o `index.html` direto do disco (`file://`) o carregador usa tags comuns, em ordem.

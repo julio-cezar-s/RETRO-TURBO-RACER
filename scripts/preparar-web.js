@@ -16,11 +16,11 @@ const path = require("node:path");
 const RAIZ = path.resolve(__dirname, "..");
 
 // O que faz parte do jogo em tempo de execução
-const ITENS_DO_JOGO = ["index.html", "css", "js", "audio", "assets"];
+const ITENS_DO_JOGO = ["index.html", "css", "js", "audio", "assets", "pacotes"];
 
 // assets/ é opcional: hoje só tem pastas vazias (reservadas para imagens) e o Git/GitHub NÃO guarda pasta
 // vazia, então num repositório clonado ele pode não existir. Os demais itens são obrigatórios.
-const ITENS_OPCIONAIS = ["assets"];
+const ITENS_OPCIONAIS = ["assets", "pacotes"];   // sem pacotes/ o carregador baixa os arquivos um a um (mais lento)
 
 // Arquivos que ficam de fora da cópia: documentação e lixo de sistema
 const IGNORAR = (nome) => nome.endsWith(".md") || nome === ".DS_Store" || nome === "Thumbs.db";

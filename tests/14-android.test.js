@@ -164,9 +164,9 @@ test("caminhos — nenhum arquivo do jogo usa file://, http(s):// ou caminho abs
     const t = ler(a).replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
     assert.doesNotMatch(t, /file:\/\//, a);
     assert.doesNotMatch(t, /(?:src|href)="(?:https?:)?\/\//, a);
-    // Exceção declarada: a tela de carregamento (carregador.js) usa fetch só para baixar os próprios arquivos do jogo,
+    // Exceção declarada: a tela de carregamento (carregador-rede.js) usa fetch só para baixar os próprios arquivos do jogo,
     // por caminho relativo (a regra abaixo continua valendo para ela: nada de endereço externo ou absoluto).
-    const regraDeRede = a === "js/inicio/carregador.js" ? /XMLHttpRequest|importScripts|new Worker\(|serviceWorker/ : /fetch\(|XMLHttpRequest|importScripts|new Worker\(|serviceWorker/;
+    const regraDeRede = a === "js/inicio/carregador-rede.js" ? /XMLHttpRequest|importScripts|new Worker\(|serviceWorker/ : /fetch\(|XMLHttpRequest|importScripts|new Worker\(|serviceWorker/;
     assert.doesNotMatch(t, regraDeRede, `${a}: pedido de rede/worker`);
     assert.doesNotMatch(t, /url\(\s*["']?\//, `${a}: url() absoluta`);
     assert.doesNotMatch(t, /new Audio\(\s*['"]\//, `${a}: áudio com caminho absoluto`);
@@ -302,12 +302,12 @@ test("sem AdMob: nenhuma dependência, configuração ou código de anúncio rea
 // 6. Versão e documentação
 // ============================================================
 
-test("versão 4.58.0 em todos os lugares e LEIA-ME documenta os comandos do Android", () => {
+test("versão 4.58.1 em todos os lugares e LEIA-ME documenta os comandos do Android", () => {
   const html = ler("index.html");
   const versoes = new Set([...html.matchAll(/\?v=([\w.]+)"/g)].map((m) => m[1]));
-  assert.deepEqual([...versoes], ["4.58.0"]);
-  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.58.0");
-  assert.equal(JSON.parse(ler("package.json")).version, "4.58.0");
+  assert.deepEqual([...versoes], ["4.58.1"]);
+  assert.equal(carregarJogo().avaliar("VERSAO_DO_JOGO"), "4.58.1");
+  assert.equal(JSON.parse(ler("package.json")).version, "4.58.1");
 
   const leia = ler("js/LEIA-ME.md");
   assert.match(leia, /4\.0\.0/);
