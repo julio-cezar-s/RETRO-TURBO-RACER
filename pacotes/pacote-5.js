@@ -287,15 +287,14 @@ function defesaPontoNoCaminho(caminho, d) {
 
   return { x: segs[0].x0, y: segs[0].y0, ang: 0 };
 }
-//@@ARQUIVO js/defesa/especiais.js
-/* js/defesa/especiais.js
-   TORRES ESPECIAIS (4.43.0): o que as torres novas (laser, tesla, lança-chamas, apoio) e as habilidades/ramos fazem,
-   mais os efeitos que elas deixam no mapa (feixes, raios, minas, ondas de apoio) e as estatísticas mostradas na barra.
-   Os números de cada habilidade ficam em DEFESA_HABILIDADES (dados.js); aqui só está o comportamento.
+//@@ARQUIVO js/defesa/especiais/atributos-e-dano.js
+/* js/defesa/especiais/atributos-e-dano.js
+   DEFESA, TORRES ESPECIAIS (4.43.0): atributos da torre em jogo (nível + ramo + reforço de apoio) e dano/estados dos robôs: lentidão, queima, golpe, fogo/veneno e bônus de abate. Os números de cada habilidade ficam em DEFESA_HABILIDADES (dados.js); aqui só o comportamento.
 */
 
 // ----- Atributos em jogo (nível + ramo + reforço das torres de apoio por perto) -----
 
+// Números da torre agora: nível + ramo, mais o reforço (dano e cadência) das torres de apoio por perto
 function defesaAtributosDaTorre(t) {
   const atr = defesaAtributos(t.tipo, t.nivel, t.ramo);
 
@@ -324,11 +323,13 @@ function defesaAtributosDaTorre(t) {
 
 // ----- Dano e estados dos robôs -----
 
+// Deixa o robô mais lento (fator < 1) por um tempo; vale a lentidão mais forte
 function defesaLentidao(robo, fator, tempo) {
   robo.lentoFator = robo.lentoTempo > 0 ? Math.min(robo.lentoFator, fator) : fator;
   robo.lentoTempo = Math.max(robo.lentoTempo, tempo);
 }
 
+// Põe o robô para queimar (ou envenenado): dano por segundo durante um tempo
 function defesaQueimar(robo, atr) {
   robo.queimaDps = Math.max(robo.queimaTempo > 0 ? robo.queimaDps || 0 : 0, atr.queima);
   robo.queimaTempo = Math.max(robo.queimaTempo || 0, atr.queimaTempo || 2);
@@ -376,6 +377,7 @@ function defesaAtualizarEstados(r, dt) {
   }
 }
 
+// Sucata extra por abater um robô, vinda das torres com bônus de abate
 function defesaBonusDeAbate(robo) {
   let bonus = 0;
 
@@ -389,9 +391,14 @@ function defesaBonusDeAbate(robo) {
 
   return bonus;
 }
+//@@ARQUIVO js/defesa/especiais/tiros.js
+/* js/defesa/especiais/tiros.js
+   DEFESA, TORRES ESPECIAIS (4.43.0): tiros com efeitos extra (montar o tiro, ricochete) e o raio em cadeia da tesla.
+*/
 
 // ----- Tiros com efeitos extra -----
 
+// Monta o tiro de uma torre contra um alvo, já com os efeitos extra da habilidade e do ramo
 function defesaMontarTiro(torre, alvo, atr) {
   const dados = DEFESA_TORRES[torre.tipo];
   let dano = atr.dano;
@@ -452,6 +459,7 @@ function defesaRicochete(tiro) {
 
 // ----- Tesla: raio em cadeia -----
 
+// Raio da tesla: acerta o alvo e salta em cadeia para os robôs mais próximos
 function defesaDispararTesla(t, alvo, atr) {
   const j = defesaJogo;
   const lista = [alvo];
@@ -487,6 +495,10 @@ function defesaDispararTesla(t, alvo, atr) {
   j.raios.push({ pontos, cor: DEFESA_TORRES.tesla.cor, vida: 0.22, total: 0.22 });
   defesaSom("tesla");
 }
+//@@ARQUIVO js/defesa/especiais/torres-continuas.js
+/* js/defesa/especiais/torres-continuas.js
+   DEFESA, TORRES ESPECIAIS (4.43.0): torres contínuas e de apoio (laser, lança-chamas) e as minas do ramo Minador.
+*/
 
 // ----- Torres contínuas e de apoio (laser, lança-chamas, apoio) -----
 // Devolve true se a torre foi tratada aqui (o laço normal de tiros não deve rodar para ela)
@@ -516,6 +528,7 @@ function defesaTorreEspecial(t, atr, dt) {
   return false;
 }
 
+// Laser: feixe contínuo no mesmo alvo; o calor sobe e o dano cresce enquanto não troca de alvo
 function defesaAtualizarLaser(t, atr, dt) {
   let alvo = t.alvoLaser;
 
@@ -566,6 +579,7 @@ function defesaAtualizarLaser(t, atr, dt) {
   defesaSom("laser");
 }
 
+// Lança-chamas: jato curto e frequente que queima os robôs em cone
 function defesaAtualizarChama(t, atr, dt) {
   t.chamando = Math.max(0, (t.chamando || 0) - dt);
 
@@ -615,6 +629,7 @@ function defesaAtualizarChama(t, atr, dt) {
 
 // ----- Minas (apoio, ramo Minador) -----
 
+// Torre minadora: de tempos em tempos joga uma mina perto do caminho
 function defesaAtualizarMinador(t, atr, dt) {
   if (!atr.minaIntervalo) return;
 
@@ -644,6 +659,7 @@ function defesaAtualizarMinador(t, atr, dt) {
   defesaSom("construir");
 }
 
+// Minas no chão: explodem quando um robô passa e ferem os que estão em volta
 function defesaAtualizarMinas() {
   const j = defesaJogo;
 
@@ -664,6 +680,10 @@ function defesaAtualizarMinas() {
 
   j.minas = j.minas.filter((m) => !m.explodiu);
 }
+//@@ARQUIVO js/defesa/especiais/desenho-efeitos.js
+/* js/defesa/especiais/desenho-efeitos.js
+   DEFESA, TORRES ESPECIAIS (4.43.0): desenho dos efeitos no mapa: minas e ondas de apoio (no chão) e feixes do laser e raios da tesla (no alto).
+*/
 
 // ----- Desenho dos efeitos -----
 
@@ -781,13 +801,19 @@ function defesaDesenharEfeitosAlto(ctx) {
     for (const p of pts.slice(1)) defesaBrilho(ctx, p.x, p.y, cel * 0.22, raio.cor, 0.7 * f);
   }
 }
+//@@ARQUIVO js/defesa/especiais/textos-e-estatisticas.js
+/* js/defesa/especiais/textos-e-estatisticas.js
+   DEFESA, TORRES ESPECIAIS (4.43.0): estatísticas e textos da barra da torre: números, nomes e descrições das habilidades e dos ramos.
+*/
 
 // ----- Estatísticas e textos da barra da torre -----
 
+// Número com no máximo uma casa decimal, para os textos
 function defesaNumero(v) {
   return String(Math.round(v * 10) / 10);
 }
 
+// Linha de números da torre na barra (dano, alcance, cadência), conforme o tipo de torre
 function defesaEstatisticas(t) {
   const atr = defesaAtributosDaTorre(t);
   const dados = DEFESA_TORRES[t.tipo];
@@ -827,16 +853,19 @@ const DEFESA_TEXTOS_RAMO = {
   apoio: { a: () => traduzir("defesa.ramo.apoio.a"), b: () => traduzir("defesa.ramo.apoio.b") },
 };
 
+// Separa um texto "Nome|descrição" em { nome, desc }
 function defesaDividirTexto(texto) {
   const [nome, desc] = String(texto).split("|");
 
   return { nome, desc: desc || "" };
 }
 
+// Nome e descrição da habilidade da torre (já no idioma escolhido)
 function defesaTextoHab(tipo) {
   return defesaDividirTexto(DEFESA_TEXTOS_HAB[tipo]());
 }
 
+// Nome e descrição de um ramo da torre (já no idioma escolhido)
 function defesaTextoRamo(tipo, ramo) {
   return defesaDividirTexto(DEFESA_TEXTOS_RAMO[tipo][ramo]());
 }
@@ -864,6 +893,10 @@ function defesaDescricaoDaTorre(t) {
 
   return partes.join(" · ");
 }
+//@@ARQUIVO js/defesa/especiais/robos-habilidades.js
+/* js/defesa/especiais/robos-habilidades.js
+   DEFESA, TORRES ESPECIAIS (4.43.0): habilidades dos robôs (cura, invisibilidade, poderes do chefe) e destroços quando um robô é destruído (4.44.0).
+*/
 
 // ----- Robôs: habilidades, destroços (4.44.0) -----
 
@@ -946,6 +979,10 @@ function defesaHabilidadesDoRobo(r, dt) {
     r.flashEscudo = 0.4;
   }
 }
+//@@ARQUIVO js/defesa/especiais/cerco.js
+/* js/defesa/especiais/cerco.js
+   DEFESA, TORRES ESPECIAIS (4.43.0): robôs grandes atacam as torres (4.45.0): o ataque, o dano e a destruição da torre, a mira e os tiros dos robôs e os reforços do cerco.
+*/
 
 // ----- Robôs grandes atacam as torres (4.45.0) -----
 
@@ -998,6 +1035,7 @@ function defesaRoboAtaca(r, dt) {
   return true;
 }
 
+// Um robô acerta a torre: tira vida, mostra o tiro, avisa o jogador e destrói a torre se a vida acabar
 function defesaDanificarTorre(t, dano, origem) {
   const j = defesaJogo;
 
@@ -1020,6 +1058,7 @@ function defesaDanificarTorre(t, dano, origem) {
   }
 }
 
+// Destrói a torre: sai do jogo com explosão e fumaça (e leva suas minas junto)
 function defesaDestruirTorre(t) {
   const j = defesaJogo;
   const cor = DEFESA_TORRES[t.tipo].cor;
