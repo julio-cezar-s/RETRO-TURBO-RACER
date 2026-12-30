@@ -8,7 +8,7 @@
    não misturar arquivos novos com antigos guardados no cache.
 */
 
-const VERSAO_DO_JOGO = "4.58.11";
+const VERSAO_DO_JOGO = "4.58.12";
 //@@ARQUIVO js/inicio/diagnostico.js
 /* js/inicio/diagnostico.js
    PRIMEIRO script a carregar. Garante que nenhum erro fique silencioso:

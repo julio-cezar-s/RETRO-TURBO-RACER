@@ -731,8 +731,8 @@ function sonExplosao({ peso = 1, atraso = 0 }) {
   sonRuido({ atraso, dur: 0.35 + 0.35 * peso, volume: 0.6 * peso, tipo: "lowpass", freq: 3000, freqFim: 140, q: 0.6, eco: 0.35 });
   sonTom({ atraso, freq: 95, freqFim: 30, dur: 0.3 + 0.35 * peso, volume: 0.5 * peso });
 }
-//@@ARQUIVO js/audio/motor.js
-/* js/audio/motor.js
+//@@ARQUIVO js/audio/motor/ajuste.js
+/* js/audio/motor/ajuste.js
    Som do MOTOR do carro do jogador (4.4.0).
 
    Sintetizado com Web Audio, sem arquivo de áudio. Em vez de um tom "de videogame" que só
@@ -752,6 +752,8 @@ function sonExplosao({ peso = 1, atraso = 0 }) {
 
    Tudo respeita a opção de som do jogo (sintetizador.js: somLigado) e nunca mexe no estado da
    partida nem no Math.random do jogo (usa um sorteador próprio).
+
+   Dividido em 3 arquivos (4.58.12): ajuste.js (números e funções puras), grafo.js (grafo de áudio) e controle.js (ligar, pausar, parar).
 */
 
 // Números para calibrar o som (rotações em rpm, velocidades em km/h, tempos em segundos)
@@ -862,11 +864,16 @@ function curvaDeSaturacao(pontos = 1024) {
 
   return curva;
 }
+//@@ARQUIVO js/audio/motor/grafo.js
+/* js/audio/motor/grafo.js
+   Grafo de áudio do motor: ruído, alívio do turbo e a criação das vozes, filtros e saturação.
+*/
 
 // ============================================================
 // Grafo de áudio
 // ============================================================
 
+// Cria um buffer de ruído branco com a duração dada (matéria-prima do vento e da admissão).
 function criarRuidoBranco(ac, segundos = 2) {
   const buffer = ac.createBuffer(1, Math.max(1, Math.floor(ac.sampleRate * segundos)), ac.sampleRate);
   const dados = buffer.getChannelData(0);
@@ -901,6 +908,7 @@ function tocarAlivioDoTurbo(ac) {
   ruido.start(agora);
 }
 
+// Monta o grafo de áudio do motor (vozes, filtro, saturação, ruídos e turbo) e devolve os nós para o controle.
 function criarGrafoDoMotor(ac) {
   const a = AJUSTE_DO_MOTOR;
   const agora = ac.currentTime;
@@ -1008,6 +1016,10 @@ function criarGrafoDoMotor(ac) {
     fonte, osciladores,
   };
 }
+//@@ARQUIVO js/audio/motor/controle.js
+/* js/audio/motor/controle.js
+   Controle do som do motor, chamado pelo jogo a cada quadro: atualizar, parar, pausar e retomar.
+*/
 
 // ============================================================
 // Controle (chamado pelo jogo)

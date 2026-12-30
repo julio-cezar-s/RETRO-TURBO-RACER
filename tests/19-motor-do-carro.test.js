@@ -1,7 +1,8 @@
-// Versão 4.4.0 — som de motor (js/audio/motor.js): sintetizado, acompanha a velocidade, as marchas e o turbo.
+// Versão 4.4.0 — som de motor (js/audio/motor/): sintetizado, acompanha a velocidade, as marchas e o turbo.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const { lerPasta } = require("./helpers/ler-pasta");
 const path = require("node:path");
 const { carregarJogo, RAIZ } = require("./helpers/carregar-jogo");
 const { novoJogo } = require("./helpers/apoio");
@@ -17,10 +18,11 @@ function rodar(j, n, base) {
 
 test("motor — o arquivo está no index.html, depois do sintetizador, e não usa arquivo de áudio", () => {
   const j = carregarJogo();
-  const i = j.scripts.indexOf("js/audio/motor.js");
+  const i = j.scripts.indexOf("js/audio/motor/ajuste.js");
   assert.ok(i > j.scripts.indexOf("js/audio/sintetizador.js"), "carrega depois do sintetizador");
   assert.ok(i < j.scripts.indexOf("js/inicio/pronto.js"));
-  const codigo = fs.readFileSync(path.join(RAIZ, "js/audio/motor.js"), "utf8");
+  assert.ok(j.scripts.indexOf("js/audio/motor/controle.js") > i, "controle depois dos números e do grafo");
+  const codigo = lerPasta("js/audio/motor");
   assert.ok(!/new Audio|\.mp3/.test(codigo), "motor 100% sintetizado");
 });
 

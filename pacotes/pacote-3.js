@@ -3385,7 +3385,7 @@ function simular(dt, timestamp) {
   atualizarParticulas(dt);
   atualizarSirene(dt);
 
-  // ----- Motor: o som acompanha a velocidade, as marchas e o turbo (audio/motor.js) -----
+  // ----- Motor: o som acompanha a velocidade, as marchas e o turbo (audio/motor/) -----
   if (typeof atualizarSomDoMotor === "function") atualizarSomDoMotor(dt);
 }
 

@@ -2,7 +2,7 @@
 
 Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.html`.
 
-**Regra de tamanho (desde a 4.57.1):** cada arquivo deve ter cerca de 200 linhas, com um cabeçalho dizendo o que faz e um comentário antes de cada função. Os arquivos antigos maiores estão sendo divididos um por um (feito: `rua/desenho/`, `defesa/jogo/`, `css/estilos/menus/` , `tiro/jogo/`, `labirinto/quadros/`, `labirinto/texturas/`, `tiro/dados/`, `carros/estilos/`, `defesa/especiais/`, `investidor/jogo/`, `defesa/robos-desenho/`, `tiro/mochila/`, `labirinto/moveis/desenho.js`, `tiro/inimigos/`, `defesa/torres-desenho/` e `labirinto/jogo/`).
+**Regra de tamanho (desde a 4.57.1):** cada arquivo deve ter cerca de 200 linhas, com um cabeçalho dizendo o que faz e um comentário antes de cada função. Os arquivos antigos maiores estão sendo divididos um por um (feito: `rua/desenho/`, `defesa/jogo/`, `css/estilos/menus/` , `tiro/jogo/`, `labirinto/quadros/`, `labirinto/texturas/`, `tiro/dados/`, `carros/estilos/`, `defesa/especiais/`, `investidor/jogo/`, `defesa/robos-desenho/`, `tiro/mochila/`, `labirinto/moveis/desenho.js`, `tiro/inimigos/`, `defesa/torres-desenho/`, `audio/motor/` e `labirinto/jogo/`).
 
 | Pasta / arquivo | O que faz |
 |---|---|
@@ -32,7 +32,7 @@ Cada pasta tem uma responsabilidade. A ordem de carregamento está em `index.htm
 | `rua/` | Corre-Corre (4.49.0, no lugar do Pulo Infinito; desenho em alta resolução desde a 4.50.0; desafios na 4.51.0, habilidades na 4.52.0 e robô do mal na 4.53.0, fases na 4.54.0, impacto físico na 4.55.0): `dados.js` (constantes e tipos de obstáculo), `motor.js` (regras sem tela: pistas, pulo, obstáculos, pedestres que andam, moedas e geração dos trechos), `desenho/` (22 arquivos de até ~160 linhas, 4.57.1) (cenário, obstáculos, corredor e HUD em perspectiva), `jogo.js` (tela, laço, deslizar e teclado, sons e painéis). |
 | `tela-inicial/` | Menu, opções, recordes, `carros.js` (tela de escolha do carro) e `oficina.js` (Oficina, 4.5.0) |
 | `upgrades/` | Oficina (4.5.0): `parametros.js`, `estado.js` (moedas e upgrades por carro) e `aparencia.js` (pintura, rodas e neon) |
-| `audio/` | `gerenciador.js` (efeitos em arquivo), `sintetizador.js` (sons gerados no navegador), `amostras.js` (efeitos gravados de `audio/sons/`, 4.37.0) e `motor.js` (som do motor, 4.4.0) |
+| `audio/` | `gerenciador.js` (efeitos em arquivo), `sintetizador.js` (sons gerados no navegador), `amostras.js` (efeitos gravados de `audio/sons/`, 4.37.0) e `motor/` (som do motor, 3 arquivos, 4.4.0) |
 | `entities.js`, `input.js` | Lista de obstáculos/partículas; teclado e área de toque do turbo (3.7.0) |
 | `controles/` | `direcao-toque.js`: direção por toque nas metades da tela (veja "Direção por toque"); `modo-de-controle.js`: modo escolhido em Opções (tela toda / um lado / botões ◀ ▶), onde o toque vale e os botões visíveis |
 | `../css/estilos/layout.css` | Visual da barra, da área de toque do turbo (sobre o indicador do canvas) e do aviso "gire o aparelho" (as medidas vêm de `layout/`) |
@@ -141,7 +141,7 @@ Tudo é **por carro**: melhorar o Rubro não melhora o Cobalto.
 ## Som de motor (4.4.0)
 
 O carro agora tem **som de motor** que acompanha a velocidade. É **sintetizado** com Web Audio (sem arquivo de
-áudio) em `audio/motor.js`, imitando um motor de verdade em vez de um tom "de videogame":
+áudio) em `audio/motor/` (3 arquivos, 4.58.12), imitando um motor de verdade em vez de um tom "de videogame":
 
 - **Rotação real:** a nota base é a frequência de disparo de um 4 cilindros (rpm ÷ 60 × 2) e sobe com a velocidade.
 - **Timbre de motor:** forma de onda com vários harmônicos, uma segunda voz levemente desafinada, uma voz uma
