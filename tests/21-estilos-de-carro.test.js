@@ -1340,7 +1340,7 @@ test("opções (som etc.) acessíveis na escolha dos jogos, no tiro e na defesa,
 test("investidor idle — cartão na escolha dos jogos, tela própria isolada e jogo que só roda aberto", () => {
   const j = carregarJogo();
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-  const js = fs.readFileSync(path.join(__dirname, "..", "js", "investidor", "jogo.js"), "utf8");
+  const js = lerPasta("js/investidor/jogo");
   const clicar = (botao) => {
     botao.closest = () => botao;
     j.ouvintesDoDocumento.filter(([n]) => n === "click").forEach(([, fn]) => fn({ target: botao }));
@@ -1348,7 +1348,7 @@ test("investidor idle — cartão na escolha dos jogos, tela própria isolada e 
 
   assert.match(html, /id="hubInvestidorBtn"/);
   assert.match(html, /id="investidorScreen"[^>]*class="investidor-tela hidden"/);
-  assert.match(html, /js\/investidor\/jogo\.js\?v=/);
+  assert.match(html, /js\/investidor\/jogo\/abrir\.js\?v=/);
 
   // sem Shadow DOM no ambiente de teste, abrir não quebra nem mostra a tela
   assert.equal(j.avaliar('typeof abrirInvestidor + "," + typeof fecharInvestidor + "," + typeof iniciarInvestidor'), "function,function,function");
@@ -1359,7 +1359,7 @@ test("investidor idle — cartão na escolha dos jogos, tela própria isolada e 
 
   // isolado: Shadow DOM, relógio só enquanto aberto, som geral do projeto, ranking sem serviço é inofensivo
   assert.match(js, /attachShadow\(\{ mode: "open" \}\)/);
-  assert.match(js, /clearInterval\(timer\)/);
+  assert.match(js, /clearInterval\(inv_timer\)/);
   assert.match(js, /gerenciadorAudio\.obterPreferenciaSom\(\)/);
   assert.match(js, /if\(!window\.claude\|\|!claude\.use\)return/);
   assert.match(js, /jogo-investimentos-v1/);
@@ -1379,7 +1379,7 @@ test("investidor idle — todo texto do jogo tem tradução em inglês e espanho
   const chaves = new Set();
   const literais = (trecho) => [...trecho.matchAll(/'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)"/g)].map((m) => (m[1] !== undefined ? m[1] : m[2]));
   const tem = (s) => /[A-Za-zÀ-ú]/.test(s) && !/^×\d+$/.test(s);
-  const js = ler("jogo.js");
+  const js = lerPasta("js/investidor/jogo").replace(/inv_(T|log)\(/g, "$1(");
   const modelo = ler("interface/modelo.js");
 
   // T(...) do jogo: todas as strings do primeiro argumento
@@ -1432,5 +1432,5 @@ test("investidor idle — todo texto do jogo tem tradução em inglês e espanho
   // a função de tradução: troca {valores} e cai no português se faltar
   assert.equal(vm.runInContext('investidorT("Missão {n} concluída", { n: 3 })', ctx), "Missão 3 concluída");
   assert.equal(vm.runInContext('investidorT("texto sem tradução")', ctx), "texto sem tradução");
-  assert.match(js, /aoMudarIdioma\(mudouIdioma\)/);
+  assert.match(js, /aoMudarIdioma\(inv_mudouIdioma\)/);
 });

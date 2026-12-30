@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.58.4-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.58.5-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -287,7 +287,7 @@ Sons do tiro (desde a 4.23.1): estampido próprio de cada arma (com a bombeada d
 
 **Tela de carregamento e pacotes (desde a 4.58.0):** o jogo tem mais de 200 arquivos e baixá-los todos de uma vez fazia alguns falharem (principalmente no celular). Uma tela com barra de progresso baixa o jogo, tenta de novo o que falhar e só então abre; se algo não chegar, mostra qual arquivo e um botão TENTAR DE NOVO. Desde a 4.58.1 o jogo é baixado em 8 pacotes (`pacotes/`, gerados por `npm run empacotar` — rode depois de mexer em qualquer `.js`), o que deixou o carregamento cerca de 4x mais rápido nos testes com rede lenta.
 
-**Arquivos pequenos (desde a 4.57.1):** a meta é ~200 linhas por arquivo, com cabeçalho e comentário em cada função. Já divididos: `js/rua/desenho/` (22 arquivos, 4.57.1), `js/defesa/jogo/` (20 arquivos, 4.57.2) e `css/estilos/menus/` (13 arquivos, 4.57.3; a ordem em `index.html` é a ordem da cascata) e `js/tiro/jogo/` (13 arquivos, 4.57.4) e `js/labirinto/jogo/` (9 arquivos, 4.57.5) e `js/labirinto/quadros/` (12 arquivos, 4.57.6) e `js/labirinto/texturas/` (9 arquivos, 4.57.7) `js/tiro/dados/` (9 arquivos, 4.58.2) e `js/carros/estilos/` (7 arquivos, 4.58.3) e `js/defesa/especiais/` (7 arquivos, 4.58.4). Os testes que procuram texto em código dividido usam `tests/helpers/ler-pasta.js`, e os testes ganharam um lote próprio no plano de envio ao GitHub.
+**Arquivos pequenos (desde a 4.57.1):** a meta é ~200 linhas por arquivo, com cabeçalho e comentário em cada função. Já divididos: `js/rua/desenho/` (22 arquivos, 4.57.1), `js/defesa/jogo/` (20 arquivos, 4.57.2) e `css/estilos/menus/` (13 arquivos, 4.57.3; a ordem em `index.html` é a ordem da cascata) e `js/tiro/jogo/` (13 arquivos, 4.57.4) e `js/labirinto/jogo/` (9 arquivos, 4.57.5) e `js/labirinto/quadros/` (12 arquivos, 4.57.6) e `js/labirinto/texturas/` (9 arquivos, 4.57.7) `js/tiro/dados/` (9 arquivos, 4.58.2) e `js/carros/estilos/` (7 arquivos, 4.58.3) e `js/defesa/especiais/` (7 arquivos, 4.58.4) e `js/investidor/jogo/` (10 arquivos, 4.58.5; as variáveis internas viraram globais com prefixo `inv_`). Os testes que procuram texto em código dividido usam `tests/helpers/ler-pasta.js`, e os testes ganharam um lote próprio no plano de envio ao GitHub.
 
 **Botões organizados (desde a 4.46.4):** na escolha de jogos, o botão **Opções** agora fica sempre no canto de cima (antes ia para o fim da lista e sumia no celular deitado). Os painéis do tiro, do labirinto e da defesa ganharam **Som** e **Tela cheia** direto, sem precisar abrir Opções, e no celular deitado ficam em duas colunas, com o **Sair** sempre à vista. A pausa do tiro foi do rodapé (onde atrapalhava o joystick e os botões) para o alto, no meio da tela. Estilos no fim de `css/estilos/menus.css`; o botão rápido de som usa `data-botao-som` (`js/tela-inicial/opcoes.js`).
 
