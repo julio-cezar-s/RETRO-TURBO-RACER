@@ -1,1980 +1,4787 @@
-//@@ARQUIVO js/investidor/idiomas/nucleo.js
-/* js/investidor/idiomas/nucleo.js
-   Idiomas do Investidor Idle. O texto ORIGINAL do jogo (português) é a própria chave: investidorT("texto") devolve a
-   tradução do idioma atual do projeto (js/idiomas/nucleo.js) ou o próprio texto, se não houver tradução.
-   Textos com valores usam {nome}: investidorT("Missão {n} concluída", { n: 3 }).
-   As traduções ficam em idiomas/en/ e idiomas/es/ (jogo.js = interface, quiz.js = perguntas do quiz na mesma ordem
-   de dados/quiz.js) e se registram em INVESTIDOR_TEXTOS. */
+//@@ARQUIVO js/defesa/dados.js
+/* js/defesa/dados.js
+   DADOS DA DEFESA DE TORRES: mapa, caminho dos robôs, torres, robôs e ondas.
+   Tudo em "células": o tabuleiro é uma grade; o caminho passa por algumas células e só as outras recebem torres.
+   Nada aqui mexe na tela; quem desenha e joga é js/defesa/jogo.js.
+*/
 
-const INVESTIDOR_TEXTOS = { en: {}, es: {} };
+const DEFESA = {
+  colunas: 12,
+  linhas: 8,
+  energiaInicial: 20,
+  sucataInicial: 150,
+  venda: 0.7,
+  focoCusto: 80, // sucata para liberar o modo "foco em grandes" numa torre
+  recordeChave: "retroTurboRacerDefesaRecorde",
+  fasesChave: "retroTurboRacerDefesaFases",
+  velocidades: [1, 2, 3],
+};
 
-function investidorIdioma() {
-  try {
-    return typeof obterIdioma === "function" ? obterIdioma() : "pt";
-  } catch (erro) {
-    return "pt";
-  }
-}
-
-function investidorT(texto, parametros) {
-  const tabela = INVESTIDOR_TEXTOS[investidorIdioma()];
-  let saida = tabela && Object.prototype.hasOwnProperty.call(tabela, texto) ? tabela[texto] : texto;
-
-  if (parametros && saida.indexOf("{") !== -1) {
-    saida = saida.replace(/\{(\w+)\}/g, (marca, nome) => (nome in parametros ? String(parametros[nome]) : marca));
-  }
-
-  return saida;
-}
-//@@ARQUIVO js/investidor/idiomas/en/jogo.js
-/* js/investidor/idiomas/en/jogo.js
-   Traduções (en) dos textos do Investidor Idle. A chave é o texto original em português (veja idiomas/nucleo.js). */
-
-Object.assign(INVESTIDOR_TEXTOS.en, {
-  "Enquanto você estava fora, rendeu {v}": "While you were away, you earned {v}",
-  "Nenhuma melhoria disponível ainda. Compre mais investimentos!": "No upgrades available yet. Buy more investments!",
-  "por segundo": "per second",
-  "Legado": "Legacy",
-  "💼 Trabalhar (+{v})": "💼 Work (+{v})",
-  "{v}/s cada · liquidez {l}": "{v}/s each · liquidity {l}",
-  "alta": "high",
-  "média": "medium",
-  "baixa": "low",
-  "🌅 Aposentar-se (+{g} de Legado)": "🌅 Retire (+{g} Legacy)",
-  "🌅 Aposentadoria (precisa render mais: {v} no total)": "🌅 Retirement (earn more first: {v} in total)",
-  "Coletando dados...": "Collecting data...",
-  "Escala logarítmica · últimos ~{n} min": "Log scale · last ~{n} min",
-  "Risco {r} · {d}": "Risk: {r} · {d}",
-  "Comprar 10%": "Buy 10%",
-  "Comprar 50%": "Buy 50%",
-  "Vender tudo": "Sell all",
-  ", mais alto por vender em menos de 2 min": ", higher because you sold in under 2 min",
-  "✅ Vendeu {n} com lucro de {v} ({p}). IR: {ir} ({r}%{x}), corretagem {f}. Líquido: {l}": "✅ Sold {n} for a profit of {v} ({p}). Income tax: {ir} ({r}%{x}), brokerage fee {f}. Net: {l}",
-  "❌ Vendeu {n} com prejuízo de {v} ({p}). Se tivesse esperado, o preço poderia ter se recuperado, mas também poderia cair mais.": "❌ Sold {n} at a loss of {v} ({p}). If you had waited, the price might have recovered, but it could also have fallen further.",
-  "📈 Inflação disparou! Dinheiro parado perde mais valor": "📈 Inflation spiked! Idle cash loses more value",
-  "Você tem {u} · preço médio {pm} · valor {v} · {r}": "You hold {u} · average price {pm} · value {v} · {r}",
-  "lucro": "profit",
-  "prejuízo": "loss",
-  "Sem posição.": "No position.",
-  "Resultado realizado nas vendas:": "Result realized from sales:",
-  "🔻 Inflação: {i}%/min sobre o caixa parado (já perdeu {l}) · rendimento do patrimônio: {n}%/min": "🔻 Inflation: {i}%/min on idle cash (already lost {l}) · net worth yield: {n}%/min",
-  "Acertos: {c} de {t}. Acerte para ganhar um bônus em dinheiro!": "Correct: {c} of {t}. Answer right to win a cash bonus!",
-  "✅ Correto! Bônus de {v}": "✅ Correct! Bonus of {v}",
-  "❌ Não foi dessa vez. Resposta certa: {r}": "❌ Not this time. Correct answer: {r}",
-  "Continuar": "Continue",
-  "🔥 Difícil · bônus ×3": "🔥 Hard · bonus ×3",
-  "Próximo quiz em {s}s": "Next quiz in {s}s",
-  "🧠 Pergunta fácil (+bônus)": "🧠 Easy question (+bonus)",
-  "🔥 Pergunta difícil (bônus ×3)": "🔥 Hard question (bonus ×3)",
-  "Patrimônio total": "Total net worth",
-  "Em caixa": "Cash on hand",
-  "Reserva de emergência": "Emergency fund",
-  "Renda fixa e negócios (investido)": "Fixed income and businesses (invested)",
-  "Renda variável (valor atual)": "Variable income (current value)",
-  "Resultado realizado (vendas)": "Realized result (sales)",
-  "Resultado não realizado": "Unrealized result",
-  "Total na renda variável": "Total in variable income",
-  "Perdido para a inflação": "Lost to inflation",
-  "Taxas e impostos pagos": "Fees and taxes paid",
-  "Renda por segundo": "Income per second",
-  "Quiz": "Quiz",
-  "{c} acertos de {t}": "{c} correct out of {t}",
-  "Nenhuma movimentação ainda.": "No transactions yet.",
-  "Ver só as últimas 10": "Show only the last 10",
-  "Ver todas ({n})": "Show all ({n})",
-  "Meta: {t} (cobre cerca de 3 imprevistos de ~{c})": "Goal: {t} (covers about 3 emergencies of ~{c})",
-  "reserva completa": "fund complete",
-  "🛡️ {n}: a reserva pagou {v}. Sem desespero!": "🛡️ {n}: the fund paid {v}. No panic!",
-  "⚠️ {n} ({v}): a reserva não bastou, o caixa pagou o resto.": "⚠️ {n} ({v}): the fund wasn't enough, cash paid the rest.",
-  "e {k} unidade(s) de renda fixa com desconto": "and {k} fixed-income unit(s) at a discount",
-  "🚨 {n} ({v}) sem reserva suficiente: foi preciso vender investimentos{s}{l}. Uma reserva evita isso!": "🚨 {n} ({v}) without enough fund: you had to sell investments{s}{l}. An emergency fund avoids this!",
-  "Muito concentrada": "Very concentrated",
-  "Concentrada": "Concentrated",
-  "Razoável": "Fair",
-  "Bem diversificada": "Well diversified",
-  "Nota de diversificação:": "Diversification score:",
-  "Seu patrimônio está espalhado: uma queda em um único ativo pesa menos no total.": "Your wealth is spread out: a drop in a single asset weighs less overall.",
-  "Seu patrimônio está parado no caixa, onde a inflação corrói o valor.": "Your wealth is sitting in cash, where inflation eats away its value.",
-  "{p}% do seu patrimônio está em {n}. Se isso desvalorizar, você sente tudo de uma vez.": "{p}% of your wealth is in {n}. If it loses value, you feel it all at once.",
-  "Você não tinha esse ativo, então não sentiu nada.": "You didn't own this asset, so you felt nothing.",
-  "Você estava concentrado nele: quem concentra sente mais.": "You were concentrated in it: concentration hurts more.",
-  "A diversificação amorteceu o impacto.": "Diversification cushioned the impact.",
-  "📰 Notícia ruim: {n} caiu {m}%. Seu patrimônio total variou {p}. {t}": "📰 Bad news: {n} fell {m}%. Your total net worth changed by {p}. {t}",
-  "📰 Boa notícia: {n} subiu {m}%. Seu patrimônio total variou {p}. {t}": "📰 Good news: {n} rose {m}%. Your total net worth changed by {p}. {t}",
-  "{n} de {t} desbloqueadas": "{n} of {t} unlocked",
-  "🏆 Conquista: {n}": "🏆 Achievement: {n}",
-  "Seu recorde de patrimônio:": "Your net worth record:",
-  "O ranking com outros jogadores não está disponível nesta versão do jogo.": "The ranking with other players is not available in this version of the game.",
-  "Maiores patrimônios já alcançados. Seu nome aparece para quem abrir este jogo.": "Highest net worths ever reached. Your name shows to anyone who opens this game.",
-  "Jogador": "Player",
-  "(você)": "(you)",
-  "🏦 Selic subiu! Poupança, Tesouro e CDB rendem ×1,6, mas ações tendem a cair (45s)": "🏦 Selic rate rose! Savings, Treasury and CDB earn ×1.6, but stocks tend to fall (45s)",
-  "🏦 Selic caiu! Poupança, Tesouro e CDB rendem ×0,6, mas ações tendem a subir (45s)": "🏦 Selic rate fell! Savings, Treasury and CDB earn ×0.6, but stocks tend to rise (45s)",
-  "🎯 Missão concluída! Bônus de {v}": "🎯 Mission complete! Bonus of {v}",
-  "Missão {n} de {t}:": "Mission {n} of {t}:",
-  "Recompensa: bônus em dinheiro": "Reward: cash bonus",
-  "Todas as missões concluídas! Continue investindo e se aposentando para ganhar Legado.": "All missions complete! Keep investing and retiring to earn Legacy.",
-  "preço médio": "average price",
-  "mín": "min",
-  "máx": "max",
-  "Progresso salvo ✓": "Progress saved ✓",
-  "Toque de novo para confirmar": "Tap again to confirm",
-  "🔄 Reiniciar partida": "🔄 Restart game",
-  "🔄 Partida reiniciada!": "🔄 Game restarted!",
-  "Toque de novo para apagar tudo": "Tap again to erase everything",
-  "🗑️ Apagar tudo": "🗑️ Erase everything",
-  "🗑️ Tudo apagado. Boa sorte na nova jornada!": "🗑️ Everything erased. Good luck on your new journey!",
-  "Copie o código acima e guarde em lugar seguro.": "Copy the code above and keep it somewhere safe.",
-  "Progresso importado ✓": "Progress imported ✓",
-  "Código inválido.": "Invalid code.",
-  "🐂 Bolsa em alta! Renda ×2 por 20s": "🐂 Bull market! Income ×2 for 20s",
-  "🐻 Crise no mercado! Renda ×0,5 por 15s": "🐻 Market crash! Income ×0.5 for 15s",
-  "🎁 Dividendo extra: {v}": "🎁 Extra dividend: {v}",
-  "Nova vida! Legado +{g}": "New life! Legacy +{g}",
-  "Apagar progresso": "Erase progress",
-  "Compra": "Purchase",
-  "{n}× {a}": "{n}× {a}",
-  "{n} a {p}": "{n} at {p}",
-  "Venda": "Sale",
-  "{n} ({r} {p})": "{n} ({r} {p})",
-  "Resposta certa": "Correct answer",
-  "Reserva": "Fund",
-  "Guardou {v}": "Saved {v}",
-  "Resgatou {v}": "Withdrew {v}",
-  "Venda forçada": "Forced sale",
-  "{n} ({r} {v})": "{n} ({r} {v})",
-  "Missão": "Mission",
-  "Missão {n} concluída": "Mission {n} complete",
-  "Dividendo": "Dividend",
-  "Dividendo extra": "Extra dividend",
-  "Aposentadoria": "Retirement",
-  "Legado +{g}": "Legacy +{g}",
-  "Poupança": "Savings account",
-  "Tesouro Selic": "Selic Treasury bond",
-  "CDB": "CDB (bank deposit)",
-  "Fundos imobiliários": "Real estate funds",
-  "Ações de dividendos": "Dividend stocks",
-  "Imóvel para aluguel": "Rental property",
-  "Negócio próprio": "Own business",
-  "Holding": "Holding company",
-  "Banco": "Bank",
-  "Curso online": "Online course",
-  "Trabalhar rende ×2": "Working pays ×2",
-  "Pós-graduação": "Postgraduate degree",
-  "Promoção": "Promotion",
-  "Trabalhar rende ×3": "Working pays ×3",
-  "{a} otimizado": "{a} optimized",
-  "{a} rende ×2 (precisa de 5)": "{a} earns ×2 (needs 5)",
-  "{a} premium": "{a} premium",
-  "{a} rende ×2 (precisa de 25)": "{a} earns ×2 (needs 25)",
-  "Ação estável": "Stable stock",
-  "baixo": "low",
-  "empresa sólida, oscila pouco e cresce devagar.": "solid company, moves little and grows slowly.",
-  "Ação de crescimento": "Growth stock",
-  "médio": "medium",
-  "pode render bem mais, mas cai com facilidade.": "can earn a lot more, but falls easily.",
-  "Criptomoeda": "Cryptocurrency",
-  "alto": "high",
-  "pode dobrar ou perder metade em poucos minutos.": "can double or lose half in a few minutes.",
-  "Ouro": "Gold",
-  "baixo a médio": "low to medium",
-  "ativo de proteção: costuma subir quando o mercado cai.": "safe-haven asset: tends to rise when the market falls.",
-  "Dólar": "US dollar",
-  "moeda forte: costuma subir em crises e protege a carteira.": "strong currency: tends to rise in crises and protects your portfolio.",
-  "Startup": "Startup",
-  "muito alto": "very high",
-  "pode multiplicar o dinheiro ou virar pó.": "can multiply your money or turn to dust.",
-  "Caixa": "Cash",
-  "Renda fixa e negócios": "Fixed income and businesses",
-  "Cripto": "Crypto",
-  "🚗 O carro quebrou": "🚗 The car broke down",
-  "🏥 Conta médica inesperada": "🏥 Unexpected medical bill",
-  "🧊 A geladeira pifou": "🧊 The fridge died",
-  "🔧 Reparo urgente em casa": "🔧 Urgent home repair",
-  "📱 O celular quebrou": "📱 The phone broke",
-  "Juros compostos: quanto mais cedo você começa, mais o tempo trabalha por você.": "Compound interest: the earlier you start, the more time works for you.",
-  "Reserva de emergência evita vender investimentos na hora errada.": "An emergency fund keeps you from selling investments at the wrong time.",
-  "Diversificar evita que uma única queda pese demais.": "Diversifying keeps a single drop from weighing too much.",
-  "Dinheiro parado perde valor com a inflação.": "Idle cash loses value to inflation.",
-  "Prejuízo só vira perda real quando você vende, mas esperar não garante recuperação.": "A loss only becomes real when you sell, but waiting doesn't guarantee a recovery.",
-  "Quanto maior o retorno esperado, maior costuma ser o risco.": "The higher the expected return, the higher the risk usually is.",
-  "Ouro e dólar costumam subir quando o mercado cai.": "Gold and the dollar tend to rise when the market falls.",
-  "Quando a Selic sobe, a renda fixa rende mais e as ações tendem a cair.": "When the Selic rate rises, fixed income pays more and stocks tend to fall.",
-  "Comprar e vender toda hora gera taxas e impostos que corroem o lucro.": "Buying and selling all the time creates fees and taxes that eat into profit.",
-  "Liquidez é a facilidade de transformar um investimento em dinheiro.": "Liquidity is how easily an investment can be turned into cash.",
-  "Primeiro investimento": "First investment",
-  "Primeiro milhão": "First million",
-  "Bilionário": "Billionaire",
-  "Carteira diversificada (nota 75+)": "Diversified portfolio (score 75+)",
-  "Reserva de emergência completa": "Emergency fund complete",
-  "Primeiro lucro realizado": "First realized profit",
-  "Contribuinte (pagou IR)": "Taxpayer (paid income tax)",
-  "Estudioso (5 acertos no quiz)": "Scholar (5 correct quiz answers)",
-  "Aposentado (primeiro Legado)": "Retired (first Legacy)",
-  "Sem desespero (a reserva pagou um imprevisto)": "No panic (the fund paid for an emergency)",
-  "Colecionador (50 unidades de investimentos)": "Collector (50 investment units)",
-  "Trilionário": "Trillionaire",
-  "Proteção (ouro e dólar na carteira)": "Protection (gold and dollar in the portfolio)",
-  "Missões completas": "All missions complete",
-  "Apostador (comprou Startup)": "Risk-taker (bought a Startup)",
-  "Tenha 3 investimentos de renda fixa": "Own 3 fixed-income investments",
-  "Guarde dinheiro na reserva de emergência (aba Mais)": "Put money into the emergency fund (More tab)",
-  "Compre um ativo de renda variável (aba Mercado)": "Buy a variable-income asset (Market tab)",
-  "Venda um ativo de renda variável": "Sell a variable-income asset",
-  "Acerte uma pergunta do quiz (aba Mais)": "Answer a quiz question correctly (More tab)",
-  "Chegue a R$ 100 mil de patrimônio": "Reach R$ 100 thousand in net worth",
-  "Diversifique: nota 50+ na diversificação (aba Mercado)": "Diversify: score 50+ in diversification (Market tab)",
-  "Chegue a R$ 1 milhão de patrimônio": "Reach R$ 1 million in net worth",
-  "Aposente-se e ganhe Legado (aba Mais)": "Retire and earn Legacy (More tab)",
-  "⚙️ Configurações": "⚙️ Settings",
-  "Som": "Sound",
-  "Para ligar ou desligar o som de todos os jogos, use o botão OPÇÕES.": "To turn the sound of all games on or off, use the OPTIONS button.",
-  "Volume": "Volume",
-  "Aparência": "Appearance",
-  "Alternar tema claro/escuro": "Switch light/dark theme",
-  "Progresso": "Progress",
-  "💾 Salvar agora": "💾 Save now",
-  "⬆️ Ir ao início": "⬆️ Go to top",
-  "Reiniciar apaga dinheiro, investimentos e Legado, mas mantém conquistas e recorde.": "Restarting erases money, investments and Legacy, but keeps achievements and your record.",
-  "Apagar tudo remove também conquistas e recorde.": "Erasing everything also removes achievements and your record.",
-  "Backup": "Backup",
-  "Exportar": "Export",
-  "Importar": "Import",
-  "📈 Investidor Idle": "📈 Investor Idle",
-  "Seu dinheiro": "Your money",
-  "Patrimônio total (dinheiro + investimentos)": "Total net worth (cash + investments)",
-  "💼 Investir": "💼 Invest",
-  "📈 Mercado": "📈 Market",
-  "🧰 Mais": "🧰 More",
-  "Máx": "Max",
-  "Renda variável (risco)": "Variable income (risk)",
-  "Os preços sobem e descem. O lucro ou prejuízo só vira real quando você vende. Quem diversifica perde menos. Corretagem de 0,3% em compras e vendas e Imposto de Renda de 15% sobre o lucro (22,5% se vender em menos de 2 min).": "Prices go up and down. Profit or loss only becomes real when you sell. Diversifying means losing less. 0.3% brokerage fee on buys and sells and 15% income tax on profit (22.5% if you sell in under 2 min).",
-  "Melhorias": "Upgrades",
-  "Diversificação": "Diversification",
-  "Dinheiro separado para imprevistos (carro quebra, conta médica...). Rende 0,8%/min e não perde valor para a inflação do caixa.": "Money set aside for emergencies (car breaks down, medical bill...). Earns 0.8%/min and doesn't lose value to cash inflation.",
-  "Guardar 10%": "Save 10%",
-  "Guardar 25%": "Save 25%",
-  "Resgatar tudo": "Withdraw all",
-  "Quiz de investimentos": "Investing quiz",
-  "Extrato e relatório": "Statement and report",
-  "Últimas movimentações": "Latest transactions",
-  "Ranking": "Ranking",
-  "Conquistas": "Achievements",
-  "Reinicia o progresso, mas cada ponto de Legado dá +10% de renda para sempre.": "Resets your progress, but each Legacy point gives +10% income forever.",
-  "Alternar tema": "Switch theme",
-  "Cole aqui o código para importar...": "Paste the code to import here...",
-  "Configurações": "Settings",
-});
-//@@ARQUIVO js/investidor/idiomas/en/quiz.js
-/* js/investidor/idiomas/en/quiz.js
-   Perguntas do quiz (en), NA MESMA ORDEM de js/investidor/dados/quiz.js (a posição é o que liga a pergunta à tradução). */
-
-INVESTIDOR_TEXTOS.en.quiz = [
-  { q: "What is compound interest?", c: "Interest that also earns interest on the interest already accumulated", w: ["Interest that is always the same fixed amount", "A fee the bank charges to open an account"], e: "With compound interest your money grows faster and faster over time, which is why starting early makes such a difference." },
-  { q: "If inflation is higher than the return on your money, what happens?", c: "You lose purchasing power", w: ["You gain purchasing power", "Nothing changes"], e: "Even with more money in the account, you can buy fewer things. That's why idle cash loses value." },
-  { q: "Why diversify an investment portfolio?", c: "To reduce the risk of losing a lot on a single asset", w: ["To guarantee profit every month", "To always pay less tax"], e: "Diversifying doesn't remove risk, but it makes a big drop in one asset weigh less on the total." },
-  { q: "In general, anyone seeking higher returns must accept...", c: "More risk", w: ["Less risk", "No risk"], e: "Risk and return go together: a promise of very high gains with zero risk is usually a scam." },
-  { q: "Your stock fell 20% after you bought it and you didn't sell. Is the loss real?", c: "Not yet: it only becomes a realized loss if you sell", w: ["Yes, the money is already gone", "There is never a loss in stocks"], e: "The drop shows up in your balance, but the price may recover. Selling during the drop is what makes the loss final." },
-  { q: "You bought one stock at R$ 100 and another identical one at R$ 80. What is the average price?", c: "R$ 90", w: ["R$ 100", "R$ 80"], e: "Average price = total invested divided by the number of shares: (100 + 80) / 2 = 90." },
-  { q: "What is an emergency fund for?", c: "Covering emergencies without having to sell investments at a loss", w: ["Betting on cryptocurrencies", "Buying things on sale"], e: "It sits in a safe, easy-to-withdraw investment so you aren't forced to sell at the wrong time." },
-  { q: "What is liquidity?", c: "How easily an investment can be turned into cash", w: ["The profit the investment gives", "The amount of the fee charged"], e: "A savings account has high liquidity. A property has low liquidity: it can take months to sell." },
-  { q: "What is volatility?", c: "How much the price moves up and down", w: ["The guaranteed profit of an asset", "The term of an investment"], e: "Crypto has high volatility and a large company's stock has lower volatility." },
-  { q: "You bought for R$ 200 and sold for R$ 250. What was the return?", c: "25%", w: ["50%", "20%"], e: "Profit of R$ 50 on R$ 200 invested: 50 / 200 = 25%." },
-  { q: "In a crisis, selling everything in a panic usually...", c: "Turns temporary drops into real losses", w: ["Guarantees profit", "Avoids any loss"], e: "Many markets recover after crises, but whoever sold at the bottom misses the rebound." },
-  { q: "What characterizes fixed income?", c: "The payment rule is known when you invest", w: ["The price changes every second", "It never pays more than inflation"], e: "E.g. CDB and Selic Treasury bonds. Even so, it can pay less than inflation, so it's worth comparing." },
-  { q: "On what amount is income tax charged when you sell stocks?", c: "On the profit, not on the total amount sold", w: ["On the entire amount sold", "Only on the amount invested"], e: "If you sell at a loss, you pay no income tax on the trade. The tax only applies when there is profit." },
-  { q: "Why is buying and selling non-stop usually bad?", c: "Fees and taxes eat into profit", w: ["Because the stock exchange closes earlier", "Because it never makes a profit"], e: "Every purchase and sale pays a brokerage fee, and selling after a short time can mean higher tax. Costs add up." },
-  { q: "Why do so many people buy gold and dollars?", c: "They tend to rise when the market falls, protecting the portfolio", w: ["Because they never fluctuate", "Because they pay dividends every month"], e: "Safe-haven assets (hedges) tend to move opposite to stocks in crises, and help diversify." },
-  { q: "What happens to fixed income when the Selic rate rises?", c: "It tends to pay more", w: ["It tends to pay less", "It ceases to exist"], e: "The Selic is the base interest rate: when it rises, floating-rate bonds and CDBs start to pay more." },
-  { q: "What is a CDB?", c: "A bond in which you lend money to the bank and receive interest", w: ["A bank stock", "A digital currency"], e: "The CDB (Bank Deposit Certificate) is fixed income, and many are covered by the FGC deposit guarantee up to a limit." },
-  { q: "What is a real estate fund (FII)?", c: "A fund where several investors buy shares of properties or real estate securities", w: ["A home loan", "A type of government savings"], e: "FIIs usually distribute the rent to shareholders, normally every month." },
-  { q: "What is a dividend?", c: "Part of the company's profit paid out to shareholders", w: ["A tax on stocks", "A fee charged by the broker"], e: "Profitable companies may share part of their profit with those who own shares." },
-  { q: "What does \"don't put all your eggs in one basket\" mean?", c: "Diversify your investments", w: ["Invest in only one asset", "Keep money at home"], e: "If one basket falls, the other eggs stay whole." },
-  { q: "What is real return?", c: "The return after subtracting inflation", w: ["The return before any fee", "The total profit in reais"], e: "If it earns 10% and inflation is 6%, the real gain is about 4%." },
-  { q: "What is a good practice before investing in variable income?", c: "Having an emergency fund and understanding the risk", w: ["Investing everything you have", "Following tips from strangers"], e: "Variable income fluctuates, so use money you won't need soon." },
-  { q: "A promise of guaranteed profit far above the market is usually...", c: "A sign of a scam", w: ["A safe opportunity", "A government investment"], e: "High returns always come with high risk. Be wary of miracle guarantees." },
-  { q: "What is the FGC?", c: "A fund that protects deposits and some bank investments up to a limit", w: ["A type of stock", "A tax on investments"], e: "The Credit Guarantee Fund covers, for example, CDB and savings up to the limit per person and institution." },
-  { q: "If an asset rises 50% and then falls 50%, you...", c: "End up with a loss", w: ["Get back to the same value", "End up with a profit"], e: "100 becomes 150 and then 75. Percentage losses require larger gains to recover." },
-  { q: "You invest R$ 1,000 at 10% a year with compound interest. How much will you have after 2 years?", c: "R$ 1,210", w: ["R$ 1,200", "R$ 1,100"], e: "Year 1: 1,000 × 1.10 = 1,100. Year 2: 1,100 × 1.10 = 1,210. Year two's interest applies to year one's interest." },
-  { q: "By the rule of 72, how long does money take to double at 12% a year?", c: "About 6 years", w: ["About 12 years", "About 3 years"], e: "Divide 72 by the rate: 72 / 12 = 6 years (it's an approximation)." },
-  { q: "An investment earns 12% a year and inflation is 6%. The real gain is approximately:", c: "5.7%", w: ["6%", "18%"], e: "Real gain = (1.12 / 1.06) - 1, about 5.7%. Simply subtracting 12 - 6 isn't enough, because the effects compound." },
-  { q: "A portfolio falls 40%. To get back to its starting value, it needs to rise:", c: "About 67%", w: ["40%", "60%"], e: "100 becomes 60. To get back to 100, you need a gain of 40 / 60, about 66.7%." },
-  { q: "You bought 10 shares at R$ 20 and 30 shares at R$ 10. What is the average price?", c: "R$ 12.50", w: ["R$ 15.00", "R$ 10.00"], e: "Total invested: 200 + 300 = 500, for 40 shares. 500 / 40 = 12.50." },
-  { q: "You bought for R$ 1,000, sold for R$ 1,400 and the income tax is 15% of the profit. What is the net profit?", c: "R$ 340", w: ["R$ 400", "R$ 210"], e: "Gross profit = 400. Tax = 15% of 400 = 60. Net profit = 340." },
-  { q: "If the Selic rises, the market price of a fixed-rate bond you already bought tends to...", c: "Fall", w: ["Rise", "Stay the same"], e: "New bonds start to pay more, so the old ones, with a lower rate, lose value if sold before maturity." },
-  { q: "Which combination tends to diversify better?", c: "Assets that don't move together, like stocks and gold", w: ["Several stocks in the same sector", "Two funds with the same portfolio"], e: "Real diversification needs assets with low correlation. Several stocks in the same sector usually fall together." },
-  { q: "Two investments earn 10% a year. A fluctuates a lot and B little. Which is better risk-adjusted?", c: "B, which delivers the same return with less risk", w: ["A, because it fluctuates more", "They are equal"], e: "Comparing only return is incomplete. Measures such as the Sharpe ratio also consider fluctuation." },
-  { q: "A 2% yearly management fee seems small. Over 30 years, it tends to...", c: "Consume a large part of the final wealth", w: ["Make no difference", "Increase the return"], e: "The fee applies every year, including on future gains, and reduces the effect of compound interest over time." },
-  { q: "With 5% yearly inflation, how much purchasing power does R$ 100 in idle cash keep after 1 year?", c: "About R$ 95", w: ["R$ 100", "R$ 105"], e: "100 / 1.05 ≈ 95.2. The money is the same, but it buys about 5% less." },
-  { q: "Quickly selling what rose and holding what falls, hoping it recovers, is an example of...", c: "Behavioral bias (loss aversion)", w: ["Diversification", "Average price"], e: "Many people take profits early and avoid realizing losses. This bias tends to worsen results." },
-  { q: "A stock costs R$ 50 and pays R$ 4 in dividends per year. What is the dividend yield?", c: "8%", w: ["4%", "12.5%"], e: "4 / 50 = 0.08, that is, 8% per year." },
-];
-//@@ARQUIVO js/investidor/idiomas/es/jogo.js
-/* js/investidor/idiomas/es/jogo.js
-   Traduções (es) dos textos do Investidor Idle. A chave é o texto original em português (veja idiomas/nucleo.js). */
-
-Object.assign(INVESTIDOR_TEXTOS.es, {
-  "Enquanto você estava fora, rendeu {v}": "Mientras no estabas, ganaste {v}",
-  "Nenhuma melhoria disponível ainda. Compre mais investimentos!": "Aún no hay mejoras disponibles. ¡Compra más inversiones!",
-  "por segundo": "por segundo",
-  "Legado": "Legado",
-  "💼 Trabalhar (+{v})": "💼 Trabajar (+{v})",
-  "{v}/s cada · liquidez {l}": "{v}/s cada uno · liquidez {l}",
-  "alta": "alta",
-  "média": "media",
-  "baixa": "baja",
-  "🌅 Aposentar-se (+{g} de Legado)": "🌅 Jubilarse (+{g} de Legado)",
-  "🌅 Aposentadoria (precisa render mais: {v} no total)": "🌅 Jubilación (necesitas ganar más: {v} en total)",
-  "Coletando dados...": "Recopilando datos...",
-  "Escala logarítmica · últimos ~{n} min": "Escala logarítmica · últimos ~{n} min",
-  "Risco {r} · {d}": "Riesgo {r} · {d}",
-  "Comprar 10%": "Comprar 10%",
-  "Comprar 50%": "Comprar 50%",
-  "Vender tudo": "Vender todo",
-  ", mais alto por vender em menos de 2 min": ", más alto por vender en menos de 2 min",
-  "✅ Vendeu {n} com lucro de {v} ({p}). IR: {ir} ({r}%{x}), corretagem {f}. Líquido: {l}": "✅ Vendiste {n} con una ganancia de {v} ({p}). Impuesto a la renta: {ir} ({r}%{x}), comisión {f}. Neto: {l}",
-  "❌ Vendeu {n} com prejuízo de {v} ({p}). Se tivesse esperado, o preço poderia ter se recuperado, mas também poderia cair mais.": "❌ Vendiste {n} con una pérdida de {v} ({p}). Si hubieras esperado, el precio podría haberse recuperado, pero también podría haber caído más.",
-  "📈 Inflação disparou! Dinheiro parado perde mais valor": "📈 ¡La inflación se disparó! El dinero parado pierde más valor",
-  "Você tem {u} · preço médio {pm} · valor {v} · {r}": "Tienes {u} · precio medio {pm} · valor {v} · {r}",
-  "lucro": "ganancia",
-  "prejuízo": "pérdida",
-  "Sem posição.": "Sin posición.",
-  "Resultado realizado nas vendas:": "Resultado realizado en ventas:",
-  "🔻 Inflação: {i}%/min sobre o caixa parado (já perdeu {l}) · rendimento do patrimônio: {n}%/min": "🔻 Inflación: {i}%/min sobre el efectivo parado (ya perdió {l}) · rendimiento del patrimonio: {n}%/min",
-  "Acertos: {c} de {t}. Acerte para ganhar um bônus em dinheiro!": "Aciertos: {c} de {t}. ¡Acierta para ganar un bono en dinero!",
-  "✅ Correto! Bônus de {v}": "✅ ¡Correcto! Bono de {v}",
-  "❌ Não foi dessa vez. Resposta certa: {r}": "❌ Esta vez no. Respuesta correcta: {r}",
-  "Continuar": "Continuar",
-  "🔥 Difícil · bônus ×3": "🔥 Difícil · bono ×3",
-  "Próximo quiz em {s}s": "Próximo quiz en {s}s",
-  "🧠 Pergunta fácil (+bônus)": "🧠 Pregunta fácil (+bono)",
-  "🔥 Pergunta difícil (bônus ×3)": "🔥 Pregunta difícil (bono ×3)",
-  "Patrimônio total": "Patrimonio total",
-  "Em caixa": "En efectivo",
-  "Reserva de emergência": "Fondo de emergencia",
-  "Renda fixa e negócios (investido)": "Renta fija y negocios (invertido)",
-  "Renda variável (valor atual)": "Renta variable (valor actual)",
-  "Resultado realizado (vendas)": "Resultado realizado (ventas)",
-  "Resultado não realizado": "Resultado no realizado",
-  "Total na renda variável": "Total en renta variable",
-  "Perdido para a inflação": "Perdido por la inflación",
-  "Taxas e impostos pagos": "Comisiones e impuestos pagados",
-  "Renda por segundo": "Ingresos por segundo",
-  "Quiz": "Quiz",
-  "{c} acertos de {t}": "{c} aciertos de {t}",
-  "Nenhuma movimentação ainda.": "Aún no hay movimientos.",
-  "Ver só as últimas 10": "Ver solo los últimos 10",
-  "Ver todas ({n})": "Ver todos ({n})",
-  "Meta: {t} (cobre cerca de 3 imprevistos de ~{c})": "Meta: {t} (cubre unos 3 imprevistos de ~{c})",
-  "reserva completa": "fondo completo",
-  "🛡️ {n}: a reserva pagou {v}. Sem desespero!": "🛡️ {n}: el fondo pagó {v}. ¡Sin desesperación!",
-  "⚠️ {n} ({v}): a reserva não bastou, o caixa pagou o resto.": "⚠️ {n} ({v}): el fondo no alcanzó, el efectivo pagó el resto.",
-  "e {k} unidade(s) de renda fixa com desconto": "y {k} unidad(es) de renta fija con descuento",
-  "🚨 {n} ({v}) sem reserva suficiente: foi preciso vender investimentos{s}{l}. Uma reserva evita isso!": "🚨 {n} ({v}) sin fondo suficiente: hubo que vender inversiones{s}{l}. ¡Un fondo de emergencia evita esto!",
-  "Muito concentrada": "Muy concentrada",
-  "Concentrada": "Concentrada",
-  "Razoável": "Aceptable",
-  "Bem diversificada": "Bien diversificada",
-  "Nota de diversificação:": "Nota de diversificación:",
-  "Seu patrimônio está espalhado: uma queda em um único ativo pesa menos no total.": "Tu patrimonio está repartido: la caída de un solo activo pesa menos en el total.",
-  "Seu patrimônio está parado no caixa, onde a inflação corrói o valor.": "Tu patrimonio está parado en efectivo, donde la inflación corroe su valor.",
-  "{p}% do seu patrimônio está em {n}. Se isso desvalorizar, você sente tudo de uma vez.": "El {p}% de tu patrimonio está en {n}. Si pierde valor, lo sientes todo de golpe.",
-  "Você não tinha esse ativo, então não sentiu nada.": "No tenías este activo, así que no sentiste nada.",
-  "Você estava concentrado nele: quem concentra sente mais.": "Estabas concentrado en él: quien se concentra lo siente más.",
-  "A diversificação amorteceu o impacto.": "La diversificación amortiguó el impacto.",
-  "📰 Notícia ruim: {n} caiu {m}%. Seu patrimônio total variou {p}. {t}": "📰 Mala noticia: {n} cayó {m}%. Tu patrimonio total varió {p}. {t}",
-  "📰 Boa notícia: {n} subiu {m}%. Seu patrimônio total variou {p}. {t}": "📰 Buena noticia: {n} subió {m}%. Tu patrimonio total varió {p}. {t}",
-  "{n} de {t} desbloqueadas": "{n} de {t} desbloqueados",
-  "🏆 Conquista: {n}": "🏆 Logro: {n}",
-  "Seu recorde de patrimônio:": "Tu récord de patrimonio:",
-  "O ranking com outros jogadores não está disponível nesta versão do jogo.": "El ranking con otros jugadores no está disponible en esta versión del juego.",
-  "Maiores patrimônios já alcançados. Seu nome aparece para quem abrir este jogo.": "Mayores patrimonios alcanzados. Tu nombre aparece para quien abra este juego.",
-  "Jogador": "Jugador",
-  "(você)": "(tú)",
-  "🏦 Selic subiu! Poupança, Tesouro e CDB rendem ×1,6, mas ações tendem a cair (45s)": "🏦 ¡La Selic subió! Ahorro, Tesoro y CDB rinden ×1,6, pero las acciones tienden a caer (45s)",
-  "🏦 Selic caiu! Poupança, Tesouro e CDB rendem ×0,6, mas ações tendem a subir (45s)": "🏦 ¡La Selic bajó! Ahorro, Tesoro y CDB rinden ×0,6, pero las acciones tienden a subir (45s)",
-  "🎯 Missão concluída! Bônus de {v}": "🎯 ¡Misión cumplida! Bono de {v}",
-  "Missão {n} de {t}:": "Misión {n} de {t}:",
-  "Recompensa: bônus em dinheiro": "Recompensa: bono en dinero",
-  "Todas as missões concluídas! Continue investindo e se aposentando para ganhar Legado.": "¡Todas las misiones cumplidas! Sigue invirtiendo y jubilándote para ganar Legado.",
-  "preço médio": "precio medio",
-  "mín": "mín",
-  "máx": "máx",
-  "Progresso salvo ✓": "Progreso guardado ✓",
-  "Toque de novo para confirmar": "Toca de nuevo para confirmar",
-  "🔄 Reiniciar partida": "🔄 Reiniciar partida",
-  "🔄 Partida reiniciada!": "🔄 ¡Partida reiniciada!",
-  "Toque de novo para apagar tudo": "Toca de nuevo para borrar todo",
-  "🗑️ Apagar tudo": "🗑️ Borrar todo",
-  "🗑️ Tudo apagado. Boa sorte na nova jornada!": "🗑️ Todo borrado. ¡Buena suerte en tu nuevo camino!",
-  "Copie o código acima e guarde em lugar seguro.": "Copia el código de arriba y guárdalo en un lugar seguro.",
-  "Progresso importado ✓": "Progreso importado ✓",
-  "Código inválido.": "Código inválido.",
-  "🐂 Bolsa em alta! Renda ×2 por 20s": "🐂 ¡Bolsa al alza! Ingresos ×2 por 20s",
-  "🐻 Crise no mercado! Renda ×0,5 por 15s": "🐻 ¡Crisis en el mercado! Ingresos ×0,5 por 15s",
-  "🎁 Dividendo extra: {v}": "🎁 Dividendo extra: {v}",
-  "Nova vida! Legado +{g}": "¡Nueva vida! Legado +{g}",
-  "Apagar progresso": "Borrar progreso",
-  "Compra": "Compra",
-  "{n}× {a}": "{n}× {a}",
-  "{n} a {p}": "{n} a {p}",
-  "Venda": "Venta",
-  "{n} ({r} {p})": "{n} ({r} {p})",
-  "Resposta certa": "Respuesta correcta",
-  "Reserva": "Fondo",
-  "Guardou {v}": "Guardó {v}",
-  "Resgatou {v}": "Rescató {v}",
-  "Venda forçada": "Venta forzada",
-  "{n} ({r} {v})": "{n} ({r} {v})",
-  "Missão": "Misión",
-  "Missão {n} concluída": "Misión {n} cumplida",
-  "Dividendo": "Dividendo",
-  "Dividendo extra": "Dividendo extra",
-  "Aposentadoria": "Jubilación",
-  "Legado +{g}": "Legado +{g}",
-  "Poupança": "Ahorro",
-  "Tesouro Selic": "Tesoro Selic",
-  "CDB": "CDB (depósito bancario)",
-  "Fundos imobiliários": "Fondos inmobiliarios",
-  "Ações de dividendos": "Acciones de dividendos",
-  "Imóvel para aluguel": "Inmueble en alquiler",
-  "Negócio próprio": "Negocio propio",
-  "Holding": "Holding",
-  "Banco": "Banco",
-  "Curso online": "Curso en línea",
-  "Trabalhar rende ×2": "Trabajar rinde ×2",
-  "Pós-graduação": "Posgrado",
-  "Promoção": "Ascenso",
-  "Trabalhar rende ×3": "Trabajar rinde ×3",
-  "{a} otimizado": "{a} optimizado",
-  "{a} rende ×2 (precisa de 5)": "{a} rinde ×2 (necesita 5)",
-  "{a} premium": "{a} premium",
-  "{a} rende ×2 (precisa de 25)": "{a} rinde ×2 (necesita 25)",
-  "Ação estável": "Acción estable",
-  "baixo": "bajo",
-  "empresa sólida, oscila pouco e cresce devagar.": "empresa sólida, oscila poco y crece despacio.",
-  "Ação de crescimento": "Acción de crecimiento",
-  "médio": "medio",
-  "pode render bem mais, mas cai com facilidade.": "puede rendir mucho más, pero cae con facilidad.",
-  "Criptomoeda": "Criptomoneda",
-  "alto": "alto",
-  "pode dobrar ou perder metade em poucos minutos.": "puede duplicarse o perder la mitad en pocos minutos.",
-  "Ouro": "Oro",
-  "baixo a médio": "bajo a medio",
-  "ativo de proteção: costuma subir quando o mercado cai.": "activo refugio: suele subir cuando el mercado cae.",
-  "Dólar": "Dólar",
-  "moeda forte: costuma subir em crises e protege a carteira.": "moneda fuerte: suele subir en crisis y protege la cartera.",
-  "Startup": "Startup",
-  "muito alto": "muy alto",
-  "pode multiplicar o dinheiro ou virar pó.": "puede multiplicar el dinero o volverse polvo.",
-  "Caixa": "Efectivo",
-  "Renda fixa e negócios": "Renta fija y negocios",
-  "Cripto": "Cripto",
-  "🚗 O carro quebrou": "🚗 Se averió el coche",
-  "🏥 Conta médica inesperada": "🏥 Cuenta médica inesperada",
-  "🧊 A geladeira pifou": "🧊 Se rompió la nevera",
-  "🔧 Reparo urgente em casa": "🔧 Reparación urgente en casa",
-  "📱 O celular quebrou": "📱 Se rompió el móvil",
-  "Juros compostos: quanto mais cedo você começa, mais o tempo trabalha por você.": "Interés compuesto: cuanto antes empieces, más trabaja el tiempo para ti.",
-  "Reserva de emergência evita vender investimentos na hora errada.": "Un fondo de emergencia evita vender inversiones en el momento equivocado.",
-  "Diversificar evita que uma única queda pese demais.": "Diversificar evita que una sola caída pese demasiado.",
-  "Dinheiro parado perde valor com a inflação.": "El dinero parado pierde valor con la inflación.",
-  "Prejuízo só vira perda real quando você vende, mas esperar não garante recuperação.": "La pérdida solo se vuelve real cuando vendes, pero esperar no garantiza la recuperación.",
-  "Quanto maior o retorno esperado, maior costuma ser o risco.": "Cuanto mayor es el retorno esperado, mayor suele ser el riesgo.",
-  "Ouro e dólar costumam subir quando o mercado cai.": "El oro y el dólar suelen subir cuando el mercado cae.",
-  "Quando a Selic sobe, a renda fixa rende mais e as ações tendem a cair.": "Cuando sube la Selic, la renta fija rinde más y las acciones tienden a caer.",
-  "Comprar e vender toda hora gera taxas e impostos que corroem o lucro.": "Comprar y vender a cada rato genera comisiones e impuestos que se comen la ganancia.",
-  "Liquidez é a facilidade de transformar um investimento em dinheiro.": "Liquidez es la facilidad de convertir una inversión en dinero.",
-  "Primeiro investimento": "Primera inversión",
-  "Primeiro milhão": "Primer millón",
-  "Bilionário": "Multimillonario",
-  "Carteira diversificada (nota 75+)": "Cartera diversificada (nota 75+)",
-  "Reserva de emergência completa": "Fondo de emergencia completo",
-  "Primeiro lucro realizado": "Primera ganancia realizada",
-  "Contribuinte (pagou IR)": "Contribuyente (pagó impuesto a la renta)",
-  "Estudioso (5 acertos no quiz)": "Estudioso (5 aciertos en el quiz)",
-  "Aposentado (primeiro Legado)": "Jubilado (primer Legado)",
-  "Sem desespero (a reserva pagou um imprevisto)": "Sin desesperación (el fondo pagó un imprevisto)",
-  "Colecionador (50 unidades de investimentos)": "Coleccionista (50 unidades de inversiones)",
-  "Trilionário": "Billonario",
-  "Proteção (ouro e dólar na carteira)": "Protección (oro y dólar en la cartera)",
-  "Missões completas": "Misiones completas",
-  "Apostador (comprou Startup)": "Apostador (compró una Startup)",
-  "Tenha 3 investimentos de renda fixa": "Ten 3 inversiones de renta fija",
-  "Guarde dinheiro na reserva de emergência (aba Mais)": "Guarda dinero en el fondo de emergencia (pestaña Más)",
-  "Compre um ativo de renda variável (aba Mercado)": "Compra un activo de renta variable (pestaña Mercado)",
-  "Venda um ativo de renda variável": "Vende un activo de renta variable",
-  "Acerte uma pergunta do quiz (aba Mais)": "Acierta una pregunta del quiz (pestaña Más)",
-  "Chegue a R$ 100 mil de patrimônio": "Llega a R$ 100 mil de patrimonio",
-  "Diversifique: nota 50+ na diversificação (aba Mercado)": "Diversifica: nota 50+ en diversificación (pestaña Mercado)",
-  "Chegue a R$ 1 milhão de patrimônio": "Llega a R$ 1 millón de patrimonio",
-  "Aposente-se e ganhe Legado (aba Mais)": "Jubílate y gana Legado (pestaña Más)",
-  "⚙️ Configurações": "⚙️ Configuración",
-  "Som": "Sonido",
-  "Para ligar ou desligar o som de todos os jogos, use o botão OPÇÕES.": "Para activar o desactivar el sonido de todos los juegos, usa el botón OPCIONES.",
-  "Volume": "Volumen",
-  "Aparência": "Apariencia",
-  "Alternar tema claro/escuro": "Cambiar tema claro/oscuro",
-  "Progresso": "Progreso",
-  "💾 Salvar agora": "💾 Guardar ahora",
-  "⬆️ Ir ao início": "⬆️ Ir al inicio",
-  "Reiniciar apaga dinheiro, investimentos e Legado, mas mantém conquistas e recorde.": "Reiniciar borra dinero, inversiones y Legado, pero mantiene logros y récord.",
-  "Apagar tudo remove também conquistas e recorde.": "Borrar todo elimina también logros y récord.",
-  "Backup": "Copia de seguridad",
-  "Exportar": "Exportar",
-  "Importar": "Importar",
-  "📈 Investidor Idle": "📈 Inversor Idle",
-  "Seu dinheiro": "Tu dinero",
-  "Patrimônio total (dinheiro + investimentos)": "Patrimonio total (dinero + inversiones)",
-  "💼 Investir": "💼 Invertir",
-  "📈 Mercado": "📈 Mercado",
-  "🧰 Mais": "🧰 Más",
-  "Máx": "Máx",
-  "Renda variável (risco)": "Renta variable (riesgo)",
-  "Os preços sobem e descem. O lucro ou prejuízo só vira real quando você vende. Quem diversifica perde menos. Corretagem de 0,3% em compras e vendas e Imposto de Renda de 15% sobre o lucro (22,5% se vender em menos de 2 min).": "Los precios suben y bajan. La ganancia o pérdida solo se vuelve real cuando vendes. Quien diversifica pierde menos. Comisión del 0,3% en compras y ventas e impuesto a la renta del 15% sobre la ganancia (22,5% si vendes en menos de 2 min).",
-  "Melhorias": "Mejoras",
-  "Diversificação": "Diversificación",
-  "Dinheiro separado para imprevistos (carro quebra, conta médica...). Rende 0,8%/min e não perde valor para a inflação do caixa.": "Dinero apartado para imprevistos (se avería el coche, cuenta médica...). Rinde 0,8%/min y no pierde valor por la inflación del efectivo.",
-  "Guardar 10%": "Guardar 10%",
-  "Guardar 25%": "Guardar 25%",
-  "Resgatar tudo": "Rescatar todo",
-  "Quiz de investimentos": "Quiz de inversiones",
-  "Extrato e relatório": "Extracto e informe",
-  "Últimas movimentações": "Últimos movimientos",
-  "Ranking": "Ranking",
-  "Conquistas": "Logros",
-  "Reinicia o progresso, mas cada ponto de Legado dá +10% de renda para sempre.": "Reinicia el progreso, pero cada punto de Legado da +10% de ingresos para siempre.",
-  "Alternar tema": "Cambiar tema",
-  "Cole aqui o código para importar...": "Pega aquí el código para importar...",
-  "Configurações": "Configuración",
-});
-//@@ARQUIVO js/investidor/idiomas/es/quiz.js
-/* js/investidor/idiomas/es/quiz.js
-   Perguntas do quiz (es), NA MESMA ORDEM de js/investidor/dados/quiz.js (a posição é o que liga a pergunta à tradução). */
-
-INVESTIDOR_TEXTOS.es.quiz = [
-  { q: "¿Qué es el interés compuesto?", c: "Intereses que rinden también sobre los intereses ya acumulados", w: ["Intereses que siempre son el mismo valor fijo", "Una tasa que cobra el banco por abrir una cuenta"], e: "Con el interés compuesto el dinero crece cada vez más rápido con el tiempo, por eso empezar temprano hace tanta diferencia." },
-  { q: "Si la inflación es mayor que el rendimiento de tu dinero, ¿qué pasa?", c: "Pierdes poder adquisitivo", w: ["Ganas poder adquisitivo", "No cambia nada"], e: "Aunque tengas más dinero en la cuenta, puedes comprar menos cosas. Por eso el dinero parado pierde valor." },
-  { q: "¿Por qué diversificar la cartera de inversiones?", c: "Para reducir el riesgo de perder mucho con un solo activo", w: ["Para garantizar ganancias todos los meses", "Para pagar siempre menos impuestos"], e: "Diversificar no elimina el riesgo, pero hace que una fuerte caída en un activo pese menos en el total." },
-  { q: "En general, quien busca mayor rentabilidad tiene que aceptar...", c: "Más riesgo", w: ["Menos riesgo", "Ningún riesgo"], e: "Riesgo y rentabilidad van juntos: la promesa de ganancias muy altas sin riesgo suele ser una estafa." },
-  { q: "Tu acción cayó 20% después de comprarla y no la vendiste. ¿La pérdida es real?", c: "Todavía no: solo se vuelve pérdida realizada si vendes", w: ["Sí, el dinero ya se perdió", "Nunca hay pérdidas en acciones"], e: "La caída aparece en tu saldo, pero el precio puede recuperarse. Vender en la caída es lo que vuelve la pérdida definitiva." },
-  { q: "Compraste una acción a R$ 100 y otra igual a R$ 80. ¿Cuál es el precio medio?", c: "R$ 90", w: ["R$ 100", "R$ 80"], e: "Precio medio = total invertido dividido por la cantidad de acciones: (100 + 80) / 2 = 90." },
-  { q: "¿Para qué sirve el fondo de emergencia?", c: "Cubrir imprevistos sin tener que vender inversiones con pérdida", w: ["Apostar en criptomonedas", "Comprar cosas en oferta"], e: "Queda en una inversión segura y de fácil retiro, para que no te veas obligado a vender en el momento equivocado." },
-  { q: "¿Qué es la liquidez?", c: "La facilidad de convertir la inversión en dinero", w: ["La ganancia que da la inversión", "El valor de la comisión cobrada"], e: "El ahorro tiene alta liquidez. Un inmueble tiene baja: puede tardar meses en venderse." },
-  { q: "¿Qué es la volatilidad?", c: "Cuánto varía el precio hacia arriba y hacia abajo", w: ["La ganancia garantizada de un activo", "El plazo de una inversión"], e: "Las criptomonedas tienen alta volatilidad y la acción de una empresa grande tiene menor volatilidad." },
-  { q: "Compraste por R$ 200 y vendiste por R$ 250. ¿Cuál fue la rentabilidad?", c: "25%", w: ["50%", "20%"], e: "Ganancia de R$ 50 sobre R$ 200 invertidos: 50 / 200 = 25%." },
-  { q: "En una crisis, vender todo por pánico suele...", c: "Convertir caídas temporales en pérdida real", w: ["Garantizar ganancias", "Evitar cualquier pérdida"], e: "Muchos mercados se recuperan después de las crisis, pero quien vendió en el fondo no aprovecha la subida." },
-  { q: "¿Qué caracteriza a la renta fija?", c: "La regla de remuneración se conoce al momento de invertir", w: ["El precio cambia cada segundo", "Nunca rinde más que la inflación"], e: "Ej.: CDB y Tesoro Selic. Aun así, puede rendir menos que la inflación, por lo que conviene comparar." },
-  { q: "¿Sobre qué valor incide el impuesto a la renta en una venta de acciones?", c: "Sobre la ganancia, no sobre el valor total vendido", w: ["Sobre todo el valor vendido", "Solo sobre el valor invertido"], e: "Si vendes con pérdida, no pagas impuesto sobre la operación. El impuesto solo incide cuando hay ganancia." },
-  { q: "¿Por qué suele ser malo comprar y vender sin parar?", c: "Las comisiones y los impuestos se comen la ganancia", w: ["Porque la bolsa cierra más temprano", "Porque nunca da ganancia"], e: "Cada compra y venta paga comisión, y vender en poco tiempo puede tener un impuesto mayor. Los costos se acumulan." },
-  { q: "¿Por qué mucha gente compra oro y dólares?", c: "Suelen subir cuando el mercado cae, protegiendo la cartera", w: ["Porque nunca oscilan", "Porque pagan dividendos todos los meses"], e: "Los activos refugio (cobertura) tienden a moverse en sentido contrario al de las acciones en las crisis y ayudan a diversificar." },
-  { q: "¿Qué pasa con la renta fija cuando sube la Selic?", c: "Tiende a rendir más", w: ["Tiende a rendir menos", "Deja de existir"], e: "La Selic es la tasa básica de interés: cuando sube, los títulos y CDB posfijados pasan a pagar más." },
-  { q: "¿Qué es un CDB?", c: "Un título en el que le prestas dinero al banco y recibes intereses", w: ["Una acción de banco", "Una moneda digital"], e: "El CDB (Certificado de Depósito Bancario) es renta fija, y muchos tienen la protección del FGC hasta un límite." },
-  { q: "¿Qué es un fondo inmobiliario (FII)?", c: "Un fondo en el que varios inversores compran cuotas de inmuebles o títulos inmobiliarios", w: ["Un préstamo para la casa", "Un tipo de ahorro del gobierno"], e: "Los FII suelen distribuir los alquileres a los cotistas, normalmente todos los meses." },
-  { q: "¿Qué es un dividendo?", c: "Parte de la ganancia de la empresa distribuida a los accionistas", w: ["Un impuesto sobre acciones", "Una tasa cobrada por el corredor"], e: "Las empresas rentables pueden repartir parte de la ganancia con quien tiene acciones." },
-  { q: "¿Qué significa no poner todos los huevos en la misma canasta?", c: "Diversificar las inversiones", w: ["Invertir en un solo activo", "Guardar dinero en casa"], e: "Si una canasta se cae, los otros huevos siguen enteros." },
-  { q: "¿Qué es la rentabilidad real?", c: "El rendimiento descontando la inflación", w: ["El rendimiento antes de cualquier tasa", "La ganancia total en reales"], e: "Si rinde 10% y la inflación es 6%, la ganancia real es de cerca de 4%." },
-  { q: "¿Cuál es una buena práctica antes de invertir en renta variable?", c: "Tener un fondo de emergencia y entender el riesgo", w: ["Invertir todo lo que tengas", "Seguir consejos de desconocidos"], e: "La renta variable oscila, así que usa dinero que no vayas a necesitar pronto." },
-  { q: "Una promesa de ganancia garantizada muy por encima del mercado suele ser...", c: "Señal de estafa", w: ["Una oportunidad segura", "Una inversión del gobierno"], e: "Una alta rentabilidad siempre viene con alto riesgo. Desconfía de las garantías milagrosas." },
-  { q: "¿Qué es el FGC?", c: "Fondo que protege depósitos y algunas inversiones bancarias hasta un límite", w: ["Un tipo de acción", "Un impuesto sobre inversiones"], e: "El Fondo Garantizador de Créditos cubre, por ejemplo, CDB y ahorro hasta el límite por persona e institución." },
-  { q: "Si un activo sube 50% y después cae 50%, tú...", c: "Quedas con pérdida", w: ["Vuelves al mismo valor", "Quedas con ganancia"], e: "100 pasa a 150 y después a 75. Las pérdidas porcentuales exigen mayores ganancias para recuperarse." },
-  { q: "Inviertes R$ 1.000 al 10% anual con interés compuesto. ¿Cuánto tendrás después de 2 años?", c: "R$ 1.210", w: ["R$ 1.200", "R$ 1.100"], e: "Año 1: 1.000 × 1,10 = 1.100. Año 2: 1.100 × 1,10 = 1.210. Los intereses del segundo año inciden sobre los del primero." },
-  { q: "Según la regla del 72, ¿en cuánto tiempo se duplica el dinero al 12% anual?", c: "Cerca de 6 años", w: ["Cerca de 12 años", "Cerca de 3 años"], e: "Divide 72 por la tasa: 72 / 12 = 6 años (es una aproximación)." },
-  { q: "Una inversión rinde 12% al año y la inflación es 6%. La ganancia real es aproximadamente:", c: "5,7%", w: ["6%", "18%"], e: "Ganancia real = (1,12 / 1,06) - 1, cerca de 5,7%. No basta con restar 12 - 6, porque los efectos se componen." },
-  { q: "Una cartera cae 40%. Para volver al valor inicial, necesita subir:", c: "Cerca de 67%", w: ["40%", "60%"], e: "100 pasa a 60. Para volver a 100, hace falta una subida de 40 / 60, cerca de 66,7%." },
-  { q: "Compraste 10 acciones a R$ 20 y 30 acciones a R$ 10. ¿Cuál es el precio medio?", c: "R$ 12,50", w: ["R$ 15,00", "R$ 10,00"], e: "Total invertido: 200 + 300 = 500, por 40 acciones. 500 / 40 = 12,50." },
-  { q: "Compraste por R$ 1.000, vendiste por R$ 1.400 y el impuesto a la renta es 15% sobre la ganancia. ¿Cuál es la ganancia neta?", c: "R$ 340", w: ["R$ 400", "R$ 210"], e: "Ganancia bruta = 400. Impuesto = 15% de 400 = 60. Ganancia neta = 340." },
-  { q: "Si sube la Selic, el precio de mercado de un título prefijado que ya compraste tiende a...", c: "Caer", w: ["Subir", "Quedar siempre igual"], e: "Los títulos nuevos pasan a pagar más, así que los antiguos, con tasa menor, pierden valor si se venden antes del vencimiento." },
-  { q: "¿Qué combinación tiende a diversificar mejor?", c: "Activos que no se mueven juntos, como acciones y oro", w: ["Varias acciones del mismo sector", "Dos fondos con la misma cartera"], e: "Diversificar de verdad exige activos poco correlacionados. Varias acciones del mismo sector suelen caer juntas." },
-  { q: "Dos inversiones rinden 10% al año. La A oscila mucho y la B poco. ¿Cuál está mejor ajustada al riesgo?", c: "La B, que entrega el mismo retorno con menos riesgo", w: ["La A, porque oscila más", "Son iguales"], e: "Comparar solo el retorno es incompleto. Medidas como el índice de Sharpe consideran también la oscilación." },
-  { q: "Una comisión de administración de 2% al año parece pequeña. En 30 años, tiende a...", c: "Consumir una gran parte del patrimonio final", w: ["No hacer diferencia", "Aumentar el retorno"], e: "La comisión incide todos los años, incluso sobre las ganancias futuras, y reduce el efecto del interés compuesto con el tiempo." },
-  { q: "Con una inflación de 5% al año, ¿cuánto poder adquisitivo mantienen R$ 100 parados después de 1 año?", c: "Cerca de R$ 95", w: ["R$ 100", "R$ 105"], e: "100 / 1,05 ≈ 95,2. El dinero es el mismo, pero compra cerca de 5% menos." },
-  { q: "Vender rápido lo que subió y mantener lo que cae, esperando recuperarse, es un ejemplo de...", c: "Sesgo conductual (aversión a la pérdida)", w: ["Diversificación", "Precio medio"], e: "Mucha gente realiza ganancias pronto y evita realizar pérdidas. Este sesgo suele empeorar el resultado." },
-  { q: "Una acción cuesta R$ 50 y paga R$ 4 de dividendos al año. ¿Cuál es el dividend yield?", c: "8%", w: ["4%", "12,5%"], e: "4 / 50 = 0,08, es decir, 8% al año." },
-];
-//@@ARQUIVO js/investidor/dados/ativos.js
-/* js/investidor/dados/ativos.js
-   Renda fixa e negócios (ativos), melhorias e liquidez do Investidor Idle. Só dados: sem estado do jogo. */
-
-const INVESTIDOR_ATIVOS=[
- {n:"Poupança",ic:"🐷",c:15,i:0.1},
- {n:"Tesouro Selic",ic:"🏛️",c:100,i:1},
- {n:"CDB",ic:"🏦",c:1100,i:8},
- {n:"Fundos imobiliários",ic:"🏢",c:12000,i:47},
- {n:"Ações de dividendos",ic:"📊",c:130000,i:260},
- {n:"Imóvel para aluguel",ic:"🏠",c:1.4e6,i:1400},
- {n:"Negócio próprio",ic:"🏪",c:2e7,i:7800},
- {n:"Holding",ic:"🏙️",c:3.3e8,i:44000},
- {n:"Banco",ic:"💰",c:5.1e9,i:260000}
+// Fases: cada uma tem seu ambiente (tema visual), seu caminho (em células, na horizontal 12x8: começa fora da
+// tela à esquerda e termina na base), a meta de ondas, a força dos robôs e a sucata inicial.
+const DEFESA_FASES = [
+  { id: "campo", tema: "campo", objetivo: 10, vida: 1.0, sucata: 150, caminho: [[-1, 1], [2, 1], [2, 5], [5, 5], [5, 2], [8, 2], [8, 6], [11, 6]] },
+  { id: "deserto", tema: "deserto", objetivo: 12, vida: 1.15, sucata: 170, caminho: [[-1, 6], [3, 6], [3, 1], [6, 1], [6, 5], [9, 5], [9, 2], [11, 2]] },
+  { id: "neve", tema: "neve", objetivo: 14, vida: 1.3, sucata: 190, caminho: [[-1, 0], [10, 0], [10, 3], [1, 3], [1, 6], [11, 6]] },
+  { id: "vulcao", tema: "vulcao", objetivo: 16, vida: 1.5, sucata: 210, caminho: [[-1, 2], [2, 2], [2, 6], [4, 6], [4, 1], [7, 1], [7, 6], [9, 6], [9, 3], [11, 3]] },
+  { id: "fabrica", tema: "fabrica", objetivo: 20, vida: 1.75, sucata: 240, caminho: [[-1, 4], [1, 4], [1, 1], [5, 1], [5, 6], [8, 6], [8, 1], [11, 1], [11, 5]] },
+  // 4.47.0: três fases novas, mais longas e com robôs mais fortes
+  { id: "pantano", tema: "pantano", objetivo: 22, vida: 1.9, sucata: 260, caminho: [[-1, 3], [2, 3], [2, 0], [4, 0], [4, 5], [6, 5], [6, 2], [9, 2], [9, 6], [11, 6]] },
+  { id: "cidade", tema: "cidade", objetivo: 24, vida: 2.05, sucata: 280, caminho: [[-1, 1], [3, 1], [3, 4], [1, 4], [1, 7], [6, 7], [6, 3], [8, 3], [8, 0], [10, 0], [10, 5], [11, 5]] },
+  { id: "espaco", tema: "espaco", objetivo: 26, vida: 2.2, sucata: 300, caminho: [[-1, 5], [1, 5], [1, 2], [4, 2], [4, 6], [7, 6], [7, 1], [10, 1], [10, 4], [11, 4]] },
 ];
 
-const INVESTIDOR_MELHORIAS = (function () {
-  const A = INVESTIDOR_ATIVOS;
-  var U=[
-   {id:"c1",k:"c",cost:100,x:2,n:"Curso online",d:"Trabalhar rende ×2",ic:"🎓"},
-   {id:"c2",k:"c",cost:5000,x:2,n:"Pós-graduação",d:"Trabalhar rende ×2",ic:"📚"},
-   {id:"c3",k:"c",cost:2e5,x:3,n:"Promoção",d:"Trabalhar rende ×3",ic:"🚀"}
-  ];
-  A.forEach(function(a,i){
-   U.push({id:"a"+i+"a",k:i,need:5,cost:a.c*10,x:2,a:a.n,n:"{a} otimizado",d:"{a} rende ×2 (precisa de 5)",ic:a.ic});
-   U.push({id:"a"+i+"b",k:i,need:25,cost:a.c*100,x:2,a:a.n,n:"{a} premium",d:"{a} rende ×2 (precisa de 25)",ic:a.ic});
-  });
-  return U;
-})();
+// nivel 1: valores base; cada nível acima aumenta dano e alcance e acelera o tiro
+const DEFESA_TORRES = {
+  atiradora: { custo: 50, alcance: 2.6, intervalo: 0.7, dano: 11, vel: 9, cor: "#37f2ff", tecla: "1" },
+  metralhadora: { custo: 90, alcance: 2.2, intervalo: 0.17, dano: 4, vel: 12, cor: "#ffd23f", tecla: "2" },
+  canhao: { custo: 130, alcance: 2.8, intervalo: 1.6, dano: 30, vel: 5, cor: "#ff7a2e", tecla: "3", raio: 1.1 },
+  gelo: { custo: 100, alcance: 2.3, intervalo: 0.9, dano: 3, vel: 8, cor: "#8fd9ff", tecla: "4", lento: 0.5, lentoTempo: 1.6 },
+  sniper: { custo: 160, alcance: 5.6, intervalo: 2.2, dano: 100, vel: 22, cor: "#c77dff", tecla: "5" },
+  // 4.43.0: laser contínuo (dano por segundo, esquenta no mesmo alvo), tesla (raio em cadeia), lança-chamas (queima em cone)
+  // e apoio (aura que reforça as torres vizinhas; não atira)
+  laser: { custo: 140, alcance: 3.0, intervalo: 0, dano: 16, vel: 0, cor: "#ff5ccf", tecla: "6", continuo: true, aquece: 0.5, rampaMax: 1.5, alvos: 1 },
+  tesla: { custo: 150, alcance: 2.4, intervalo: 1.2, dano: 12, vel: 0, cor: "#6f7bff", tecla: "7", cadeia: 2, salto: 1.6 },
+  chama: { custo: 120, alcance: 1.7, intervalo: 0.25, dano: 2.5, vel: 0, cor: "#ff4d2e", tecla: "8", continuo: true, queima: 7, queimaTempo: 2, cone: 0.62 },
+  apoio: { custo: 110, alcance: 1.9, intervalo: 0, dano: 0, vel: 0, cor: "#4dffb0", tecla: "9", apoio: true, buffDano: 0.25, buffCadencia: 0.1 },
+};
 
-const INVESTIDOR_LIQUIDEZ=[0.98,0.95,0.9,0.8,0.8,0.6,0.5,0.45,0.4];
-//@@ARQUIVO js/investidor/dados/mercado.js
-/* js/investidor/dados/mercado.js
-   Renda variável (ativos de risco), carteira (cores da diversificação) e imprevistos do Investidor Idle. */
+const DEFESA_ORDEM_TORRES = ["atiradora", "metralhadora", "canhao", "gelo", "sniper", "laser", "tesla", "chama", "apoio"];
+const DEFESA_NIVEL_MAX = 3;
 
-const INVESTIDOR_MERCADO=[
- {n:'Ação estável',ic:'🏭',p0:100,dr:0.0004,vol:0.008,risk:'baixo',d:'empresa sólida, oscila pouco e cresce devagar.'},
- {n:'Ação de crescimento',ic:'🚀',p0:50,dr:0.0008,vol:0.025,risk:'médio',d:'pode render bem mais, mas cai com facilidade.'},
- {n:'Criptomoeda',ic:'🪙',p0:10,dr:0.0025,vol:0.07,risk:'alto',d:'pode dobrar ou perder metade em poucos minutos.'},
- {n:'Ouro',ic:'🥇',p0:80,dr:0.0003,vol:0.012,risk:'baixo a médio',h:0.5,d:'ativo de proteção: costuma subir quando o mercado cai.'},
- {n:'Dólar',ic:'💲',p0:5,dr:0.0003,vol:0.015,risk:'médio',h:1,d:'moeda forte: costuma subir em crises e protege a carteira.'},
- {n:'Startup',ic:'🦄',p0:5,dr:0.004,vol:0.1,risk:'muito alto',d:'pode multiplicar o dinheiro ou virar pó.'}
+// vel em células por segundo; vida = energia perdida se chegar à base; premio = sucata ao destruir
+// Extras (4.44.0): reducao = parte do dano que a blindagem tira; esquiva = chance de desviar de tiro; adrenalina = corre mais
+// quando está ferido; escudo = vida extra (fração da vida) que absorve primeiro; cura = cura os aliados em volta;
+// furtivo = fica invisível para as torres por períodos; divide = quantos filhotes solta ao morrer.
+const DEFESA_ROBOS = {
+  batedor: { vida: 30, vel: 1.7, premio: 6, dano: 1, raio: 0.26, cor: "#7dffb0", voa: true },
+  zangao: { vida: 110, vel: 1.25, premio: 12, dano: 1, raio: 0.3, cor: "#ffcf4a", voa: true, esquiva: 0.2 },
+  soldado: { vida: 75, vel: 1.05, premio: 9, dano: 1, raio: 0.3, cor: "#ff9f43", adrenalina: true },
+  tanque: { vida: 170, vel: 0.62, premio: 28, dano: 2, raio: 0.38, cor: "#ff5470", grande: true, reducao: 0.12, ataque: { dano: 18, intervalo: 4.2, alcance: 1.9 } },
+  chefe: { vida: 700, vel: 0.45, premio: 220, dano: 5, raio: 0.48, cor: "#c77dff", grande: true, reducao: 0.1, ataque: { dano: 26, intervalo: 3.4, alcance: 2.4 } },
+  escudeiro: { vida: 90, vel: 0.95, premio: 14, dano: 1, raio: 0.32, cor: "#5aa9ff", escudo: 0.9 },
+  curandeiro: { vida: 70, vel: 0.9, premio: 16, dano: 1, raio: 0.3, cor: "#52e0b0", cura: { raio: 1.8, taxa: 0.03, intervalo: 1.5 } },
+  fantasma: { vida: 85, vel: 1.35, premio: 15, dano: 1, raio: 0.3, cor: "#b8c0ff", furtivo: { oculto: 2.0, visivel: 1.6 } },
+  divisor: { vida: 170, vel: 0.8, premio: 14, dano: 1, raio: 0.36, cor: "#ff7ad9", divide: 2 },
+  filhote: { vida: 28, vel: 1.7, premio: 3, dano: 1, raio: 0.2, cor: "#ff9de6" },
+};
+
+// Ataque dos robôs grandes às torres (4.45.0): da fase 2 em diante (índice 1) tanque e chefe PARAM quando há uma torre ao alcance
+// e atiram nela de tempos em tempos, até a torre explodir ou o robô ser destruído. Entre uma onda e outra as torres se consertam.
+// Enquanto um robô grande segura a fila atirando numa torre (4.45.1) chegam reforços (batedores e soldados) e a base paga
+// uma ajuda em sucata por segundo, para o jogador não ficar sem dinheiro para construir mais torres.
+const DEFESA_ATAQUE = { faseMinima: 1, vidaBase: 100, vidaPorNivel: 40, danoPorFase: 0.1, reforcoIntervalo: 2.2, reforcoMax: 14, sucataPorSegundo: 2 };
+
+function defesaVidaDaTorre(nivel) {
+  return DEFESA_ATAQUE.vidaBase + DEFESA_ATAQUE.vidaPorNivel * (Math.max(1, nivel) - 1);
+}
+
+// Chefes: um por fase (o ramo do chefe segue a fase). hab: habilidades que ele usa durante a luta.
+//   emp = desliga as torres por perto; invocar = chama batedores; escudoRegen = escudo que se recompõe; imune = ignora lentidão;
+//   cura = cura os robôs em volta
+const DEFESA_CHEFES = [
+  { id: "colosso", cor: "#c77dff", hab: ["emp"] },
+  { id: "invocador", cor: "#ffb347", hab: ["invocar"] },
+  { id: "gelido", cor: "#7fd9ff", hab: ["escudoRegen"], escudo: 0.3 },
+  { id: "titan", cor: "#ff6a3d", hab: ["imune"], reducao: 0.2 },
+  { id: "mestre", cor: "#ff5ccf", hab: ["emp", "cura"] },
 ];
 
-const INVESTIDOR_DIVERSIFICACAO=[{n:'Caixa',c:'#9aa5a0'},{n:'Reserva',c:'#3b82f6'},{n:'Renda fixa e negócios',c:'#22a55b'},{n:'Ação estável',c:'#f59e0b'},{n:'Ação de crescimento',c:'#a855f7'},{n:'Cripto',c:'#ef4444'},{n:'Ouro',c:'#eab308'},{n:'Dólar',c:'#14b8a6'},{n:'Startup',c:'#ec4899'}];
+function defesaCustoDeMelhoria(tipo, nivel) {
+  const base = DEFESA_TORRES[tipo].custo;
 
-const INVESTIDOR_IMPREVISTOS=['🚗 O carro quebrou','🏥 Conta médica inesperada','🧊 A geladeira pifou','🔧 Reparo urgente em casa','📱 O celular quebrou'];
-//@@ARQUIVO js/investidor/dados/quiz.js
-/* js/investidor/dados/quiz.js
-   Perguntas do quiz de investimentos (fáceis e, com d:2, difíceis) na mesma ordem do jogo original. */
-
-const INVESTIDOR_PERGUNTAS=[
- {q:'O que são juros compostos?',c:'Juros que rendem também sobre os juros já acumulados',w:['Juros que sempre são o mesmo valor fixo','Uma taxa cobrada pelo banco para abrir conta'],e:'Com juros compostos o dinheiro cresce cada vez mais rápido com o tempo, por isso começar cedo faz tanta diferença.'},
- {q:'Se a inflação é maior que o rendimento do seu dinheiro, o que acontece?',c:'Você perde poder de compra',w:['Você ganha poder de compra','Nada muda'],e:'Mesmo com mais dinheiro na conta, você consegue comprar menos coisas. Por isso dinheiro parado perde valor.'},
- {q:'Por que diversificar a carteira de investimentos?',c:'Para reduzir o risco de perder muito com um único ativo',w:['Para garantir lucro todo mês','Para pagar menos imposto sempre'],e:'Diversificar não elimina o risco, mas faz uma queda forte em um ativo pesar menos no total.'},
- {q:'Em geral, quem busca retorno maior precisa aceitar...',c:'Mais risco',w:['Menos risco','Nenhum risco'],e:'Risco e retorno andam juntos: promessa de ganho muito alto com risco zero costuma ser golpe.'},
- {q:'Sua ação caiu 20% depois da compra e você não vendeu. O prejuízo é real?',c:'Ainda não: só vira prejuízo realizado se você vender',w:['Sim, o dinheiro já foi perdido','Nunca existe prejuízo em ações'],e:'A queda aparece no seu saldo, mas o preço pode se recuperar. Vender na queda é que transforma a perda em definitiva.'},
- {q:'Você comprou uma ação a R$ 100 e outra igual a R$ 80. Qual o preço médio?',c:'R$ 90',w:['R$ 100','R$ 80'],e:'Preço médio = total investido dividido pela quantidade de ações: (100 + 80) / 2 = 90.'},
- {q:'Para que serve a reserva de emergência?',c:'Cobrir imprevistos sem precisar vender investimentos com prejuízo',w:['Apostar em criptomoedas','Comprar coisas em promoção'],e:'Ela fica em um investimento seguro e de fácil saque, para você não ser forçado a vender na hora errada.'},
- {q:'O que é liquidez?',c:'A facilidade de transformar o investimento em dinheiro',w:['O lucro que o investimento dá','O valor da taxa cobrada'],e:'A poupança tem alta liquidez. Um imóvel tem baixa: pode levar meses para vender.'},
- {q:'O que é volatilidade?',c:'O quanto o preço varia para cima e para baixo',w:['O lucro garantido de um ativo','O prazo de um investimento'],e:'Cripto tem volatilidade alta e ação de empresa grande tem volatilidade menor.'},
- {q:'Você comprou por R$ 200 e vendeu por R$ 250. Qual foi a rentabilidade?',c:'25%',w:['50%','20%'],e:'Lucro de R$ 50 sobre R$ 200 investidos: 50 / 200 = 25%.'},
- {q:'Em uma crise, vender tudo no pânico costuma...',c:'Transformar quedas temporárias em prejuízo real',w:['Garantir lucro','Evitar qualquer perda'],e:'Muitos mercados se recuperam depois de crises, mas quem vendeu no fundo não aproveita a alta.'},
- {q:'O que caracteriza a renda fixa?',c:'A regra de remuneração é conhecida na hora da aplicação',w:['O preço muda a cada segundo','Nunca rende mais que a inflação'],e:'Ex.: CDB e Tesouro Selic. Ainda assim, pode render menos que a inflação, então vale comparar.'}
-];
-INVESTIDOR_PERGUNTAS.push({q:'Sobre qual valor incide o Imposto de Renda em uma venda de ações?',c:'Sobre o lucro, não sobre o valor total vendido',w:['Sobre todo o valor vendido','Só sobre o valor investido'],e:'Se você vende com prejuízo, não paga IR sobre a operação. O imposto só incide quando há lucro.'},{q:'Por que comprar e vender sem parar costuma ser ruim?',c:'Taxas e impostos corroem o lucro',w:['Porque a bolsa fecha mais cedo','Porque nunca dá lucro'],e:'Cada compra e venda paga corretagem, e vender em pouco tempo pode ter imposto maior. Os custos se acumulam.'});
-INVESTIDOR_PERGUNTAS.push({q:'Por que muita gente compra ouro e dólar?',c:'Eles costumam subir quando o mercado cai, protegendo a carteira',w:['Porque nunca oscilam','Porque pagam dividendos todo mês'],e:'Ativos de proteção (hedge) tendem a andar no sentido contrário ao das ações em crises, e ajudam a diversificar.'});
-INVESTIDOR_PERGUNTAS.push(
- {q:'O que acontece com a renda fixa quando a Selic sobe?',c:'Tende a render mais',w:['Tende a render menos','Deixa de existir'],e:'A Selic é a taxa básica de juros: quando sobe, títulos e CDBs pós-fixados passam a pagar mais.'},
- {q:'O que é um CDB?',c:'Um título em que você empresta dinheiro ao banco e recebe juros',w:['Uma ação de banco','Uma moeda digital'],e:'O CDB (Certificado de Depósito Bancário) é renda fixa, e muitos têm proteção do FGC até um limite.'},
- {q:'O que é um fundo imobiliário (FII)?',c:'Um fundo em que vários investidores compram cotas de imóveis ou títulos imobiliários',w:['Um financiamento de casa','Um tipo de poupança do governo'],e:'Os FIIs costumam distribuir os aluguéis aos cotistas, normalmente todo mês.'},
- {q:'O que é dividendo?',c:'Parte do lucro da empresa distribuída aos acionistas',w:['Um imposto sobre ações','Uma taxa cobrada pela corretora'],e:'Empresas lucrativas podem repartir parte do lucro com quem tem ações.'},
- {q:'O que significa não colocar todos os ovos na mesma cesta?',c:'Diversificar os investimentos',w:['Investir só em um ativo','Guardar dinheiro em casa'],e:'Se uma cesta cai, os outros ovos continuam inteiros.'},
- {q:'O que é rentabilidade real?',c:'O rendimento descontando a inflação',w:['O rendimento antes de qualquer taxa','O lucro total em reais'],e:'Se rende 10% e a inflação é 6%, o ganho real é de cerca de 4%.'},
- {q:'Qual é uma boa prática antes de investir em renda variável?',c:'Ter reserva de emergência e entender o risco',w:['Investir tudo que tiver','Seguir dicas de desconhecidos'],e:'Renda variável oscila, então use dinheiro que você não vai precisar tão cedo.'},
- {q:'Uma promessa de lucro garantido muito acima do mercado costuma ser...',c:'Sinal de golpe',w:['Uma oportunidade segura','Um investimento do governo'],e:'Retorno alto sempre vem com risco alto. Desconfie de garantias milagrosas.'},
- {q:'O que é o FGC?',c:'Fundo que protege depósitos e alguns investimentos bancários até um limite',w:['Um tipo de ação','Um imposto sobre investimentos'],e:'O Fundo Garantidor de Créditos cobre, por exemplo, CDB e poupança até o limite por CPF e instituição.'},
- {q:'Se um ativo sobe 50% e depois cai 50%, você...',c:'Fica com prejuízo',w:['Volta ao mesmo valor','Fica com lucro'],e:'100 vira 150 e depois 75. Perdas percentuais exigem ganhos maiores para recuperar.'}
-);
-INVESTIDOR_PERGUNTAS.push(
- {d:2,q:'Você investe R$ 1.000 a 10% ao ano em juros compostos. Quanto terá após 2 anos?',c:'R$ 1.210',w:['R$ 1.200','R$ 1.100'],e:'Ano 1: 1.000 × 1,10 = 1.100. Ano 2: 1.100 × 1,10 = 1.210. Os juros do segundo ano incidem sobre os juros do primeiro.'},
- {d:2,q:'Pela regra dos 72, em quanto tempo um dinheiro dobra a 12% ao ano?',c:'Cerca de 6 anos',w:['Cerca de 12 anos','Cerca de 3 anos'],e:'Divida 72 pela taxa: 72 / 12 = 6 anos (é uma aproximação).'},
- {d:2,q:'Um investimento rende 12% ao ano e a inflação é 6%. O ganho real é de aproximadamente:',c:'5,7%',w:['6%','18%'],e:'Ganho real = (1,12 / 1,06) - 1, cerca de 5,7%. Não basta subtrair 12 - 6, porque os efeitos se compõem.'},
- {d:2,q:'Uma carteira cai 40%. Para voltar ao valor inicial, ela precisa subir:',c:'Cerca de 67%',w:['40%','60%'],e:'100 vira 60. Para voltar a 100, é preciso uma alta de 40 / 60, cerca de 66,7%.'},
- {d:2,q:'Você comprou 10 ações a R$ 20 e 30 ações a R$ 10. Qual o preço médio?',c:'R$ 12,50',w:['R$ 15,00','R$ 10,00'],e:'Total investido: 200 + 300 = 500, por 40 ações. 500 / 40 = 12,50.'},
- {d:2,q:'Você comprou por R$ 1.000, vendeu por R$ 1.400 e o IR é 15% sobre o lucro. Qual o lucro líquido?',c:'R$ 340',w:['R$ 400','R$ 210'],e:'Lucro bruto = 400. IR = 15% de 400 = 60. Lucro líquido = 340.'},
- {d:2,q:'Se a Selic sobe, o preço de mercado de um título prefixado que você já comprou tende a...',c:'Cair',w:['Subir','Ficar sempre igual'],e:'Títulos novos passam a pagar mais, então os antigos, com taxa menor, perdem valor se forem vendidos antes do vencimento.'},
- {d:2,q:'Qual combinação tende a diversificar melhor?',c:'Ativos que não se movem juntos, como ações e ouro',w:['Várias ações do mesmo setor','Dois fundos com a mesma carteira'],e:'Diversificar de verdade exige ativos pouco correlacionados. Várias ações do mesmo setor costumam cair juntas.'},
- {d:2,q:'Dois investimentos rendem 10% ao ano. O A oscila muito e o B pouco. Qual é melhor ajustado ao risco?',c:'O B, que entrega o mesmo retorno com menos risco',w:['O A, porque oscila mais','São iguais'],e:'Comparar só o retorno é incompleto. Medidas como o índice de Sharpe consideram também a oscilação.'},
- {d:2,q:'Uma taxa de administração de 2% ao ano parece pequena. Em 30 anos, ela tende a...',c:'Consumir uma parte grande do patrimônio final',w:['Não fazer diferença','Aumentar o retorno'],e:'A taxa incide todo ano, inclusive sobre os ganhos futuros, e reduz o efeito dos juros compostos ao longo do tempo.'},
- {d:2,q:'Com inflação de 5% ao ano, quanto poder de compra R$ 100 parados mantêm após 1 ano?',c:'Cerca de R$ 95',w:['R$ 100','R$ 105'],e:'100 / 1,05 ≈ 95,2. O dinheiro é o mesmo, mas compra cerca de 5% menos.'},
- {d:2,q:'Vender rápido o que subiu e segurar o que cai, esperando recuperar, é exemplo de...',c:'Viés comportamental (aversão à perda)',w:['Diversificação','Preço médio'],e:'Muitas pessoas realizam lucros cedo e evitam realizar prejuízos. Esse viés costuma piorar o resultado.'},
- {d:2,q:'Uma ação custa R$ 50 e paga R$ 4 de dividendos por ano. Qual o dividend yield?',c:'8%',w:['4%','12,5%'],e:'4 / 50 = 0,08, ou seja, 8% ao ano.'}
-);
-//@@ARQUIVO js/investidor/dados/dicas.js
-/* js/investidor/dados/dicas.js
-   Dicas que aparecem na aba Investir. */
-
-const INVESTIDOR_DICAS=['Juros compostos: quanto mais cedo você começa, mais o tempo trabalha por você.','Reserva de emergência evita vender investimentos na hora errada.','Diversificar evita que uma única queda pese demais.','Dinheiro parado perde valor com a inflação.','Prejuízo só vira perda real quando você vende, mas esperar não garante recuperação.','Quanto maior o retorno esperado, maior costuma ser o risco.','Ouro e dólar costumam subir quando o mercado cai.','Quando a Selic sobe, a renda fixa rende mais e as ações tendem a cair.','Comprar e vender toda hora gera taxas e impostos que corroem o lucro.','Liquidez é a facilidade de transformar um investimento em dinheiro.'];
-//@@ARQUIVO js/investidor/interface/modelo.js
-/* js/investidor/interface/modelo.js
-   HTML do Investidor Idle (o que entra dentro do Shadow DOM). Os ids são os do jogo original. */
-
-const INVESTIDOR_HTML = `<div class="inv">
-<div id="cfgp" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;overflow:auto">
- <div class="card" style="max-width:520px;margin:16px auto;width:calc(100% - 24px)">
-  <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">⚙️ Configurações</b><button class="gear" id="cfgx">✕</button></div>
-  <h2>Som</h2>
-  <div class="sub">Para ligar ou desligar o som de todos os jogos, use o botão OPÇÕES.</div>
-  <div class="sub" style="margin-top:6px">Volume</div><input type="range" id="vol" min="0" max="100" value="100" style="width:100%">
-  <h2>Aparência</h2>
-  <div class="row"><button class="cb" id="th2">Alternar tema claro/escuro</button></div>
-  <h2>Progresso</h2>
-  <div class="row"><button class="cb" id="sv">💾 Salvar agora</button><button class="cb" id="cgtop">⬆️ Ir ao início</button></div>
-  <div class="row"><button class="cb" id="rs_a">🔄 Reiniciar partida</button></div>
-  <div class="sub" style="margin-bottom:8px">Reiniciar apaga dinheiro, investimentos e Legado, mas mantém conquistas e recorde.</div>
-  <div class="row"><button class="cb" id="rs_b">🗑️ Apagar tudo</button></div>
-  <div class="sub" style="margin-bottom:8px">Apagar tudo remove também conquistas e recorde.</div>
-  <h2>Backup</h2>
-  <div class="row"><button class="cb" id="ex1">Exportar</button><button class="cb" id="im1">Importar</button></div>
-  <textarea id="bk" rows="3" style="width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px;font-size:12px" placeholder="Cole aqui o código para importar..."></textarea>
-  <div class="sub" id="cfm" style="margin-top:6px"></div>
- </div>
-</div>
-<h1><span>📈 Investidor Idle</span><span><span class="sub" id="pp"></span> <button class="gear" id="cfg" aria-label="Configurações">⚙️</button></span></h1>
-<div id="ev"></div>
-<div class="card">
-  <div class="sub">Seu dinheiro</div>
-  <div class="money" id="money">R$ 0</div>
-  <div class="sub" id="ps"></div>
-  <div class="sub" id="inf" style="margin-top:4px"></div>
-  <button id="work">💼 Trabalhar (+R$ 1)</button>
-</div>
-
-<div class="card"><div class="sub">Patrimônio total (dinheiro + investimentos)</div><div id="worth" style="font-weight:800;font-size:20px"></div><canvas id="chart"></canvas></div>
-
-<div class="stk"><div id="bm"></div><div class="tabs"><button class="tb on" id="tb0">💼 Investir</button><button class="tb" id="tb1">📈 Mercado</button><button class="tb" id="tb2">🧰 Mais</button></div></div>
-<div class="tp on" id="t0">
-<div class="card" id="msn" style="margin-top:8px"></div>
-<div class="sub" id="tip" style="margin:8px 0"></div>
-<h2>Renda fixa e negócios</h2>
-<div class="row">
-  <button class="seg on" data-q="1">×1</button>
-  <button class="seg" data-q="10">×10</button>
-  <button class="seg" data-q="0">Máx</button>
-</div>
-<div id="assets"></div>
-
-</div><div class="tp" id="t1">
-<h2>Renda variável (risco)</h2>
-<div class="sub" style="margin-bottom:8px">Os preços sobem e descem. O lucro ou prejuízo só vira real quando você vende. Quem diversifica perde menos. Corretagem de 0,3% em compras e vendas e Imposto de Renda de 15% sobre o lucro (22,5% se vender em menos de 2 min).</div>
-<div id="mkt"></div>
-<div class="sub" id="real"></div>
-
-<h2>Melhorias</h2>
-<div id="ups"></div>
-
-<h2>Diversificação</h2>
-<div class="card">
- <div id="dvs" style="font-size:15px"></div>
- <div id="dvb" style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--bd);margin:8px 0"></div>
- <div id="dvl" class="sub" style="line-height:1.7"></div>
- <div id="dvt" class="sub" style="margin-top:6px"></div>
-</div>
-
-</div><div class="tp" id="t2">
-<h2>Reserva de emergência</h2>
-<div class="card">
- <div class="sub">Dinheiro separado para imprevistos (carro quebra, conta médica...). Rende 0,8%/min e não perde valor para a inflação do caixa.</div>
- <div style="font-size:22px;font-weight:800;margin:6px 0" id="rsv"></div>
- <div style="height:8px;border-radius:6px;background:var(--bd);overflow:hidden"><div id="rsb" style="height:100%;width:0;background:var(--ac)"></div></div>
- <div class="sub" id="rst" style="margin:6px 0 8px"></div>
- <div class="row" style="margin-bottom:0"><button class="seg" id="rs1">Guardar 10%</button><button class="seg" id="rs2">Guardar 25%</button><button class="seg" id="rs3">Resgatar tudo</button></div>
-</div>
-
-<h2>Quiz de investimentos</h2>
-<div class="card" id="quiz"></div>
-
-<h2>Extrato e relatório</h2>
-<div class="card"><div id="rep"></div><div class="sub" style="margin:12px 0 4px"><b>Últimas movimentações</b></div><div id="exl"></div><button class="seg" id="exm" style="width:100%;margin-top:8px"></button></div>
-
-<h2>Ranking</h2>
-<div class="card"><div id="rkl"></div></div>
-
-<h2>Conquistas</h2>
-<div class="card"><div id="achl"></div></div>
-
-<h2>Aposentadoria</h2>
-<button class="pres" id="pres"></button>
-<div class="sub" style="margin-top:6px">Reinicia o progresso, mas cada ponto de Legado dá +10% de renda para sempre.</div>
-
-</div>
-<div class="foot" style="display:none"><button id="theme">Alternar tema</button><button id="reset">Apagar progresso</button></div>
-</div>`;
-//@@ARQUIVO js/investidor/jogo/variaveis.js
-// Investidor Idle — variáveis globais do jogo (todas com prefixo inv_).
-// Os valores iniciais são atribuídos pelas funções inv_iniciar... de cada parte.
-
-var inv_raiz,
-    inv_estiloPronto,
-    inv_A,
-    inv_U,
-    inv_M,
-    inv_Q,
-    inv_EM,
-    inv_DV,
-    inv_TP,
-    inv_LQ,
-    inv_T,
-    inv_R,
-    inv_KEY,
-    inv_S,
-    inv_ev,
-    inv_qty,
-    inv_bannerT,
-    inv_pT,
-    inv_iT,
-    inv_prev,
-    inv_qCur,
-    inv_qOrd,
-    inv_exAll,
-    inv_exT,
-    inv_dvT,
-    inv_shT,
-    inv_AC,
-    inv_dvSc,
-    inv_FEE,
-    inv_AL,
-    inv_AX,
-    inv_DBH,
-    inv_USR,
-    inv_UID,
-    inv_rkSent,
-    inv_rkT,
-    inv_RK,
-    inv_sel,
-    inv_selNext,
-    inv_MS,
-    inv_tpT,
-    inv_VOLK,
-    inv_armA,
-    inv_armB,
-    inv_qOrdH,
-    inv_hT,
-    inv_last,
-    inv_saveT,
-    inv_aberto,
-    inv_timer,
-    inv_iniciado,
-    inv_carregado,
-    inv_CD,
-    inv_cdEnd,
-    inv_armP,
-    inv_armR,
-    inv_marcados,
-    inv_host;
-//@@ARQUIVO js/investidor/jogo/base.js
-// Investidor Idle — Base: raiz do shadow DOM, atalhos de dados, formatação e contas de renda/custo.
-// Parte do jogo que antes era a função única de js/investidor/jogo.js.
-// As variáveis internas viraram globais com prefixo inv_ (ex.: inv_S é o estado).
-
-// ===== Funções =====
-
-// Código de localidade (pt-BR, en-US, es-ES) do idioma atual, usado em toLocaleString.
-function inv_lc(){var i=investidorIdioma();return i==='en'?'en-US':i==='es'?'es-ES':'pt-BR'}
-
-// Formata um número com d casas decimais (vírgula no pt/es, ponto no en).
-function inv_dec(x,d){var t=x.toFixed(d);return investidorIdioma()==='en'?t:t.replace('.',',')}
-
-// Traduz os textos de um objeto de ativo/mercado, devolvendo uma cópia.
-function inv_tp(p){var o={};for(var k in p){o[k]=typeof p[k]==='string'?inv_T(p[k]):p[k]}return o}
-
-// Nome traduzido de um upgrade.
-function inv_un(u){return inv_T(u.n,u.a?{a:inv_T(u.a)}:null)}
-
-// Descrição traduzida de um upgrade.
-function inv_ud(u){return inv_T(u.d,u.a?{a:inv_T(u.a)}:null)}
-
-// Texto traduzido da pergunta i do quiz (com as opções).
-function inv_qT(i){var l=investidorIdioma(),b=inv_Q[i],t=INVESTIDOR_TEXTOS[l]&&INVESTIDOR_TEXTOS[l].quiz&&INVESTIDOR_TEXTOS[l].quiz[i];return t||b}
-
-// Atalho: acha um elemento pelo id dentro do shadow DOM do jogo.
-function inv_$(id){return inv_raiz.getElementById(id)}
-
-// Formata dinheiro de forma curta (mil, mi, bi...).
-function inv_fmt(n){
-if(n<1000)return n<10&&n%1?n.toFixed(2):Math.floor(n).toString();
-var s=["","K","M","B","T","Qa","Qi","Sx","Sp","Oc"],e=Math.min(Math.floor(Math.log10(n)/3),s.length-1);
-return (n/Math.pow(10,e*3)).toFixed(2)+s[e];
+  return Math.round(base * (nivel === 1 ? 0.6 : 0.9));
 }
 
-// Dinheiro em reais, já formatado: R$ 1,2 mil.
-function inv_brl(n){return "R$ "+inv_fmt(n)}
-
-// Multiplicador de renda do ativo i vindo dos upgrades comprados.
-function inv_amult(i){var m=1;inv_U.forEach(function(u){if(u.k===i&&inv_S.up[u.id])m*=u.x});return m}
-
-// Multiplicador do clique vindo dos upgrades comprados.
-function inv_cmult(){var m=1;inv_U.forEach(function(u){if(u.k==="c"&&inv_S.up[u.id])m*=u.x});return m}
-
-// Multiplicador global: prestígio e evento de mercado ativo.
-function inv_gmult(){return(1+0.1*inv_S.pp)*(Date.now()<inv_ev.until?inv_ev.m:1)}
-
-// Renda total por segundo (todos os ativos, upgrades, prestígio, eventos).
-function inv_ps(){var t=0;inv_A.forEach(function(a,i){t+=inv_S.own[i]*a.i*inv_amult(i)*(i<3&&Date.now()<inv_sel.until?inv_sel.m:1)});return t*inv_gmult()}
-
-// Quanto rende um clique em Trabalhar.
-function inv_clickVal(){return(1*inv_cmult()+inv_ps()*0.01)*(1+0.1*inv_S.pp)}
-
-// Custo de comprar n unidades do ativo i (preço sobe 15% por unidade já possuída).
-function inv_costN(i,n){var b=inv_A[i].c*Math.pow(inv_R,inv_S.own[i]);return b*(Math.pow(inv_R,n)-1)/(inv_R-1)}
-
-// Maior quantidade (até 1000) do ativo i que o dinheiro atual paga.
-function inv_maxN(i){var n=0;while(n<1000&&inv_costN(i,n+1)<=inv_S.m)n++;return n}
-
-// Pontos de prestígio que o progresso total daria agora.
-function inv_legado(){return Math.floor(Math.sqrt(inv_S.tot/1e6))}
-
-// ===== Montagem (roda uma vez, na ordem original) =====
-
-// Liga esta parte: atribui os valores iniciais e liga os botões.
-function inv_iniciarBase() {
-  inv_raiz = inv_host.attachShadow({ mode: "open" });
-
-  // O estilo é um arquivo à parte (css/investidor/jogo.css), carregado dentro do Shadow DOM;
-  // a partida só começa depois dele (ou de 2,5 s, se algo falhar) para o gráfico ler as cores certas.
-  const estilo = document.createElement("link");
-
-  estilo.rel = "stylesheet";
-
-  estilo.href = "css/investidor/jogo.css?v=" + (typeof VERSAO_DO_JOGO !== "undefined" ? VERSAO_DO_JOGO : "");
-
-  inv_raiz.appendChild(estilo);
-
-  inv_estiloPronto = new Promise((resolver) => {
-    estilo.onload = resolver;
-    estilo.onerror = resolver;
-    setTimeout(resolver, 2500);
-  });
-
-  const corpo = document.createElement("div");
-
-  corpo.innerHTML = INVESTIDOR_HTML;
-
-  inv_raiz.appendChild(corpo.firstElementChild);
-
-  // Dados (js/investidor/dados/): o jogo usa os mesmos nomes curtos do original
-  inv_A = INVESTIDOR_ATIVOS;
-
-  inv_U = INVESTIDOR_MELHORIAS;
-
-  inv_M = INVESTIDOR_MERCADO;
-
-  inv_Q = INVESTIDOR_PERGUNTAS.slice();
-
-  inv_EM = INVESTIDOR_IMPREVISTOS;
-
-  inv_DV = INVESTIDOR_DIVERSIFICACAO;
-
-  inv_TP = INVESTIDOR_DICAS;
-
-  inv_LQ = INVESTIDOR_LIQUIDEZ;
-
-  inv_T = investidorT;
-
-  inv_R = 1.15;
-
-  inv_KEY = "jogo-investimentos-v1";
-
-  inv_S = {m:0,tot:0,own:inv_A.map(function(){return 0}),up:{},pp:0,t:Date.now()};
-
-  inv_ev = {m:1,until:0,next:Date.now()+45000};
-
-  inv_qty = 1;
-}
-//@@ARQUIVO js/investidor/jogo/salvar-e-compras.js
-// Investidor Idle — Salvar/carregar, compra de ativos e upgrades, atualização da tela principal.
-// Parte do jogo que antes era a função única de js/investidor/jogo.js.
-// As variáveis internas viraram globais com prefixo inv_ (ex.: inv_S é o estado).
-
-// ===== Funções =====
-
-// Grava o progresso no localStorage (só depois de carregado).
-function inv_save(){if(!inv_carregado)return;try{localStorage.setItem(inv_KEY,JSON.stringify({S:inv_S,ach:inv_AC,t:Date.now()}))}catch(e){}}
-
-// Lê o progresso salvo e completa campos que saves antigos não tinham.
-function inv_load(){
-try{
-var r=localStorage.getItem(inv_KEY);if(!r)return;
-var d=JSON.parse(r);if(!d||!d.S)return;
-inv_S=d.S;inv_AC=d.ach||{};while(inv_S.own.length<inv_A.length)inv_S.own.push(0);
-var secs=Math.min((Date.now()-d.t)/1000,28800);
-if(secs>60){var g=inv_ps()*secs*0.5;inv_S.m+=g;inv_S.tot+=g;if(g>0)inv_banner(inv_T("Enquanto você estava fora, rendeu {v}",{v:inv_brl(g)}),"up",6000)}
-}catch(e){}
-}
-
-// Mostra o aviso de evento no topo por alguns segundos, com som.
-function inv_banner(t,c,ms){inv_sfx(c==='up'?'win':'bad');var e=inv_$("ev");e.textContent=t;e.className=c;inv_bannerT=Date.now()+ms}
-
-// Monta a lista de ativos (cartões de compra) na aba principal.
-function inv_buildAssets(){
-var box=inv_$("assets");box.innerHTML="";
-inv_A.forEach(function(a,i){
-var b=document.createElement("button");b.className="item";b.id="as"+i;
-b.innerHTML='<span class="ic">'+a.ic+'</span><span class="in"><b>'+inv_T(a.n)+'</b><small id="ai'+i+'"></small></span><span class="co" id="ac'+i+'"></span><span class="ow" id="ao'+i+'"></span>';
-b.onclick=function(){inv_buy(i)};
-box.appendChild(b);
-});
-}
-
-// Compra o ativo i na quantidade escolhida (1, 10, 100 ou máximo).
-function inv_buy(i){
-var n=inv_qty===0?inv_maxN(i):inv_qty;if(!(n>=1))return;
-var c=inv_costN(i,n);if(!(c<=inv_S.m))return;
-inv_S.m-=c;inv_S.own[i]+=n;inv_log('Compra','{n}× {a}',-c,{n:n,a:inv_A[i].n});inv_buildUps();inv_update();inv_sfx('buy');
-}
-
-// Monta a lista de upgrades disponíveis.
-function inv_buildUps(){
-var box=inv_$("ups");box.innerHTML="";var any=false;
-inv_U.forEach(function(u){
-if(inv_S.up[u.id])return;
-if(u.k!=="c"&&inv_S.own[u.k]<u.need)return;
-any=true;
-var b=document.createElement("button");b.className="item";b.dataset.cost=u.cost;b.dataset.id=u.id;
-b.innerHTML='<span class="ic">'+u.ic+'</span><span class="in"><b>'+inv_un(u)+'</b><small>'+inv_ud(u)+'</small></span><span class="co">'+inv_brl(u.cost)+'</span>';
-b.onclick=function(){if(inv_S.m>=u.cost){inv_S.m-=u.cost;inv_S.up[u.id]=1;inv_log('Melhoria',u.n,-u.cost,u.a?{a:u.a}:null);inv_buildUps();inv_update()}};
-box.appendChild(b);
-});
-if(!any)box.innerHTML='<div class="sub">'+inv_T('Nenhuma melhoria disponível ainda. Compre mais investimentos!')+'</div>';
-}
-
-// Atualiza textos e botões da tela principal (dinheiro, renda, preços).
-function inv_update(){
-inv_$("money").textContent=inv_brl(inv_S.m);
-inv_$("ps").textContent="+"+inv_brl(inv_ps())+" "+inv_T("por segundo")+(inv_S.pp?" · "+inv_T("Legado")+" "+inv_S.pp:"");
-inv_$("pp").textContent=inv_S.pp?"⭐ "+inv_S.pp:"";
-inv_$("work").textContent=inv_T("💼 Trabalhar (+{v})",{v:inv_brl(inv_clickVal())});
-inv_A.forEach(function(a,i){
-var n=inv_qty===0?Math.max(1,inv_maxN(i)):inv_qty,c=inv_costN(i,n);
-inv_$("ai"+i).textContent=inv_T("{v}/s cada · liquidez {l}",{v:"+"+inv_brl(a.i*inv_amult(i)*inv_gmult()),l:inv_T(inv_LQ[i]>=0.9?"alta":inv_LQ[i]>=0.6?"média":"baixa")});
-inv_$("ac"+i).textContent=(n>1?"×"+n+" · ":"")+inv_brl(c);
-inv_$("ao"+i).textContent=inv_S.own[i];
-inv_$("as"+i).disabled=c>inv_S.m;
-});
-var us=inv_$("ups").children;
-for(var k=0;k<us.length;k++){var d=us[k].dataset;if(d.cost)us[k].disabled=+d.cost>inv_S.m}
-var g=inv_legado()-inv_S.pp;
-inv_$("pres").textContent=g>0?inv_T("🌅 Aposentar-se (+{g} de Legado)",{g:g}):inv_T("🌅 Aposentadoria (precisa render mais: {v} no total)",{v:inv_brl(1e6)});
-inv_$("pres").disabled=g<1;
-if(inv_bannerT&&Date.now()>inv_bannerT){inv_bannerT=0;if(Date.now()>=inv_ev.until)inv_$("ev").className=""}
-}
-
-// ===== Montagem (roda uma vez, na ordem original) =====
-
-// Liga esta parte: atribui os valores iniciais e liga os botões.
-function inv_iniciarSalvarCompras() {
-  inv_bannerT = 0;
-}
-//@@ARQUIVO js/investidor/jogo/mercado.js
-// Investidor Idle — Mercado: patrimônio, gráfico, compra e venda de papéis, preços.
-// Parte do jogo que antes era a função única de js/investidor/jogo.js.
-// As variáveis internas viraram globais com prefixo inv_ (ex.: inv_S é o estado).
-
-// ===== Funções =====
-
-// Patrimônio total: dinheiro + ações/mercado + reserva + ativos.
-function inv_worth(){inv_ensure();var w=inv_S.m+inv_holdVal()+(inv_S.rs||0);inv_A.forEach(function(a,i){w+=a.c*(Math.pow(inv_R,inv_S.own[i])-1)/(inv_R-1)});return w}
-
-// Desenha o gráfico de patrimônio no canvas.
-function inv_drawChart(){
-var cv=inv_$("chart");if(!cv)return;
-var h=inv_S.h||[],dpr=window.devicePixelRatio||1,w=cv.clientWidth,ht=cv.clientHeight;
-if(!w)return;
-cv.width=w*dpr;cv.height=ht*dpr;
-var c=cv.getContext("2d");c.scale(dpr,dpr);
-var st=getComputedStyle(inv_host),ac=st.getPropertyValue("--ac").trim(),mut=st.getPropertyValue("--mut").trim(),bd=st.getPropertyValue("--bd").trim();
-var ph=ht-24,pad=8,pw=w-pad*2;
-c.strokeStyle=bd;c.lineWidth=1;
-for(var g=0;g<4;g++){var y=8+g*ph/3;c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}
-c.font="11px system-ui,sans-serif";c.fillStyle=mut;
-if(h.length<2){c.fillText(inv_T("Coletando dados..."),pad,ht/2);return}
-var L=h.map(function(v){return Math.log10(v+1)}),mx=Math.max.apply(null,L),mn=Math.min.apply(null,L);
-if(mx-mn<0.3)mx=mn+0.3;
-c.beginPath();
-L.forEach(function(v,i){var x=pad+pw*i/(L.length-1),y=8+ph*(1-(v-mn)/(mx-mn));if(i)c.lineTo(x,y);else c.moveTo(x,y)});
-c.strokeStyle=ac;c.lineWidth=2.5;c.lineJoin="round";c.stroke();
-c.lineTo(pad+pw,8+ph);c.lineTo(pad,8+ph);c.closePath();
-c.globalAlpha=0.12;c.fillStyle=ac;c.fill();c.globalAlpha=1;
-c.fillStyle=mut;c.textAlign="left";
-c.fillText(inv_T("Escala logarítmica · últimos ~{n} min",{n:Math.max(1,Math.round(h.length*3/60))}),pad,ht-6);
-}
-
-// Garante que o estado do mercado (carteira, preços) exista.
-function inv_ensure(){
-if(!inv_S.v)inv_S.v={u:inv_M.map(function(){return 0}),c:inv_M.map(function(){return 0}),r:0};
-if(!inv_S.pr)inv_S.pr=inv_M.map(function(m){return m.p0});
-if(inv_S.lost==null)inv_S.lost=0;
-if(inv_S.ir==null)inv_S.ir=1.5;
-}
-
-// Valor de mercado de tudo que o jogador tem na carteira.
-function inv_holdVal(){var t=0;inv_M.forEach(function(m,i){t+=inv_S.v.u[i]*inv_S.pr[i]});return t}
-
-// Formata uma variação percentual com sinal.
-function inv_pc(x){return (x>=0?'+':'')+inv_dec(x,1)+'%'}
-
-// Formata o preço de um papel do mercado.
-function inv_price(p){return p>=1000?inv_brl(p):'R$ '+inv_dec(p,2)}
-
-// Número aleatório aproximadamente normal (soma de 3 sorteios).
-function inv_gauss(){return (Math.random()+Math.random()+Math.random()-1.5)*2}
-
-// Monta a lista de papéis do mercado (comprar/vender).
-function inv_buildMkt(){
-var box=inv_$('mkt');box.innerHTML='';
-inv_M.forEach(function(m,i){
-var d=document.createElement('div');d.className='mk';
-d.innerHTML='<div class="top"><b>'+m.ic+' '+inv_T(m.n)+'</b><span id="mp'+i+'"></span></div>'+
- '<small class="sub">'+inv_T('Risco {r} · {d}',{r:inv_T(m.risk),d:inv_T(m.d)})+'</small>'+
- '<canvas class="mc" id="mc'+i+'"></canvas>'+
- '<div class="sub" id="mi'+i+'" style="margin-top:6px"></div>'+
- '<div class="btns"><button id="mba'+i+'">'+inv_T('Comprar 10%')+'</button><button id="mbb'+i+'">'+inv_T('Comprar 50%')+'</button><button id="mvs'+i+'">'+inv_T('Vender tudo')+'</button></div>';
-box.appendChild(d);
-inv_$('mba'+i).onclick=function(){inv_mbuy(i,0.1)};
-inv_$('mbb'+i).onclick=function(){inv_mbuy(i,0.5)};
-inv_$('mvs'+i).onclick=function(){inv_msell(i)};
-});
-}
-
-// Compra uma fração f do dinheiro no papel i, descontando a taxa.
-function inv_mbuy(i,f){
-inv_ensure();var spend=inv_S.m*f;if(spend<1)return;
-var fee=spend*inv_FEE;if(!(inv_S.v.u[i]>0))(inv_S.v.t=inv_S.v.t||[])[i]=Date.now();inv_S.fees=(inv_S.fees||0)+fee;inv_S.m-=spend;inv_S.v.u[i]+=(spend-fee)/inv_S.pr[i];inv_S.v.c[i]+=spend;inv_log('Compra','{n} a {p}',-spend,{n:inv_M[i].n,p:inv_price(inv_S.pr[i])});inv_update();inv_updMkt();inv_sfx('buy');
-}
-
-// Vende todas as unidades do papel i, descontando a taxa.
-function inv_msell(i){
-inv_ensure();var u=inv_S.v.u[i];if(u<=0)return;
-var gross=u*inv_S.pr[i],fee=gross*inv_FEE,val=gross-fee,cost=inv_S.v.c[i],pl=val-cost,held=Date.now()-((inv_S.v.t||[])[i]||0),rate=held<120000?0.225:0.15,tax=pl>0?pl*rate:0,pct=cost>0?pl/cost*100:0;inv_S.fees=(inv_S.fees||0)+fee;inv_S.taxes=(inv_S.taxes||0)+tax;
-inv_S.m+=val-tax;if(pl>tax)inv_S.tot+=pl-tax;inv_S.v.r+=pl-tax;inv_S.v.u[i]=0;inv_S.v.c[i]=0;inv_log('Venda','{n} ({r} {p})',val-tax,{n:inv_M[i].n,r:pl>=0?'lucro':'prejuízo',p:inv_pc(pct)});
-var rt=inv_dec(rate*100,rate===0.15?0:1),pp2={n:inv_T(inv_M[i].n),v:inv_brl(Math.abs(pl)),p:inv_pc(pct),ir:inv_brl(tax),r:rt,x:held<120000?inv_T(', mais alto por vender em menos de 2 min'):'',f:inv_brl(fee),l:inv_brl(pl-tax)};
-inv_banner(pl>=0?inv_T('✅ Vendeu {n} com lucro de {v} ({p}). IR: {ir} ({r}%{x}), corretagem {f}. Líquido: {l}',pp2):inv_T('❌ Vendeu {n} com prejuízo de {v} ({p}). Se tivesse esperado, o preço poderia ter se recuperado, mas também poderia cair mais.',pp2),pl>=0?'up':'down',9000);
-inv_update();inv_updMkt();
-}
-
-// Anda o mercado: sorteia novas variações de preço no ritmo do tempo.
-function inv_world(now,dt){
-inv_ensure();
-if(!inv_prev)inv_prev=inv_S.pr.slice();
-if(now-inv_pT>2000){
-inv_pT=now;inv_prev=inv_S.pr.slice();
-var bias=(now<inv_ev.until?(inv_ev.m>1?0.01:-0.015):0)+(now<inv_sel.until?(inv_sel.m>1?-0.006:0.006):0);
-inv_M.forEach(function(m,i){
- var r=m.dr+bias*(m.h?-m.h:1)*(1+m.vol*20)+m.vol*inv_gauss();
- inv_S.pr[i]=Math.max(m.p0*0.15,inv_S.pr[i]*Math.exp(r));
- inv_pushH(i);
-});
-}
-var loss=inv_S.m*(inv_S.ir/100/60)*dt;inv_S.m-=loss;inv_S.lost+=loss;
-if(now>inv_iT){
-if(inv_iT){
- var sp=Math.random()<0.15;
- inv_S.ir=sp?8:1+Math.random()*3;
- if(sp)inv_banner(inv_T('📈 Inflação disparou! Dinheiro parado perde mais valor'),'down',8000);
-}
-inv_iT=now+30000;
-}
-inv_updMkt();
-}
-
-// Atualiza preços, variações e carteira na tela do mercado.
-function inv_updMkt(){
-inv_ensure();
-inv_M.forEach(function(m,i){
-var el=inv_$('mp'+i);if(!el)return;
-var p=inv_S.pr[i],ch=inv_prev?(p/inv_prev[i]-1)*100:0,u=inv_S.v.u[i],cost=inv_S.v.c[i],val=u*p,pl=val-cost;
-el.innerHTML='<b class="'+(ch>=0?'gain':'loss')+'">'+(ch>=0?'▲ ':'▼ ')+inv_price(p)+'</b>';
-inv_$('mi'+i).innerHTML=u>0?inv_T('Você tem {u} · preço médio {pm} · valor {v} · {r}',{u:inv_dec(u,3),pm:inv_price(cost/u),v:inv_brl(val),r:'<b class="'+(pl>=0?'gain':'loss')+'">'+inv_T(pl>=0?'lucro':'prejuízo')+' '+inv_brl(Math.abs(pl))+' ('+inv_pc(cost>0?pl/cost*100:0)+')</b>'}):inv_T('Sem posição.');
-inv_$('mba'+i).disabled=inv_$('mbb'+i).disabled=inv_S.m<1;
-inv_$('mvs'+i).disabled=u<=0;
-});
-var r=inv_S.v.r;
-inv_$('real').innerHTML=inv_T('Resultado realizado nas vendas:')+' <b class="'+(r>=0?'gain':'loss')+'">'+(r>=0?'+':'-')+inv_brl(Math.abs(r))+'</b>';
-var w=inv_worth(),nom=w>0?inv_ps()*60/w*100:0;
-inv_$('inf').textContent=inv_T('🔻 Inflação: {i}%/min sobre o caixa parado (já perdeu {l}) · rendimento do patrimônio: {n}%/min',{i:inv_dec(inv_S.ir,1),l:inv_brl(inv_S.lost),n:inv_dec(nom,1)});
-}
-
-// ===== Montagem (roda uma vez, na ordem original) =====
-
-// Liga esta parte: atribui os valores iniciais e liga os botões.
-function inv_iniciarMercado() {
-  inv_pT = 0;
-
-  inv_iT = 0;
-
-  inv_prev = null;
-}
-//@@ARQUIVO js/investidor/jogo/quiz-e-reserva.js
-// Investidor Idle — Quiz de finanças, extrato, reserva de emergência e imprevistos.
-// Parte do jogo que antes era a função única de js/investidor/jogo.js.
-// As variáveis internas viraram globais com prefixo inv_ (ex.: inv_S é o estado).
-
-// ===== Funções =====
-
-// Embaralha uma lista (usado nas opções do quiz).
-function inv_shuf(a){return a.sort(function(){return Math.random()-0.5})}
-
-// Desenha a pergunta atual do quiz ou o botão de começar.
-function inv_qRender(){
-var b=inv_$('quiz');if(!b)return;
-if(!inv_qCur){
-b.innerHTML='<div class="sub">'+inv_T('Acertos: {c} de {t}. Acerte para ganhar um bônus em dinheiro!',{c:inv_S.qc||0,t:inv_S.qt||0})+'</div><button class="pres" id="qgo" style="margin-top:8px;border-color:var(--ac);color:var(--ac)"></button><button class="pres" id="qgo2" style="margin-top:8px;border-color:var(--gold);color:var(--gold)"></button>';
-inv_$('qgo').onclick=function(){inv_qStart(1)};inv_$('qgo2').onclick=function(){inv_qStart(2)};inv_qTick();return;
-}
-var tr=inv_qT(inv_qCur.i);
-if(inv_qCur.res){
-var res=inv_qCur.res;
-b.innerHTML='<b class="'+(res.ok?'gain':'loss')+'">'+(res.ok?inv_T('✅ Correto! Bônus de {v}',{v:inv_brl(res.bn)}):inv_T('❌ Não foi dessa vez. Resposta certa: {r}',{r:tr.c}))+'</b><div class="sub" style="margin:6px 0 10px">'+tr.e+'</div><button class="seg" id="qok" style="width:100%">'+inv_T('Continuar')+'</button>';
-inv_$('qok').onclick=function(){inv_qCur=null;inv_qRender()};return;
-}
-var h=(inv_qCur.lv===2?'<div class="sub" style="color:var(--gold);margin-bottom:4px">'+inv_T('🔥 Difícil · bônus ×3')+'</div>':'')+'<b>'+tr.q+'</b><div style="margin-top:8px">';
-inv_qCur.opts.forEach(function(o,i){h+='<button class="item" data-i="'+i+'" style="padding:10px;margin-bottom:6px"><span class="in">'+(o.k<0?tr.c:tr.w[o.k])+'</span></button>'});
-b.innerHTML=h+'</div>';
-Array.prototype.forEach.call(b.querySelectorAll('.item'),function(x){x.onclick=function(){inv_qAnswer(+x.dataset.i)}});
-}
-
-// Sorteia uma pergunta do nível lv e abre o quiz (respeita o intervalo).
-function inv_qStart(lv){lv=lv||1;
-if(Date.now()<(inv_S.qn||0))return;
-var pool=lv===2?inv_qOrdH:inv_qOrd;
-if(!pool.length){var ids=[];inv_Q.forEach(function(x,i){if((x.d||1)===lv)ids.push(i)});pool.push.apply(pool,inv_shuf(ids))}
-var qi=pool.pop(),q=inv_Q[qi];
-var opts=inv_shuf([{k:-1,ok:1}].concat(q.w.map(function(t,j){return{k:j,ok:0}})));
-inv_qCur={i:qi,opts:opts,lv:lv};inv_qRender();
-}
-
-// Confere a resposta i, dá o prêmio ou o erro e mostra o resultado.
-function inv_qAnswer(i){
-if(!inv_qCur||inv_qCur.res)return;
-var o=inv_qCur.opts[i];inv_S.qt=(inv_S.qt||0)+1;inv_S.qn=Date.now()+90000;
-if(o.ok){var bn=Math.max(100,inv_ps()*120)*(inv_qCur.lv===2?3:1);inv_S.m+=bn;inv_S.tot+=bn;inv_S.qc=(inv_S.qc||0)+1;inv_log('Quiz','Resposta certa',bn);inv_qCur.res={ok:1,bn:bn}}
-else inv_qCur.res={ok:0};
-inv_qRender();inv_update();
-}
-
-// Atualiza a contagem regressiva dos botões do quiz.
-function inv_qTick(){
-var btn=inv_$('qgo'),b2=inv_$('qgo2');if(!btn)return;
-var left=(inv_S.qn||0)-Date.now();
-btn.disabled=left>0;
-btn.textContent=left>0?inv_T('Próximo quiz em {s}s',{s:Math.ceil(left/1000)}):inv_T('🧠 Pergunta fácil (+bônus)');
-if(b2){b2.disabled=left>0;b2.textContent=left>0?inv_T('Próximo quiz em {s}s',{s:Math.ceil(left/1000)}):inv_T('🔥 Pergunta difícil (bônus ×3)')}
-}
-
-// Dinheiro com sinal (+/-).
-function inv_sgn(v){return (v>=0?'+':'-')+inv_brl(Math.abs(v))}
-
-// Registra uma linha no extrato.
-function inv_log(k,d,v,p){
-if(!inv_S.ex)inv_S.ex=[];
-inv_S.ex.unshift({t:Date.now(),k:k,d:d,v:v,p:p||null});
-if(inv_S.ex.length>100)inv_S.ex.pop();
-inv_exRender();
-}
-
-// Desenha o extrato e o relatório do patrimônio.
-function inv_exRender(){
-inv_ensure();
-var rep=inv_$('rep');if(!rep)return;
-var w=inv_worth(),hv=inv_holdVal(),fx=w-inv_S.m-hv-(inv_S.rs||0),un=0;
-inv_M.forEach(function(m,i){un+=inv_S.v.u[i]*inv_S.pr[i]-inv_S.v.c[i]});
-var re=inv_S.v.r,tot=re+un;
-function row(l,v,c){return '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:14px"><span class="sub">'+l+'</span><b'+(c?' class="'+c+'"':'')+'>'+v+'</b></div>'}
-rep.innerHTML=row(inv_T('Patrimônio total'),inv_brl(w))+row(inv_T('Em caixa'),inv_brl(inv_S.m))+row(inv_T('Reserva de emergência'),inv_brl(inv_S.rs||0))+row(inv_T('Renda fixa e negócios (investido)'),inv_brl(fx))+row(inv_T('Renda variável (valor atual)'),inv_brl(hv))+row(inv_T('Resultado realizado (vendas)'),inv_sgn(re),re>=0?'gain':'loss')+row(inv_T('Resultado não realizado'),inv_sgn(un),un>=0?'gain':'loss')+row(inv_T('Total na renda variável'),inv_sgn(tot),tot>=0?'gain':'loss')+row(inv_T('Perdido para a inflação'),inv_brl(inv_S.lost||0),'loss')+row(inv_T('Taxas e impostos pagos'),inv_brl((inv_S.fees||0)+(inv_S.taxes||0)),'loss')+row(inv_T('Renda por segundo'),inv_brl(inv_ps()))+row(inv_T('Quiz'),inv_T('{c} acertos de {t}',{c:inv_S.qc||0,t:inv_S.qt||0}));
-var ex=inv_S.ex||[],list=inv_exAll?ex:ex.slice(0,10);
-inv_$('exl').innerHTML=list.length?list.map(function(e){
-var hh=new Date(e.t).toLocaleTimeString(inv_lc());
-var val=e.v?'<b class="'+(e.v>=0?'gain':'loss')+'">'+inv_sgn(e.v)+'</b>':'<b>—</b>';
-return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--bd);font-size:13px"><span><b>'+inv_T(e.k)+'</b> · '+inv_T(e.d,inv_tp(e.p))+'<br><small class="sub">'+hh+'</small></span>'+val+'</div>';
-}).join(''):'<div class="sub">'+inv_T('Nenhuma movimentação ainda.')+'</div>';
-inv_$('exm').textContent=inv_exAll?inv_T('Ver só as últimas 10'):inv_T('Ver todas ({n})',{n:ex.length});
-inv_$('exm').style.display=ex.length>10?'block':'none';
-}
-
-// Custo de um imprevisto, proporcional ao patrimônio e à renda.
-function inv_emCost(){return Math.max(100,inv_worth()*0.04+inv_ps()*30)}
-
-// Atualiza a tela da reserva de emergência.
-function inv_rsRender(){
-var r=inv_S.rs||0,t=inv_emCost()*3;
-inv_$('rsv').textContent=inv_brl(r);
-inv_$('rsb').style.width=Math.min(100,r/t*100)+'%';
-inv_$('rst').textContent=inv_T('Meta: {t} (cobre cerca de 3 imprevistos de ~{c})',{t:inv_brl(t),c:inv_brl(inv_emCost())})+(r>=t?' · '+inv_T('reserva completa')+' ✅':'');
-inv_$('rs1').disabled=inv_$('rs2').disabled=inv_S.m<1;
-inv_$('rs3').disabled=r<=0;
-}
-
-// Move a fração f do dinheiro para a reserva.
-function inv_rsMove(f){var mv=inv_S.m*f;if(mv<1)return;inv_S.m-=mv;inv_S.rs=(inv_S.rs||0)+mv;inv_log('Reserva','Guardou {v}',0,{v:inv_brl(mv)});inv_update();inv_rsRender()}
-
-// Rende a reserva e sorteia imprevistos no tempo.
-function inv_emTick(now,dt){
-if(inv_S.rs>0)inv_S.rs+=inv_S.rs*(0.008/60)*dt;
-if(!inv_S.en)inv_S.en=now+120000;
-if(now>=inv_S.en){
-if(inv_worth()<500){inv_S.en=now+30000}
-else{
- var c=inv_emCost()*(0.8+Math.random()*0.4),n=inv_EM[Math.floor(Math.random()*inv_EM.length)];
- inv_S.en=now+150000+Math.random()*120000;
- inv_emPay(n,c);
-}
-}
-inv_rsRender();
-}
-
-// Paga um imprevisto, usando a reserva primeiro.
-function inv_emPay(n,cost){
-var need=cost,fromR=Math.min(inv_S.rs||0,need);
-inv_S.rs=(inv_S.rs||0)-fromR;need-=fromR;
-var fromC=Math.min(inv_S.m,need);inv_S.m-=fromC;need-=fromC;
-var sold=[];
-if(need>0){
-inv_M.forEach(function(m,j){
- if(need<=0||inv_S.v.u[j]<=0)return;
- var u=inv_S.v.u[j],val=u*inv_S.pr[j],c0=inv_S.v.c[j],take=Math.min(val,need),fr=take/val,pl=take-c0*fr;
- inv_S.v.u[j]-=u*fr;inv_S.v.c[j]-=c0*fr;inv_S.v.r+=pl;need-=take;sold.push(m.n);
- inv_log('Venda forçada','{n} ({r} {v})',take,{n:m.n,r:pl>=0?'lucro':'prejuízo',v:inv_brl(Math.abs(pl))});
-});
-}
-var lost=0,k=0;
-for(var i=0;i<inv_A.length&&need>0;i++){
-while(need>0&&inv_S.own[i]>0&&k<500){need-=inv_A[i].c*Math.pow(inv_R,inv_S.own[i]-1)*inv_LQ[i];inv_S.own[i]--;lost++;k++}
-}
-if(need<0)inv_S.m+=-need;
-var ok=fromR>=cost-0.01,msg;if(ok)inv_awardAch('a10');
-var mp={n:inv_T(n),v:inv_brl(cost)};
-if(ok)msg=inv_T('🛡️ {n}: a reserva pagou {v}. Sem desespero!',mp);
-else if(!sold.length&&!lost)msg=inv_T('⚠️ {n} ({v}): a reserva não bastou, o caixa pagou o resto.',mp);
-else{mp.s=sold.length?' ('+sold.map(function(x){return inv_T(x)}).join(', ')+')':'';mp.l=lost?' '+inv_T('e {k} unidade(s) de renda fixa com desconto',{k:lost}):'';msg=inv_T('🚨 {n} ({v}) sem reserva suficiente: foi preciso vender investimentos{s}{l}. Uma reserva evita isso!',mp)}
-inv_banner(msg,ok?'up':'down',10000);
-inv_log('Imprevisto',n,-cost);
-inv_buildUps();inv_update();
-}
-
-// ===== Montagem (roda uma vez, na ordem original) =====
-
-// Liga esta parte: atribui os valores iniciais e liga os botões.
-function inv_iniciarQuizReserva() {
-  inv_qCur = null;
-
-  inv_qOrd = [];
-
-  inv_exAll = false;
-
-  inv_exT = 0;
-
-  inv_$('exm').onclick=function(){inv_exAll=!inv_exAll;inv_exRender()};
-
-  inv_$('rs1').onclick=function(){inv_rsMove(0.1)};
-
-  inv_$('rs2').onclick=function(){inv_rsMove(0.25)};
-
-  inv_$('rs3').onclick=function(){var r=inv_S.rs||0;if(r<=0)return;inv_S.m+=r;inv_S.rs=0;inv_log('Reserva','Resgatou {v}',0,{v:inv_brl(r)});inv_update();inv_rsRender()};
-}
-//@@ARQUIVO js/investidor/jogo/eventos-e-conquistas.js
-// Investidor Idle — Diversificação, choques de mercado, abas, conquistas.
-// Parte do jogo que antes era a função única de js/investidor/jogo.js.
-// As variáveis internas viraram globais com prefixo inv_ (ex.: inv_S é o estado).
-
-// ===== Funções =====
-
-// Calcula e mostra a nota de diversificação da carteira.
-function inv_dvRender(){
-inv_ensure();inv_drawAllMc();
-var hv=inv_S.v.u.map(function(u,i){return u*inv_S.pr[i]});
-var a=[inv_S.m,inv_S.rs||0,inv_worth()-inv_S.m-(inv_S.rs||0)-inv_holdVal()].concat(hv);
-var t=a.reduce(function(x,y){return x+y},0);
-if(t<=0||!inv_$('dvb'))return;
-var sh=a.map(function(x){return x/t});
-var hhi=sh.reduce(function(x,y){return x+y*y},0);
-var sc=Math.max(0,Math.round((1-hhi)/(1-1/a.length)*100));inv_dvSc=sc;
-var lab=inv_T(sc<25?'Muito concentrada':sc<50?'Concentrada':sc<75?'Razoável':'Bem diversificada');
-inv_$('dvs').innerHTML=inv_T('Nota de diversificação:')+' <b>'+sc+'/100</b> · '+lab;
-inv_$('dvb').innerHTML=sh.map(function(s,i){return '<div style="width:'+(s*100)+'%;background:'+inv_DV[i].c+'"></div>'}).join('');
-inv_$('dvl').innerHTML=sh.map(function(s,i){return s>0.005?'<span style="margin-right:10px;white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+inv_DV[i].c+'"></span> '+inv_T(inv_DV[i].n)+' '+Math.round(s*100)+'%</span>':''}).join('');
-var mx=0;sh.forEach(function(s,i){if(s>sh[mx])mx=i});
-inv_$('dvt').textContent=sh[mx]<=0.6?inv_T('Seu patrimônio está espalhado: uma queda em um único ativo pesa menos no total.'):mx===0?inv_T('Seu patrimônio está parado no caixa, onde a inflação corrói o valor.'):inv_T('{p}% do seu patrimônio está em {n}. Se isso desvalorizar, você sente tudo de uma vez.',{p:Math.round(sh[mx]*100),n:inv_T(inv_DV[mx].n)});
-}
-
-// Sorteia um choque de mercado (alta ou queda geral).
-function inv_shock(now){
-if(!inv_shT)inv_shT=now+100000;
-if(now<inv_shT)return;
-inv_shT=now+90000+Math.random()*80000;
-inv_ensure();
-var i=Math.floor(Math.random()*inv_M.length),bad=Math.random()<0.7;
-var mag=Math.min(0.6,(0.12+Math.random()*0.18)*(1+inv_M[i].vol*8));
-var before=inv_worth(),share=before>0?inv_S.v.u[i]*inv_S.pr[i]/before:0;
-inv_S.pr[i]=Math.max(inv_M[i].p0*0.15,inv_S.pr[i]*(bad?1-mag:1+mag));
-var dv=before>0?(inv_worth()-before)/before*100:0;
-var tip=inv_T(share<=0?'Você não tinha esse ativo, então não sentiu nada.':share>0.5?'Você estava concentrado nele: quem concentra sente mais.':'A diversificação amorteceu o impacto.');
-inv_banner(inv_T(bad?'📰 Notícia ruim: {n} caiu {m}%. Seu patrimônio total variou {p}. {t}':'📰 Boa notícia: {n} subiu {m}%. Seu patrimônio total variou {p}. {t}',{n:inv_T(inv_M[i].n),m:Math.round(mag*100),p:inv_pc(dv),t:tip}),bad?'down':'up',10000);
-}
-
-// Conserta números inválidos (NaN, infinito) no estado salvo.
-function inv_fixState(){
-function fx(v,d){return typeof v==='number'&&isFinite(v)?v:d}
-inv_ensure();
-inv_S.m=fx(inv_S.m,0);inv_S.tot=fx(inv_S.tot,0);inv_S.pp=fx(inv_S.pp,0);inv_S.rs=fx(inv_S.rs,0);inv_S.lost=fx(inv_S.lost,0);inv_S.ir=fx(inv_S.ir,1.5);
-inv_S.own=inv_A.map(function(_,i){return fx(inv_S.own[i],0)});
-inv_S.v.u=inv_M.map(function(_,i){return fx(inv_S.v.u[i],0)});
-inv_S.v.c=inv_M.map(function(_,i){return fx(inv_S.v.c[i],0)});
-inv_S.v.r=fx(inv_S.v.r,0);
-inv_S.pr=inv_M.map(function(m,i){return fx(inv_S.pr[i],m.p0)});
-}
-
-// Mostra o número flutuante '+R$' no clique.
-function inv_pop(e,v){
-var d=document.createElement('div');
-d.textContent='+'+inv_brl(v);
-d.style.cssText='position:fixed;left:'+((e&&e.clientX)||innerWidth/2)+'px;top:'+((e&&e.clientY)||innerHeight/2)+'px;pointer-events:none;font-weight:800;color:var(--ac);z-index:9;transform:translate(-50%,-50%);animation:fl .9s ease-out forwards';
-inv_raiz.querySelector(".inv").appendChild(d);setTimeout(function(){d.remove()},900);
-}
-
-// Troca a aba visível (0, 1 ou 2).
-function inv_setTab(n){
-for(var k=0;k<3;k++){inv_$('t'+k).classList.toggle('on',k===n);inv_$('tb'+k).classList.toggle('on',k===n)}
-if(n===1)inv_dvRender();
-if(n===2){inv_exRender();inv_rsRender()}
-}
-
-// Desenha a lista de conquistas.
-function inv_achRender(){
-var b=inv_$('achl');if(!b)return;
-var n=inv_AL.filter(function(a){return inv_AC[a.id]}).length;
-b.innerHTML='<div class="sub" style="margin-bottom:4px">'+inv_T('{n} de {t} desbloqueadas',{n:n,t:inv_AL.length})+'</div>'+inv_AL.map(function(a){var on=inv_AC[a.id];return '<div style="display:flex;align-items:center;gap:10px;padding:5px 0;opacity:'+(on?1:0.4)+'"><span style="font-size:22px;filter:'+(on?'none':'grayscale(1)')+'">'+a.ic+'</span><span style="font-size:14px">'+inv_T(a.n)+'</span></div>'}).join('');
-}
-
-// Concede a conquista id, com aviso e som.
-function inv_awardAch(id){
-if(inv_AC[id])return;inv_AC[id]=1;
-var a=inv_AL.filter(function(x){return x.id===id})[0];
-if(a)inv_banner(inv_T('🏆 Conquista: {n}',{n:inv_T(a.n)}),'up',6000);
-inv_achRender();
-}
-
-// Roda as verificações periódicas (conquistas, ranking, Selic, missões, dicas).
-function inv_achTick(){inv_ensure();inv_rkTick(Date.now());inv_selTick(Date.now());inv_msTick();inv_tipTick(Date.now());inv_AL.forEach(function(a){if(!inv_AC[a.id]&&a.t())inv_awardAch(a.id)})}
-
-// ===== Montagem (roda uma vez, na ordem original) =====
-
-// Liga esta parte: atribui os valores iniciais e liga os botões.
-function inv_iniciarEventosConquistas() {
-  inv_dvT = 0;
-
-  inv_shT = 0;
-
-  [0,1,2].forEach(function(n){inv_$('tb'+n).onclick=function(){inv_setTab(n)}});
-
-  inv_AC = {};
-
-  inv_dvSc = 0;
-
-  inv_FEE = 0.003;
-
-  inv_AL = [
-   {id:'a1',n:'Primeiro investimento',ic:'🌱',t:function(){return inv_S.own.some(function(x){return x>0})}},
-   {id:'a2',n:'Primeiro milhão',ic:'💵',t:function(){return inv_worth()>=1e6}},
-   {id:'a3',n:'Bilionário',ic:'💎',t:function(){return inv_worth()>=1e9}},
-   {id:'a4',n:'Carteira diversificada (nota 75+)',ic:'🥧',t:function(){return inv_dvSc>=75}},
-   {id:'a5',n:'Reserva de emergência completa',ic:'🛡️',t:function(){return (inv_S.rs||0)>=inv_emCost()*3}},
-   {id:'a6',n:'Primeiro lucro realizado',ic:'✅',t:function(){return inv_S.v.r>0}},
-   {id:'a7',n:'Contribuinte (pagou IR)',ic:'🧾',t:function(){return (inv_S.taxes||0)>0}},
-   {id:'a8',n:'Estudioso (5 acertos no quiz)',ic:'🧠',t:function(){return (inv_S.qc||0)>=5}},
-   {id:'a9',n:'Aposentado (primeiro Legado)',ic:'🌅',t:function(){return inv_S.pp>=1}},
-   {id:'a10',n:'Sem desespero (a reserva pagou um imprevisto)',ic:'🏅',t:function(){return false}}
-  ];
-}
-//@@ARQUIVO js/investidor/jogo/som-ranking-bonus.js
-// Investidor Idle — Som, ranking online, evento Selic, missões, dicas e mini-gráficos.
-// Parte do jogo que antes era a função única de js/investidor/jogo.js.
-// As variáveis internas viraram globais com prefixo inv_ (ex.: inv_S é o estado).
-
-// ===== Funções =====
-
-// Diz se o som do jogo está ligado no menu geral.
-function inv_somLigado(){try{return typeof gerenciadorAudio==='undefined'||gerenciadorAudio.obterPreferenciaSom()}catch(e){return true}}
-
-// Toca um bipe sintetizado (frequência, duração, onda, volume).
-function inv_beep(f,d,t,v){
-if(!inv_somLigado()||inv_VOLK<=0)return;
-try{
-inv_AX=inv_AX||new (window.AudioContext||window.webkitAudioContext)();
-var o=inv_AX.createOscillator(),g=inv_AX.createGain();
-o.type=t||'sine';o.frequency.value=f;g.gain.value=(v||0.05)*inv_VOLK;
-o.connect(g);g.connect(inv_AX.destination);o.start();
-g.gain.exponentialRampToValueAtTime(0.0001,inv_AX.currentTime+d);o.stop(inv_AX.currentTime+d);
-}catch(e){}
-}
-
-// Toca o efeito sonoro de nome k (click, buy, win, bad...).
-function inv_sfx(k){
-if(k==='click')inv_beep(660,0.08,'triangle');
-else if(k==='buy')inv_beep(520,0.12,'square',0.03);
-else if(k==='win'){inv_beep(784,0.15);setTimeout(function(){inv_beep(1047,0.2)},120)}
-else if(k==='bad')inv_beep(180,0.3,'sawtooth',0.04);
-}
-
-// Liga o ranking online, quando a plataforma oferece banco de dados.
-function inv_rkInit(){
-if(!window.claude||!claude.use)return;
-Promise.all([claude.use('db'),claude.use('user')]).then(function(r){
-if(!r[0]||!r[1])return;
-return r[1].id().then(function(id){
- if(!id)return;
- inv_DBH=r[0];inv_USR=r[1];inv_UID=id;
- inv_DBH.collection('rank').orderBy('w','desc').limit(10).onSnapshot(function(s){
-  inv_RK=s.docs.map(function(d){var x=d.data()||{};return{id:d.id,w:+x.w||0,pp:+x.pp||0}});
-  inv_rkDraw();
- },function(){});
-});
-}).catch(function(){});
-}
-
-// Desenha o ranking.
-function inv_rkDraw(){
-var b=inv_$('rkl');if(!b)return;
-var h='<div class="sub">'+inv_T('Seu recorde de patrimônio:')+' <b>'+inv_brl(inv_AC.pk||0)+'</b></div>';
-if(!inv_DBH){b.innerHTML=h+'<div class="sub" style="margin-top:6px">'+inv_T('O ranking com outros jogadores não está disponível nesta versão do jogo.')+'</div>';return}
-inv_USR.profiles(inv_RK.map(function(x){return x.id})).then(function(p){
-b.innerHTML=h+'<div class="sub" style="margin:6px 0">'+inv_T('Maiores patrimônios já alcançados. Seu nome aparece para quem abrir este jogo.')+'</div>';
-inv_RK.forEach(function(x,i){
- var row=document.createElement('div');
- row.style.cssText='display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--bd);font-size:14px';
- var nm=document.createElement('span');nm.textContent=(i+1)+'º '+((p[x.id]&&p[x.id].name)||inv_T('Jogador'))+(x.id===inv_UID?' '+inv_T('(você)'):'');
- var v=document.createElement('b');v.textContent=inv_brl(x.w)+(x.pp?' · ⭐'+x.pp:'');
- row.appendChild(nm);row.appendChild(v);b.appendChild(row);
-});
-}).catch(function(){});
-}
-
-// Envia a pontuação e atualiza o ranking de tempos em tempos.
-function inv_rkTick(now){
-var w=inv_worth();if(w>(inv_AC.pk||0))inv_AC.pk=w;
-if(inv_DBH&&inv_UID&&now-inv_rkT>30000&&inv_AC.pk>inv_rkSent*1.02){
-inv_rkT=now;inv_rkSent=inv_AC.pk;
-inv_DBH.collection('rank').doc(inv_UID).set({w:inv_AC.pk,pp:inv_S.pp||0,t:now}).catch(function(){});
-}
-}
-
-// Evento da taxa Selic: sorteia altas e quedas que mexem na renda.
-function inv_selTick(now){
-if(!inv_selNext)inv_selNext=now+150000;
-if(now<inv_selNext)return;
-inv_selNext=now+180000+Math.random()*120000;
-var up=Math.random()<0.5;
-inv_sel.m=up?1.6:0.6;inv_sel.until=now+45000;
-inv_banner(inv_T(up?'🏦 Selic subiu! Poupança, Tesouro e CDB rendem ×1,6, mas ações tendem a cair (45s)':'🏦 Selic caiu! Poupança, Tesouro e CDB rendem ×0,6, mas ações tendem a subir (45s)'),up?'up':'down',9000);
-}
-
-// Mostra e confere a missão atual.
-function inv_msTick(){
-var b=inv_$('msn');if(!b)return;
-var i=inv_S.ms||0;
-if(i<inv_MS.length&&inv_MS[i].ok()){
-var bn=Math.max(100,inv_ps()*90);inv_S.m+=bn;inv_S.tot+=bn;inv_S.ms=i+1;i=inv_S.ms;
-inv_log('Missão','Missão {n} concluída',bn,{n:i});
-inv_banner(inv_T('🎯 Missão concluída! Bônus de {v}',{v:inv_brl(bn)}),'up',6000);
-}
-b.innerHTML=i<inv_MS.length?'🎯 <b>'+inv_T('Missão {n} de {t}:',{n:i+1,t:inv_MS.length})+'</b> '+inv_T(inv_MS[i].t)+'<div class="sub" style="margin-top:4px">'+inv_T('Recompensa: bônus em dinheiro')+'</div>':'🎯 '+inv_T('Todas as missões concluídas! Continue investindo e se aposentando para ganhar Legado.');
-}
-
-// Troca a dica do rodapé a cada 25 s.
-function inv_tipTick(now){var e=inv_$('tip');if(!e)return;if(now-inv_tpT>25000){inv_tpT=now;e.textContent='💡 '+inv_T(inv_TP[Math.floor(Math.random()*inv_TP.length)])}}
-
-// Guarda o histórico de preços de cada papel para os mini-gráficos.
-function inv_pushH(i){
-if(!inv_S.ph)inv_S.ph=[];
-while(inv_S.ph.length<inv_M.length)inv_S.ph.push([]);
-var h=inv_S.ph[i];
-if(!h.length)h.push(inv_M[i].p0);
-h.push(inv_S.pr[i]);
-if(h.length>150)h.shift();
-}
-
-// Redesenha todos os mini-gráficos do mercado.
-function inv_drawAllMc(){inv_M.forEach(function(m,i){inv_drawMc(i)})}
-
-// Desenha o mini-gráfico do papel i.
-function inv_drawMc(i){
-var cv=inv_$('mc'+i);if(!cv||!cv.clientWidth)return;
-var h=(inv_S.ph&&inv_S.ph[i])||[];
-var dpr=window.devicePixelRatio||1,w=cv.clientWidth,ht=cv.clientHeight;
-cv.width=w*dpr;cv.height=ht*dpr;
-var c=cv.getContext('2d');c.scale(dpr,dpr);
-var st=getComputedStyle(inv_host),mut=st.getPropertyValue('--mut').trim(),bd=st.getPropertyValue('--bd').trim(),ac=st.getPropertyValue('--ac').trim(),wn=st.getPropertyValue('--warn').trim();
-c.font='10px system-ui,sans-serif';c.fillStyle=mut;
-if(h.length<2){c.fillText(inv_T('Coletando dados...'),4,ht/2);return}
-var u=inv_S.v.u[i],avg=u>0?inv_S.v.c[i]/u:0;
-var lo=Math.min.apply(null,h),hi=Math.max.apply(null,h),mn=lo,mx=hi;
-if(avg>0){mn=Math.min(mn,avg);mx=Math.max(mx,avg)}
-if(mx-mn<mx*0.002)mx=mn+mx*0.002+1e-9;
-var pad=4,Y=function(v){return 12+(ht-24)*(1-(v-mn)/(mx-mn))},X=function(k){return pad+(w-2*pad)*k/(h.length-1)};
-var col=h[h.length-1]>=h[0]?ac:wn;
-c.strokeStyle=bd;c.lineWidth=1;c.beginPath();c.moveTo(0,ht-12);c.lineTo(w,ht-12);c.stroke();
-if(avg>0){
-c.setLineDash([4,3]);c.strokeStyle=mut;c.beginPath();c.moveTo(0,Y(avg));c.lineTo(w,Y(avg));c.stroke();c.setLineDash([]);
-c.fillText(inv_T('preço médio')+' '+inv_price(avg),4,Y(avg)-3);
-}
-c.beginPath();
-h.forEach(function(v,k){if(k)c.lineTo(X(k),Y(v));else c.moveTo(X(k),Y(v))});
-c.strokeStyle=col;c.lineWidth=2;c.lineJoin='round';c.stroke();
-c.fillStyle=mut;c.textAlign='left';c.fillText(inv_T('mín')+' '+inv_price(lo),4,ht-1);
-c.textAlign='right';c.fillText(inv_T('máx')+' '+inv_price(hi),w-4,ht-1);
-}
-
-// ===== Montagem (roda uma vez, na ordem original) =====
-
-// Liga esta parte: atribui os valores iniciais e liga os botões.
-function inv_iniciarSomRanking() {
-  inv_AX = null;
-
-  inv_DBH = null;
-
-  inv_USR = null;
-
-  inv_UID = null;
-
-  inv_rkSent = 0;
-
-  inv_rkT = 0;
-
-  inv_RK = [];
-
-  inv_sel = {m:1,until:0};
-
-  inv_selNext = 0;
-
-  inv_MS = [
-   {t:'Tenha 3 investimentos de renda fixa',ok:function(){return inv_S.own.reduce(function(a,b){return a+b},0)>=3}},
-   {t:'Guarde dinheiro na reserva de emergência (aba Mais)',ok:function(){return (inv_S.rs||0)>0}},
-   {t:'Compre um ativo de renda variável (aba Mercado)',ok:function(){return inv_S.v.u.some(function(u){return u>0})||inv_S.v.r!==0}},
-   {t:'Venda um ativo de renda variável',ok:function(){return inv_S.v.r!==0}},
-   {t:'Acerte uma pergunta do quiz (aba Mais)',ok:function(){return (inv_S.qc||0)>=1}},
-   {t:'Chegue a R$ 100 mil de patrimônio',ok:function(){return inv_worth()>=1e5}},
-   {t:'Diversifique: nota 50+ na diversificação (aba Mercado)',ok:function(){return inv_dvSc>=50}},
-   {t:'Chegue a R$ 1 milhão de patrimônio',ok:function(){return inv_worth()>=1e6}},
-   {t:'Aposente-se e ganhe Legado (aba Mais)',ok:function(){return inv_S.pp>=1}}
-  ];
-
-  inv_tpT = 0;
-
-  inv_AL.push(
-   {id:'a11',n:'Colecionador (50 unidades de investimentos)',ic:'🧺',t:function(){return inv_S.own.reduce(function(a,b){return a+b},0)>=50}},
-   {id:'a12',n:'Trilionário',ic:'🚀',t:function(){return inv_worth()>=1e12}},
-   {id:'a13',n:'Proteção (ouro e dólar na carteira)',ic:'🧲',t:function(){return inv_S.v.u[3]>0&&inv_S.v.u[4]>0}},
-   {id:'a14',n:'Missões completas',ic:'🎯',t:function(){return (inv_S.ms||0)>=inv_MS.length}},
-   {id:'a15',n:'Apostador (comprou Startup)',ic:'🦄',t:function(){return inv_S.v.u[5]>0}}
-  );
-}
-//@@ARQUIVO js/investidor/jogo/configuracao.js
-// Investidor Idle — Configurações, reiniciar, botões e o laço principal (tick).
-// Parte do jogo que antes era a função única de js/investidor/jogo.js.
-// As variáveis internas viraram globais com prefixo inv_ (ex.: inv_S é o estado).
-
-// ===== Funções =====
-
-// Mostra uma mensagem na tela de configurações.
-function inv_cfm(t){inv_$('cfm').textContent=t}
-
-// Abre a tela de configurações.
-function inv_openCfg(){inv_$('vol').value=Math.round(inv_VOLK*100);inv_cfm('');inv_$('cfgp').style.display='block'}
-
-// Fecha a tela de configurações.
-function inv_closeCfg(){inv_$('cfgp').style.display='none'}
-
-// Reconstrói e redesenha todas as telas.
-function inv_refreshAll(){inv_buildMkt();inv_buildUps();inv_update();inv_drawChart();inv_qRender();inv_exRender();inv_rsRender();inv_dvRender();inv_achRender();inv_rkDraw();inv_msTick()}
-
-// Zera o jogo (all=true também apaga conquistas e prestígio).
-function inv_doReset(all){
-inv_S={m:0,tot:0,own:inv_A.map(function(){return 0}),up:{},pp:0,t:Date.now()};
-if(all)inv_AC={};
-try{localStorage.removeItem(inv_KEY)}catch(e){}
-inv_qCur=null;inv_prev=null;inv_fixState();inv_refreshAll();inv_save();
-}
-
-// Laço principal: roda a cada 100 ms enquanto o jogo está aberto.
-function inv_tick(){
-var now=Date.now(),dt=Math.min((now-inv_last)/1000,5);inv_last=now;
-if(!isFinite(inv_S.m)||!isFinite(inv_ps()))inv_fixState();
-var g=inv_ps()*dt;inv_S.m+=g;inv_S.tot+=g;
-if(now>=inv_ev.next){
-var r=Math.random();
-if(r<0.6){inv_ev.m=2;inv_ev.until=now+20000;inv_banner(inv_T("🐂 Bolsa em alta! Renda ×2 por 20s"),"up",20000)}
-else if(r<0.85){inv_ev.m=0.5;inv_ev.until=now+15000;inv_banner(inv_T("🐻 Crise no mercado! Renda ×0,5 por 15s"),"down",15000)}
-else{var b=inv_ps()*60+50;inv_S.m+=b;inv_S.tot+=b;inv_log('Dividendo','Dividendo extra',b);inv_banner(inv_T("🎁 Dividendo extra: {v}",{v:inv_brl(b)}),"up",6000)}
-inv_ev.next=now+40000+Math.random()*50000;
-}
-inv_update();
-inv_$("worth").textContent=inv_brl(inv_worth());
-inv_world(now,dt);
-inv_qTick();
-if(now-inv_exT>2000){inv_exT=now;inv_exRender()}
-inv_emTick(now,dt);
-inv_shock(now);
-inv_$('bm').textContent=inv_brl(inv_S.m)+' · +'+inv_brl(inv_ps())+'/s';
-if(now-inv_dvT>1000){inv_dvT=now;inv_dvRender();inv_achTick()}
-if(now-inv_hT>3000){inv_hT=now;if(!inv_S.h)inv_S.h=[];inv_S.h.push(inv_worth());if(inv_S.h.length>200)inv_S.h.shift();inv_drawChart()}
-if(now-inv_saveT>5000){inv_saveT=now;inv_save()}
-}
-
-// Atualiza a recarga do botão Trabalhar.
-function inv_cdStep(){
-var b=inv_$("work"),left=inv_cdEnd-Date.now();
-if(left<=0){b.style.setProperty("--p","100%");b.classList.remove("cd");return}
-b.style.setProperty("--p",((1-left/inv_CD)*100).toFixed(1)+"%");
-requestAnimationFrame(inv_cdStep);
-}
-
-// ===== Montagem (roda uma vez, na ordem original) =====
-
-// Liga esta parte: atribui os valores iniciais e liga os botões.
-function inv_iniciarConfiguracao() {
-  inv_VOLK = (function(){try{var v=localStorage.getItem('vol');return v==null?1:+v}catch(e){return 1}})();
-
-  inv_$('cfg').onclick=inv_openCfg;
-
-  inv_$('cfgx').onclick=inv_closeCfg;
-
-  inv_$('cfgp').onclick=function(e){if(e.target===this)inv_closeCfg()};
-
-  inv_$('vol').oninput=function(){inv_VOLK=this.value/100;try{localStorage.setItem('vol',inv_VOLK)}catch(e){}};
-
-  inv_$('vol').onchange=function(){inv_beep(660,0.08)};
-
-  inv_$('th2').onclick=function(){inv_$('theme').click()};
-
-  inv_$('sv').onclick=function(){inv_save();inv_cfm(inv_T('Progresso salvo ✓'))};
-
-  inv_$('cgtop').onclick=function(){inv_closeCfg();inv_setTab(0);inv_host.scrollTop=0};
-
-  inv_armA = 0;
-
-  inv_armB = 0;
-
-  inv_$('rs_a').onclick=function(){
-   if(Date.now()>inv_armA){inv_armA=Date.now()+3000;inv_$('rs_a').textContent=inv_T('Toque de novo para confirmar');setTimeout(function(){inv_$('rs_a').textContent=inv_T('🔄 Reiniciar partida')},3000);return}
-   inv_armA=0;inv_$('rs_a').textContent=inv_T('🔄 Reiniciar partida');inv_doReset(false);inv_closeCfg();inv_banner(inv_T('🔄 Partida reiniciada!'),'up',4000);
-  };
-
-  inv_$('rs_b').onclick=function(){
-   if(Date.now()>inv_armB){inv_armB=Date.now()+3000;inv_$('rs_b').textContent=inv_T('Toque de novo para apagar tudo');setTimeout(function(){inv_$('rs_b').textContent=inv_T('🗑️ Apagar tudo')},3000);return}
-   inv_armB=0;inv_$('rs_b').textContent=inv_T('🗑️ Apagar tudo');inv_doReset(true);inv_closeCfg();inv_banner(inv_T('🗑️ Tudo apagado. Boa sorte na nova jornada!'),'up',4000);
-  };
-
-  inv_$('ex1').onclick=function(){
-   var raw=JSON.stringify({S:inv_S,ach:inv_AC,t:Date.now()});
-   inv_$('bk').value='JI1:'+btoa(unescape(encodeURIComponent(raw)));
-   inv_$('bk').select();
-   inv_cfm(inv_T('Copie o código acima e guarde em lugar seguro.'));
-  };
-
-  inv_$('im1').onclick=function(){
-   var t=inv_$('bk').value.trim();
-   try{
-    if(t.indexOf('JI1:')!==0)throw 0;
-    var d=JSON.parse(decodeURIComponent(escape(atob(t.slice(4)))));
-    if(!d||!d.S||!Array.isArray(d.S.own))throw 0;
-    d.S.ex=[];
-    inv_S=d.S;inv_AC=d.ach||{};inv_prev=null;inv_qCur=null;
-    inv_fixState();inv_refreshAll();inv_save();
-    inv_cfm(inv_T('Progresso importado ✓'));
-   }catch(e){inv_cfm(inv_T('Código inválido.'))}
-  };
-
-  inv_qOrdH = [];
-
-  inv_hT = 0;
-
-  window.addEventListener("resize",function(){if(inv_aberto)inv_drawChart()});
-
-  inv_last = Date.now();
-
-  inv_saveT = 0;
-
-  inv_aberto = false;
-
-  inv_timer = 0;
-
-  inv_iniciado = false;
-
-  inv_carregado = false;
-
-  inv_CD = 1600;
-
-  inv_cdEnd = 0;
-
-  inv_$("work").onclick=function(e){
-   if(Date.now()<inv_cdEnd)return;
-   var v=inv_clickVal();inv_S.m+=v;inv_S.tot+=v;inv_update();inv_pop(e,v);inv_sfx('click');
-   inv_cdEnd=Date.now()+inv_CD;
-   inv_$("work").classList.add("cd");
-   inv_$("work").style.setProperty("--p","0%");
-   requestAnimationFrame(inv_cdStep);
-  };
-
-  Array.prototype.forEach.call(inv_raiz.querySelectorAll(".seg[data-q]"),function(b){
-   b.onclick=function(){inv_qty=+b.dataset.q;Array.prototype.forEach.call(inv_raiz.querySelectorAll(".seg[data-q]"),function(x){x.classList.toggle("on",x===b)});inv_update()};
-  });
-
-  inv_armP = 0;
-
-  inv_armR = 0;
-
-  inv_$("pres").onclick=function(){
-   var g=inv_legado()-inv_S.pp;if(g<1)return;
-   if(Date.now()>inv_armP){inv_armP=Date.now()+3000;inv_$("pres").textContent=inv_T("Toque de novo para confirmar");return}
-   inv_S={m:0,tot:0,own:inv_A.map(function(){return 0}),up:{},pp:inv_S.pp+g,t:Date.now()};inv_log('Aposentadoria','Legado +{g}',0,{g:g});
-   inv_armP=0;inv_buildUps();inv_update();inv_save();inv_banner(inv_T("Nova vida! Legado +{g}",{g:g}),"up",5000);
-  };
-
-  inv_$("reset").onclick=function(){
-   if(Date.now()>inv_armR){inv_armR=Date.now()+3000;inv_$("reset").textContent=inv_T("Toque de novo para apagar tudo");setTimeout(function(){inv_$("reset").textContent=inv_T("Apagar progresso")},3000);return}
-   try{localStorage.removeItem(inv_KEY)}catch(e){}
-   inv_S={m:0,tot:0,own:inv_A.map(function(){return 0}),up:{},pp:0,t:Date.now()};
-   inv_armR=0;inv_$("reset").textContent=inv_T("Apagar progresso");inv_buildUps();inv_update();
-  };
-
-  inv_$("theme").onclick=function(){
-   var r=inv_host,dark=r.getAttribute("data-theme")==="dark"||(!r.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme:dark)").matches);
-   r.setAttribute("data-theme",dark?"light":"dark");
-  };
-
-  window.addEventListener("beforeunload",inv_save);
-}
-//@@ARQUIVO js/investidor/jogo/idioma-e-ciclo.js
-// Investidor Idle — Idioma e ciclo de vida (começar, abrir, fechar).
-// Parte do jogo que antes era a função única de js/investidor/jogo.js.
-// As variáveis internas viraram globais com prefixo inv_ (ex.: inv_S é o estado).
-
-// ===== Funções =====
-
-// Traduz os textos fixos do HTML para o idioma atual.
-function inv_traduzirEstatico() {
-  inv_marcados.forEach((m) => {
-    if (m.no) {
-      const ini = m.pt.match(/^\s*/)[0], fim = m.pt.match(/\s*$/)[0];
-
-      m.no.nodeValue = ini + inv_T(m.pt.trim()) + fim;
+// Habilidade do nível 2 de cada torre e as duas especializações do nível 3 (ramos "a" e "b").
+// Cada pacote altera os atributos: xNome multiplica, maisNome soma, qualquer outro campo é definido.
+const DEFESA_HABILIDADES = {
+  atiradora: { n2: { critico: 0.2 }, a: { xIntervalo: 0.6 }, b: { xDano: 1.3, ricochete: 0.6 } },
+  metralhadora: { n2: { rajadaN: 8, rajadaMult: 3 }, a: { xIntervalo: 0.55, rajadaN: 5 }, b: { queima: 4, queimaTempo: 2 } },
+  canhao: { n2: { lento: 0.6, lentoTempo: 1.2 }, a: { maisRaio: 0.5, xDano: 0.9 }, b: { xDano: 1.8, xIntervalo: 1.3, maisAlcance: 0.8 } },
+  gelo: { n2: { congelaCada: 5 }, a: { raio: 1.0 }, b: { bonusLento: 6 } },
+  sniper: { n2: { bonusGrande: 1.5 }, a: { xDano: 1.4, bonusGrande: 2.2, maisAlcance: 1.0 }, b: { execucao: 0.25 } },
+  laser: { n2: { aquece: 1.0 }, a: { alvos: 2 }, b: { aquece: 2.4, rampaMax: 3.5 } },
+  tesla: { n2: { cadeia: 4 }, a: { cadeia: 7, salto: 2.0, semQueda: true }, b: { xDano: 2, atordoa: 0.45 } },
+  chama: { n2: { queima: 11, queimaTempo: 2.5 }, a: { maisAlcance: 0.6, xDano: 1.5, queima: 16 }, b: { veneno: true, queima: 9, queimaTempo: 5, vulnerabilidade: 0.25 } },
+  apoio: { n2: { maisAlcance: 0.5, buffDano: 0.35 }, a: { minaIntervalo: 5, minaDano: 40, minaRaio: 0.9 }, b: { buffDano: 0.6, buffCadencia: 0.25, bonusSucata: 2 } },
+};
+
+function defesaAplicarPacote(atr, pacote) {
+  if (!pacote) return;
+
+  for (const [chave, valor] of Object.entries(pacote)) {
+    if (chave.startsWith("x") && chave.length > 1 && chave[1] === chave[1].toUpperCase()) {
+      const campo = chave[1].toLowerCase() + chave.slice(2);
+
+      atr[campo] = (atr[campo] || 0) * valor;
+    } else if (chave.startsWith("mais") && chave.length > 4) {
+      const campo = chave[4].toLowerCase() + chave.slice(5);
+
+      atr[campo] = (atr[campo] || 0) + valor;
     } else {
-      m.el.setAttribute(m.atributo, inv_T(m.pt));
+      atr[chave] = valor;
     }
-  });
-}
-
-// Chamada quando o idioma muda: traduz e redesenha tudo.
-function inv_mudouIdioma() {
-  inv_traduzirEstatico();
-  if (!inv_carregado) return;
-
-  inv_tpT = 0;
-  inv_refreshAll();
-  inv_qTick();
-}
-
-// Primeira abertura: monta as telas, carrega o save e liga o tempo.
-function inv_comecar() {
-  inv_traduzirEstatico();
-  inv_buildAssets(); inv_load(); inv_fixState(); inv_buildMkt(); inv_buildUps(); inv_update(); inv_drawChart(); inv_qRender(); inv_exRender(); inv_rsRender(); inv_dvRender(); inv_achRender(); inv_rkDraw(); inv_rkInit();
-  inv_carregado = true;
-
-  if (inv_aberto) {
-    inv_last = Date.now();
-    inv_timer = setInterval(inv_tick, 100);
   }
 }
 
-// Abre o Investidor e começa o laço de tempo.
-function inv_abrir() {
-  inv_aberto = true;
-  inv_last = Date.now();
+function defesaAtributos(tipo, nivel, ramo = null) {
+  const t = DEFESA_TORRES[tipo];
+  const n = Math.max(1, Math.min(DEFESA_NIVEL_MAX, nivel)) - 1;
 
-  if (!inv_iniciado) {
-    inv_iniciado = true;
-    inv_estiloPronto.then(inv_comecar);
+  const atr = {
+    alcance: t.alcance + 0.25 * n,
+    intervalo: t.intervalo * Math.pow(0.88, n),
+    dano: t.dano * (1 + 0.7 * n),
+    raio: t.raio ? t.raio + 0.1 * n : 0,
+    lento: t.lento ? Math.max(0.25, t.lento - 0.08 * n) : 0,
+    lentoTempo: t.lentoTempo || 0,
+    aquece: t.aquece || 0,
+    rampaMax: t.rampaMax || 0,
+    alvos: t.alvos || 1,
+    cadeia: t.cadeia || 0,
+    salto: t.salto || 0,
+    queima: t.queima || 0,
+    queimaTempo: t.queimaTempo || 0,
+    cone: t.cone || 0,
+    buffDano: t.buffDano || 0,
+    buffCadencia: t.buffCadencia || 0,
+  };
+
+  if (t.apoio) {
+    atr.dano = 0;
+    atr.intervalo = 0;
+  }
+
+  const hab = DEFESA_HABILIDADES[tipo];
+
+  if (hab && n >= 1) defesaAplicarPacote(atr, hab.n2);
+  if (hab && n >= 2 && (ramo === "a" || ramo === "b")) defesaAplicarPacote(atr, hab[ramo]);
+
+  return atr;
+}
+
+// Multiplicador de vida dos robôs por onda
+// Os robôs grandes (tanque e chefe) crescem só metade do que os pequenos por onda e fase: eram vida demais para as torres (4.46.1)
+function defesaVidaDoRobo(vidaBase, grande, onda, vidaFase) {
+  const mult = defesaVidaDaOnda(onda) * vidaFase;
+
+  return Math.round(vidaBase * (grande ? 1 + (mult - 1) * 0.5 : mult));
+}
+
+function defesaVidaDaOnda(onda) {
+  const n = Math.max(0, onda - 1);
+
+  return 1 + 0.15 * n + 0.008 * n * n;
+}
+
+// Lista de robôs de uma onda: [{ tipo, atraso, variante? }] (atraso em segundos desde o início da onda)
+// Ondas 1 e 2 são simples; da 3 em diante cada onda tem um tema: blindada, especial, mista ou enxame.
+function defesaMontarOnda(onda, fase = 0) {
+  const lista = [];
+  const total = 6 + onda * 2;
+  const passo = Math.max(0.45, 1.0 - onda * 0.04);
+  let t = 0;
+
+  const tema = onda < 3 ? "inicio" : ["enxame", "mista", "blindada", "especial"][onda % 4];
+  const quantidade = tema === "enxame" ? Math.round(total * 1.6) : tema === "blindada" ? Math.round(total * 0.8) : total;
+  const intervalo = tema === "enxame" ? passo * 0.55 : passo;
+
+  for (let i = 0; i < quantidade; i += 1) {
+    let tipo = "batedor";
+
+    if (tema === "enxame") {
+      if (i % 4 === 3 && onda >= 3) tipo = "zangao";
+      if (i % 9 === 8 && onda >= 6) tipo = "soldado";
+    } else if (tema === "blindada") {
+      tipo = ["soldado", "escudeiro", "tanque"][i % 3];
+      if (onda < 4 && tipo === "tanque") tipo = "soldado";
+    } else if (tema === "especial") {
+      const ciclo = ["soldado", "divisor", "fantasma", "zangao", "curandeiro"];
+
+      tipo = ciclo[i % ciclo.length];
+      if (tipo === "curandeiro" && onda < 5) tipo = "soldado";
+      if ((tipo === "fantasma" || tipo === "divisor") && onda < 4) tipo = "batedor";
+    } else {
+      if (onda >= 2 && i % 3 === 1) tipo = "soldado";
+      if (onda >= 3 && i % 4 === 2) tipo = "zangao";
+      if (onda >= 4 && i % 5 === 4) tipo = "tanque";
+      if (onda >= 7 && i % 4 === 3) tipo = "tanque";
+      if (tema === "mista" && onda >= 4 && i % 7 === 5) tipo = "escudeiro";
+    }
+
+    lista.push({ tipo, atraso: t });
+    t += intervalo * (tipo === "tanque" ? 1.5 : 1);
+  }
+
+  if (onda % 5 === 0) {
+    lista.push({ tipo: "chefe", atraso: t + 1.5, variante: fase % DEFESA_CHEFES.length });
+
+    // a partir da onda 10 vem um segundo chefe, de outro tipo
+    if (onda >= 10) lista.push({ tipo: "chefe", atraso: t + 7, variante: (fase + 1) % DEFESA_CHEFES.length });
+  }
+
+  return lista;
+}
+
+// Caminho em células, já na orientação certa (em pé: troca colunas e linhas)
+function defesaCaminhoPara(emPe, fase = 0) {
+  const cfg = DEFESA_FASES[Math.max(0, Math.min(DEFESA_FASES.length - 1, fase))];
+
+  return cfg.caminho.map(([x, y]) => (emPe ? [y, x] : [x, y]));
+}
+
+// Células ocupadas pelo caminho, como conjunto de "x,y"
+function defesaCelulasDoCaminho(pontos) {
+  const ocupadas = new Set();
+
+  for (let i = 0; i < pontos.length - 1; i += 1) {
+    const [x0, y0] = pontos[i];
+    const [x1, y1] = pontos[i + 1];
+    const passos = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+
+    for (let p = 0; p <= passos; p += 1) {
+      const x = x0 + Math.sign(x1 - x0) * p;
+      const y = y0 + Math.sign(y1 - y0) * p;
+
+      ocupadas.add(`${x},${y}`);
+    }
+  }
+
+  return ocupadas;
+}
+
+// Segmentos com comprimento acumulado (em células), usando o centro das células
+function defesaMedirCaminho(pontos) {
+  const segs = [];
+  let acumulado = 0;
+
+  for (let i = 0; i < pontos.length - 1; i += 1) {
+    const x0 = pontos[i][0] + 0.5;
+    const y0 = pontos[i][1] + 0.5;
+    const x1 = pontos[i + 1][0] + 0.5;
+    const y1 = pontos[i + 1][1] + 0.5;
+    const comp = Math.hypot(x1 - x0, y1 - y0);
+
+    segs.push({ x0, y0, x1, y1, comp, inicio: acumulado, ang: Math.atan2(y1 - y0, x1 - x0) });
+    acumulado += comp;
+  }
+
+  return { segs, total: acumulado };
+}
+
+// Posição e direção após percorrer "d" células
+function defesaPontoNoCaminho(caminho, d) {
+  const { segs, total } = caminho;
+  const dist = Math.max(0, Math.min(total, d));
+
+  for (let i = 0; i < segs.length; i += 1) {
+    const s = segs[i];
+
+    if (dist <= s.inicio + s.comp || i === segs.length - 1) {
+      const f = s.comp > 0 ? (dist - s.inicio) / s.comp : 0;
+
+      return { x: s.x0 + (s.x1 - s.x0) * f, y: s.y0 + (s.y1 - s.y0) * f, ang: s.ang };
+    }
+  }
+
+  return { x: segs[0].x0, y: segs[0].y0, ang: 0 };
+}
+//@@ARQUIVO js/defesa/especiais/atributos-e-dano.js
+/* js/defesa/especiais/atributos-e-dano.js
+   DEFESA, TORRES ESPECIAIS (4.43.0): atributos da torre em jogo (nível + ramo + reforço de apoio) e dano/estados dos robôs: lentidão, queima, golpe, fogo/veneno e bônus de abate. Os números de cada habilidade ficam em DEFESA_HABILIDADES (dados.js); aqui só o comportamento.
+*/
+
+// ----- Atributos em jogo (nível + ramo + reforço das torres de apoio por perto) -----
+
+// Números da torre agora: nível + ramo, mais o reforço (dano e cadência) das torres de apoio por perto
+function defesaAtributosDaTorre(t) {
+  const atr = defesaAtributos(t.tipo, t.nivel, t.ramo);
+
+  if (DEFESA_TORRES[t.tipo].apoio) return atr;
+
+  let buffDano = 0;
+  let buffCad = 0;
+
+  for (const o of defesaJogo.torres) {
+    if (o === t || !DEFESA_TORRES[o.tipo].apoio || o.desligada > 0) continue;
+
+    const a = defesaAtributos(o.tipo, o.nivel, o.ramo);
+
+    if (Math.hypot(o.x - t.x, o.y - t.y) <= a.alcance) {
+      buffDano = Math.max(buffDano, a.buffDano);
+      buffCad = Math.max(buffCad, a.buffCadencia);
+    }
+  }
+
+  atr.dano *= 1 + buffDano;
+  if (atr.intervalo > 0) atr.intervalo /= 1 + buffCad;
+  atr.reforco = buffDano > 0 || buffCad > 0;
+
+  return atr;
+}
+
+// ----- Dano e estados dos robôs -----
+
+// Deixa o robô mais lento (fator < 1) por um tempo; vale a lentidão mais forte
+function defesaLentidao(robo, fator, tempo) {
+  robo.lentoFator = robo.lentoTempo > 0 ? Math.min(robo.lentoFator, fator) : fator;
+  robo.lentoTempo = Math.max(robo.lentoTempo, tempo);
+}
+
+// Põe o robô para queimar (ou envenenado): dano por segundo durante um tempo
+function defesaQueimar(robo, atr) {
+  robo.queimaDps = Math.max(robo.queimaTempo > 0 ? robo.queimaDps || 0 : 0, atr.queima);
+  robo.queimaTempo = Math.max(robo.queimaTempo || 0, atr.queimaTempo || 2);
+  robo.veneno = Boolean(atr.veneno);
+}
+
+// Um golpe: aplica os bônus da torre (grandes, lentos, execução) e os efeitos (queima, vulnerabilidade, atordoar)
+function defesaGolpe(robo, atr, dano, semQueima = false) {
+  if (!robo || robo.morto) return;
+
+  let d = dano;
+
+  if (atr.bonusGrande && DEFESA_ROBOS[robo.tipo].grande) d *= atr.bonusGrande;
+  if (atr.bonusLento && robo.lentoTempo > 0) d *= atr.bonusLento;
+  if (atr.execucao && robo.tipo !== "chefe" && robo.vida - d <= robo.vidaMax * atr.execucao) d = robo.vida + 1;
+
+  defesaDanificar(robo, d);
+
+  if (robo.morto) return;
+
+  if (atr.queima && !semQueima) defesaQueimar(robo, atr);
+
+  if (atr.vulnerabilidade) {
+    robo.vuln = atr.vulnerabilidade;
+    robo.vulnTempo = atr.queimaTempo || 3;
+  }
+
+  if (atr.atordoa) defesaLentidao(robo, 0.12, atr.atordoa);
+}
+
+// Fogo, veneno e fraqueza: andam sozinhos a cada quadro
+function defesaAtualizarEstados(r, dt) {
+  if (r.vulnTempo > 0) r.vulnTempo -= dt;
+
+  if (r.queimaTempo > 0) {
+    r.queimaTempo -= dt;
+    defesaDanificar(r, (r.queimaDps || 0) * dt);
+
+    if (!r.morto && Math.random() < dt * 9) {
+      defesaJogo.particulas.push({
+        x: r.x + (Math.random() - 0.5) * 0.3, y: r.y, vx: 0, vy: -0.5, vida: 0.4, total: 0.4,
+        cor: r.veneno ? "#7dff4a" : Math.random() < 0.5 ? "#ff7a2e" : "#ffd23f", tam: 1.1,
+      });
+    }
+  }
+}
+
+// Sucata extra por abater um robô, vinda das torres com bônus de abate
+function defesaBonusDeAbate(robo) {
+  let bonus = 0;
+
+  for (const o of defesaJogo.torres) {
+    if (!DEFESA_TORRES[o.tipo].apoio) continue;
+
+    const a = defesaAtributos(o.tipo, o.nivel, o.ramo);
+
+    if (a.bonusSucata && Math.hypot(o.x - robo.x, o.y - robo.y) <= a.alcance) bonus = Math.max(bonus, a.bonusSucata);
+  }
+
+  return bonus;
+}
+//@@ARQUIVO js/defesa/especiais/tiros.js
+/* js/defesa/especiais/tiros.js
+   DEFESA, TORRES ESPECIAIS (4.43.0): tiros com efeitos extra (montar o tiro, ricochete) e o raio em cadeia da tesla.
+*/
+
+// ----- Tiros com efeitos extra -----
+
+// Monta o tiro de uma torre contra um alvo, já com os efeitos extra da habilidade e do ramo
+function defesaMontarTiro(torre, alvo, atr) {
+  const dados = DEFESA_TORRES[torre.tipo];
+  let dano = atr.dano;
+  let forte = false;
+  let lento = atr.lento;
+  let lentoTempo = atr.lentoTempo;
+
+  torre.contagem = (torre.contagem || 0) + 1;
+
+  if (atr.critico && Math.random() < atr.critico) {
+    dano *= 2;
+    forte = true;
+  }
+
+  if (atr.rajadaN && torre.contagem % atr.rajadaN === 0) {
+    dano *= atr.rajadaMult || 3;
+    forte = true;
+  }
+
+  if (atr.congelaCada && torre.contagem % atr.congelaCada === 0) {
+    lento = 0.05;
+    lentoTempo = 0.8;
+    forte = true;
+  }
+
+  return {
+    x: torre.x + Math.cos(torre.ang) * 0.35,
+    y: torre.y + Math.sin(torre.ang) * 0.35,
+    alvo, alvoX: alvo.x, alvoY: alvo.y,
+    vel: dados.vel, dano, raio: atr.raio, lento, lentoTempo,
+    cor: dados.cor, tipo: torre.tipo, atr, forte, ricochete: atr.ricochete || 0,
+  };
+}
+
+// Ricochete: o tiro salta para o robô mais perto do que foi atingido
+function defesaRicochete(tiro) {
+  let melhor = null;
+  let dist = 1.7;
+
+  for (const r of defesaJogo.robos) {
+    if (r.morto || r === tiro.alvo) continue;
+
+    const d = Math.hypot(r.x - tiro.x, r.y - tiro.y);
+
+    if (d < dist) {
+      dist = d;
+      melhor = r;
+    }
+  }
+
+  if (!melhor) return;
+
+  defesaJogo.tiros.push({
+    x: tiro.x, y: tiro.y, alvo: melhor, alvoX: melhor.x, alvoY: melhor.y, vel: 13,
+    dano: tiro.dano * tiro.ricochete, raio: 0, lento: 0, lentoTempo: 0, cor: tiro.cor, tipo: tiro.tipo, atr: {}, ricochete: 0,
+  });
+}
+
+// ----- Tesla: raio em cadeia -----
+
+// Raio da tesla: acerta o alvo e salta em cadeia para os robôs mais próximos
+function defesaDispararTesla(t, alvo, atr) {
+  const j = defesaJogo;
+  const lista = [alvo];
+  let atual = alvo;
+
+  for (let i = 0; i < atr.cadeia; i += 1) {
+    let prox = null;
+    let dist = atr.salto;
+
+    for (const r of j.robos) {
+      if (r.morto || lista.includes(r)) continue;
+
+      const d = Math.hypot(r.x - atual.x, r.y - atual.y);
+
+      if (d < dist) {
+        dist = d;
+        prox = r;
+      }
+    }
+
+    if (!prox) break;
+
+    lista.push(prox);
+    atual = prox;
+  }
+
+  const pontos = [{ x: t.x, y: t.y, torre: true }, ...lista.map((r) => ({ x: r.x, y: r.y, robo: r }))];
+
+  lista.forEach((r, i) => defesaGolpe(r, atr, atr.dano * (atr.semQueda ? 1 : Math.pow(0.85, i))));
+
+  t.ang = Math.atan2(alvo.y - t.y, alvo.x - t.x);
+  t.coice = 0.14;
+  j.raios.push({ pontos, cor: DEFESA_TORRES.tesla.cor, vida: 0.22, total: 0.22 });
+  defesaSom("tesla");
+}
+//@@ARQUIVO js/defesa/especiais/torres-continuas.js
+/* js/defesa/especiais/torres-continuas.js
+   DEFESA, TORRES ESPECIAIS (4.43.0): torres contínuas e de apoio (laser, lança-chamas) e as minas do ramo Minador.
+*/
+
+// ----- Torres contínuas e de apoio (laser, lança-chamas, apoio) -----
+// Devolve true se a torre foi tratada aqui (o laço normal de tiros não deve rodar para ela)
+
+function defesaTorreEspecial(t, atr, dt) {
+  const dados = DEFESA_TORRES[t.tipo];
+
+  if (dados.apoio) {
+    t.pulso = (t.pulso || 0) + dt;
+    defesaAtualizarMinador(t, atr, dt);
+
+    return true;
+  }
+
+  if (t.tipo === "laser") {
+    defesaAtualizarLaser(t, atr, dt);
+
+    return true;
+  }
+
+  if (t.tipo === "chama") {
+    defesaAtualizarChama(t, atr, dt);
+
+    return true;
+  }
+
+  return false;
+}
+
+// Laser: feixe contínuo no mesmo alvo; o calor sobe e o dano cresce enquanto não troca de alvo
+function defesaAtualizarLaser(t, atr, dt) {
+  let alvo = t.alvoLaser;
+
+  if (!alvo || alvo.morto || Math.hypot(alvo.x - t.x, alvo.y - t.y) > atr.alcance || (t.foco && !DEFESA_ROBOS[alvo.tipo].grande)) {
+    const novo = defesaEscolherAlvo(t, atr.alcance);
+
+    if (novo !== alvo) t.calor = 0;
+
+    alvo = novo;
+    t.alvoLaser = novo;
+  }
+
+  if (!alvo) {
+    t.calor = Math.max(0, (t.calor || 0) - dt * 2);
+    t.feixes = [];
+
     return;
   }
 
-  if (!inv_carregado) return; // ainda carregando o estilo: comecar() liga o relógio
+  t.calor = (t.calor || 0) + dt;
 
-  inv_load(); inv_fixState(); inv_prev = null; inv_refreshAll();
-  if (!inv_timer) inv_timer = setInterval(inv_tick, 100);
-  inv_drawChart();
+  const mult = 1 + Math.min(atr.rampaMax, t.calor * atr.aquece);
+  const alvos = [alvo];
+
+  if (atr.alvos > 1) {
+    let outro = null;
+    let dist = atr.alcance;
+
+    for (const r of defesaJogo.robos) {
+      if (r.morto || r === alvo) continue;
+
+      const d = Math.hypot(r.x - t.x, r.y - t.y);
+
+      if (d < dist) {
+        dist = d;
+        outro = r;
+      }
+    }
+
+    if (outro) alvos.push(outro);
+  }
+
+  for (const r of alvos) defesaGolpe(r, atr, atr.dano * mult * dt, true);
+
+  t.feixes = alvos.filter((r) => !r.morto);
+  t.feixeForca = mult;
+  t.ang = Math.atan2(alvo.y - t.y, alvo.x - t.x);
+  defesaSom("laser");
 }
 
-// Fecha o Investidor, salva e para o laço.
-function inv_fechar() {
-  inv_aberto = false;
+// Lança-chamas: jato curto e frequente que queima os robôs em cone
+function defesaAtualizarChama(t, atr, dt) {
+  t.chamando = Math.max(0, (t.chamando || 0) - dt);
 
-  if (inv_timer) clearInterval(inv_timer);
+  if (t.recarga > 0) return;
 
-  inv_timer = 0;
-  inv_save();
-}
+  const alvo = defesaEscolherAlvo(t, atr.alcance);
 
-// ===== Montagem (roda uma vez, na ordem original) =====
+  if (!alvo) {
+    t.recarga = 0;
 
-// Liga esta parte: atribui os valores iniciais e liga os botões.
-function inv_iniciarIdioma() {
-  // ----- Idioma -----
-  // Os textos do HTML ficam marcados com o original em português e são trocados quando o idioma muda
-  inv_marcados = [];
+    return;
+  }
 
-  (function marcar() {
-    const andador = document.createTreeWalker(inv_raiz, 4); // 4 = NodeFilter.SHOW_TEXT
-    let no;
+  const j = defesaJogo;
+  const ang = Math.atan2(alvo.y - t.y, alvo.x - t.x);
 
-    while ((no = andador.nextNode())) if (no.nodeValue.trim()) inv_marcados.push({ no, pt: no.nodeValue });
+  t.ang = ang;
+  t.chamando = 0.32;
+  t.recarga = atr.intervalo;
 
-    inv_raiz.querySelectorAll("[aria-label],[placeholder]").forEach((el) => {
-      ["aria-label", "placeholder"].forEach((atributo) => {
-        if (el.hasAttribute(atributo)) inv_marcados.push({ el, atributo, pt: el.getAttribute(atributo) });
-      });
+  for (const r of j.robos) {
+    if (r.morto) continue;
+
+    const dx = r.x - t.x;
+    const dy = r.y - t.y;
+
+    if (Math.hypot(dx, dy) > atr.alcance) continue;
+
+    const dif = Math.atan2(dy, dx) - ang;
+
+    if (Math.abs(Math.atan2(Math.sin(dif), Math.cos(dif))) <= atr.cone) defesaGolpe(r, atr, atr.dano);
+  }
+
+  for (let i = 0; i < 5; i += 1) {
+    const a = ang + (Math.random() - 0.5) * atr.cone * 1.4;
+    const v = 2.2 + Math.random() * 2.2;
+
+    j.particulas.push({
+      x: t.x + Math.cos(ang) * 0.3, y: t.y + Math.sin(ang) * 0.3, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+      vida: 0.3 + Math.random() * 0.25, total: 0.5,
+      cor: atr.veneno ? (Math.random() < 0.5 ? "#7dff4a" : "#c4ff9a") : Math.random() < 0.5 ? "#ff7a2e" : "#ffd23f", tam: 1.8,
     });
-  })();
+  }
 
-  if (typeof aoMudarIdioma === "function") aoMudarIdioma(inv_mudouIdioma);
+  defesaSom("chama");
 }
-//@@ARQUIVO js/investidor/jogo/abrir.js
-/* js/investidor/jogo/abrir.js
-   INVESTIDOR IDLE: jogo de investimentos "idle" (renda fixa, mercado, reserva de emergência, quiz, conquistas e aposentadoria).
-   Veio de um HTML pronto e foi encaixado sem mudar a jogabilidade: roda dentro de um Shadow DOM (o CSS e os ids dele
-   não vazam para os outros jogos e vice-versa), só liga o relógio enquanto a tela está aberta e usa a opção de som
-   geral do projeto (js/audio/gerenciador.js). O progresso fica em localStorage ("jogo-investimentos-v1").
-   A tela de escolha (js/tela-inicial/menu.js) chama abrirInvestidor(). Os textos do jogo são em português e traduzidos por js/investidor/idiomas/.
+
+// ----- Minas (apoio, ramo Minador) -----
+
+// Torre minadora: de tempos em tempos joga uma mina perto do caminho
+function defesaAtualizarMinador(t, atr, dt) {
+  if (!atr.minaIntervalo) return;
+
+  const j = defesaJogo;
+
+  t.minaRelogio = (t.minaRelogio === undefined ? atr.minaIntervalo * 0.5 : t.minaRelogio) - dt;
+
+  if (t.minaRelogio > 0) return;
+
+  t.minaRelogio = atr.minaIntervalo;
+
+  if (j.minas.filter((m) => m.dono === t).length >= 3) return;
+
+  const opcoes = [];
+
+  for (let d = 0.5; d < j.caminho.total - 0.5; d += 0.3) {
+    const p = defesaPontoNoCaminho(j.caminho, d);
+
+    if (Math.hypot(p.x - t.x, p.y - t.y) <= atr.alcance && !j.minas.some((m) => Math.hypot(m.x - p.x, m.y - p.y) < 0.5)) opcoes.push(p);
+  }
+
+  if (!opcoes.length) return;
+
+  const p = opcoes[Math.floor(Math.random() * opcoes.length)];
+
+  j.minas.push({ x: p.x, y: p.y, dano: atr.minaDano, raio: atr.minaRaio, dono: t, nasceu: j.relogio });
+  defesaSom("construir");
+}
+
+// Minas no chão: explodem quando um robô passa e ferem os que estão em volta
+function defesaAtualizarMinas() {
+  const j = defesaJogo;
+
+  if (!j.minas.length) return;
+
+  for (const m of j.minas) {
+    if (!j.robos.some((r) => !r.morto && !DEFESA_ROBOS[r.tipo].voa && Math.hypot(r.x - m.x, r.y - m.y) <= 0.38)) continue;
+
+    for (const r of j.robos) {
+      if (!r.morto && !DEFESA_ROBOS[r.tipo].voa && Math.hypot(r.x - m.x, r.y - m.y) <= m.raio) defesaGolpe(r, {}, m.dano);
+    }
+
+    m.explodiu = true;
+    defesaEfeito(m.x, m.y, "#ffb27a", 12, 2.6);
+    j.particulas.push({ x: m.x, y: m.y, vx: 0, vy: 0, vida: 0.4, total: 0.4, cor: "#ffb27a", anel: m.raio });
+    defesaSom("explosao");
+  }
+
+  j.minas = j.minas.filter((m) => !m.explodiu);
+}
+//@@ARQUIVO js/defesa/especiais/desenho-efeitos.js
+/* js/defesa/especiais/desenho-efeitos.js
+   DEFESA, TORRES ESPECIAIS (4.43.0): desenho dos efeitos no mapa: minas e ondas de apoio (no chão) e feixes do laser e raios da tesla (no alto).
 */
 
-// Ponto de entrada.
-// investidorConstruir monta o jogo chamando cada parte na ordem original;
-// abaixo ficam abrir/fechar/iniciar usados pelo hub.
+// ----- Desenho dos efeitos -----
 
-// Constrói o Investidor dentro do elemento host e devolve { abrir, fechar }.
-function investidorConstruir(host) {
-  inv_host = host;
-  inv_iniciarBase();
-  inv_iniciarSalvarCompras();
-  inv_iniciarMercado();
-  inv_iniciarQuizReserva();
-  inv_iniciarEventosConquistas();
-  inv_iniciarSomRanking();
-  inv_iniciarConfiguracao();
-  inv_iniciarIdioma();
-  return { abrir: inv_abrir, fechar: inv_fechar };
+// No chão (antes das torres e dos robôs): minas e ondas de apoio
+function defesaDesenharEfeitosSolo(ctx) {
+  const j = defesaJogo;
+  const { cel } = j.tam;
+
+  for (const t of j.torres) {
+    if (!DEFESA_TORRES[t.tipo].apoio) continue;
+
+    const atr = defesaAtributos(t.tipo, t.nivel, t.ramo);
+    const f = ((t.pulso || 0) * 0.45) % 1;
+
+    ctx.strokeStyle = defesaRgba(DEFESA_TORRES.apoio.cor, 0.5 * (1 - f));
+    ctx.lineWidth = Math.max(1.5, cel * 0.04);
+    defesaElipseNoChao(ctx, defesaTelaX(t.x), defesaTelaY(t.y), atr.alcance * cel * (0.25 + 0.75 * f));
+    ctx.stroke();
+  }
+
+  for (const m of j.minas) {
+    const x = defesaTelaX(m.x);
+    const y = defesaTelaY(m.y);
+    const pisca = Math.sin((j.relogio - m.nasceu) * 7) > 0.2;
+
+    defesaNoChao(ctx, x, y, () => {
+      defesaSombraSuave(ctx, 0, 1, cel * 0.22, 0.5);
+      defesaCirculo(ctx, 0, 0, cel * 0.15, "#2a2f3f", "#7d879f", Math.max(1.5, cel * 0.03));
+      defesaCirculo(ctx, 0, 0, cel * 0.08, "#161a26");
+    });
+    defesaCirculo(ctx, x, y - cel * 0.03, cel * 0.035, pisca ? "#ff3b3b" : "#5a1a1a");
+    if (pisca) defesaBrilho(ctx, x, y - cel * 0.03, cel * 0.14, "#ff3b3b", 0.55);
+  }
 }
+
+// No alto (depois dos robôs): feixes do laser e raios da tesla
+function defesaDesenharEfeitosAlto(ctx) {
+  const j = defesaJogo;
+  const { cel } = j.tam;
+  const alturaRobo = (r) => cel * DEFESA_ROBOS[r.tipo].raio * (DEFESA_ROBOS[r.tipo].voa ? 2.2 : 1.4);
+
+  for (const t of j.torres) {
+    if (t.tipo !== "laser" || !t.feixes || !t.feixes.length) continue;
+
+    const x0 = defesaTelaX(t.x);
+    const y0 = defesaTelaY(t.y) - cel * (0.3 + 0.035 * (t.nivel - 1)) - cel * 0.12;
+    const forca = Math.min(1, (t.feixeForca || 1) / 3);
+    const cor = DEFESA_TORRES.laser.cor;
+
+    for (const r of t.feixes) {
+      const x1 = defesaTelaX(r.x);
+      const y1 = defesaTelaY(r.y) - alturaRobo(r);
+      const pulso = 0.85 + 0.15 * Math.sin(j.relogio * 40);
+
+      ctx.lineCap = "round";
+      ctx.strokeStyle = defesaRgba(cor, 0.28);
+      ctx.lineWidth = cel * (0.14 + 0.1 * forca) * pulso;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      ctx.strokeStyle = defesaRgba(cor, 0.9);
+      ctx.lineWidth = cel * (0.05 + 0.04 * forca);
+      ctx.stroke();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = Math.max(1, cel * 0.02);
+      ctx.stroke();
+      ctx.lineCap = "butt";
+      defesaBrilho(ctx, x1, y1, cel * (0.2 + 0.2 * forca), cor, 0.8);
+      defesaCirculo(ctx, x1, y1, cel * 0.04, "#ffffff");
+    }
+  }
+
+  defesaDesenharAtaquesDosRobos(ctx);
+
+  for (const raio of j.raios) {
+    const f = Math.max(0, raio.vida / raio.total);
+    const pts = raio.pontos.map((p) => ({
+      x: defesaTelaX(p.x),
+      y: defesaTelaY(p.y) - (p.torre ? cel * 0.55 : alturaRobo(p.robo)),
+    }));
+
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    for (const [largura, cor] of [[cel * 0.12, defesaRgba(raio.cor, 0.3 * f)], [cel * 0.04, defesaRgba(raio.cor, 0.95 * f)], [Math.max(1, cel * 0.015), `rgba(255,255,255,${f})`]]) {
+      ctx.strokeStyle = cor;
+      ctx.lineWidth = largura;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+
+      for (let i = 1; i < pts.length; i += 1) {
+        const a = pts[i - 1];
+        const b = pts[i];
+        const passos = 6;
+        const nx = -(b.y - a.y);
+        const ny = b.x - a.x;
+        const comp = Math.hypot(nx, ny) || 1;
+
+        for (let s = 1; s < passos; s += 1) {
+          const u = s / passos;
+          const tremor = (Math.random() - 0.5) * cel * 0.22;
+
+          ctx.lineTo(a.x + (b.x - a.x) * u + (nx / comp) * tremor, a.y + (b.y - a.y) * u + (ny / comp) * tremor);
+        }
+
+        ctx.lineTo(b.x, b.y);
+      }
+
+      ctx.stroke();
+    }
+
+    ctx.lineCap = "butt";
+
+    for (const p of pts.slice(1)) defesaBrilho(ctx, p.x, p.y, cel * 0.22, raio.cor, 0.7 * f);
+  }
+}
+//@@ARQUIVO js/defesa/especiais/textos-e-estatisticas.js
+/* js/defesa/especiais/textos-e-estatisticas.js
+   DEFESA, TORRES ESPECIAIS (4.43.0): estatísticas e textos da barra da torre: números, nomes e descrições das habilidades e dos ramos.
+*/
+
+// ----- Estatísticas e textos da barra da torre -----
+
+// Número com no máximo uma casa decimal, para os textos
+function defesaNumero(v) {
+  return String(Math.round(v * 10) / 10);
+}
+
+// Linha de números da torre na barra (dano, alcance, cadência), conforme o tipo de torre
+function defesaEstatisticas(t) {
+  const atr = defesaAtributosDaTorre(t);
+  const dados = DEFESA_TORRES[t.tipo];
+
+  if (dados.apoio) {
+    return traduzir("defesa.statsApoio", { dano: Math.round(atr.buffDano * 100), cad: Math.round(atr.buffCadencia * 100), alc: defesaNumero(atr.alcance) });
+  }
+
+  if (t.tipo === "laser") return traduzir("defesa.statsContinuo", { dano: defesaNumero(atr.dano), alc: defesaNumero(atr.alcance) });
+  if (t.tipo === "chama") return traduzir("defesa.statsContinuo", { dano: defesaNumero(atr.dano / atr.intervalo + atr.queima), alc: defesaNumero(atr.alcance) });
+
+  return traduzir("defesa.statsTiro", { dano: defesaNumero(atr.dano), alc: defesaNumero(atr.alcance), cad: defesaNumero(1 / atr.intervalo) });
+}
+
+// Textos das habilidades e dos ramos ("Nome|descrição"); chamadas literais para o teste de idiomas achar cada chave
+const DEFESA_TEXTOS_HAB = {
+  atiradora: () => traduzir("defesa.hab.atiradora"),
+  metralhadora: () => traduzir("defesa.hab.metralhadora"),
+  canhao: () => traduzir("defesa.hab.canhao"),
+  gelo: () => traduzir("defesa.hab.gelo"),
+  sniper: () => traduzir("defesa.hab.sniper"),
+  laser: () => traduzir("defesa.hab.laser"),
+  tesla: () => traduzir("defesa.hab.tesla"),
+  chama: () => traduzir("defesa.hab.chama"),
+  apoio: () => traduzir("defesa.hab.apoio"),
+};
+
+const DEFESA_TEXTOS_RAMO = {
+  atiradora: { a: () => traduzir("defesa.ramo.atiradora.a"), b: () => traduzir("defesa.ramo.atiradora.b") },
+  metralhadora: { a: () => traduzir("defesa.ramo.metralhadora.a"), b: () => traduzir("defesa.ramo.metralhadora.b") },
+  canhao: { a: () => traduzir("defesa.ramo.canhao.a"), b: () => traduzir("defesa.ramo.canhao.b") },
+  gelo: { a: () => traduzir("defesa.ramo.gelo.a"), b: () => traduzir("defesa.ramo.gelo.b") },
+  sniper: { a: () => traduzir("defesa.ramo.sniper.a"), b: () => traduzir("defesa.ramo.sniper.b") },
+  laser: { a: () => traduzir("defesa.ramo.laser.a"), b: () => traduzir("defesa.ramo.laser.b") },
+  tesla: { a: () => traduzir("defesa.ramo.tesla.a"), b: () => traduzir("defesa.ramo.tesla.b") },
+  chama: { a: () => traduzir("defesa.ramo.chama.a"), b: () => traduzir("defesa.ramo.chama.b") },
+  apoio: { a: () => traduzir("defesa.ramo.apoio.a"), b: () => traduzir("defesa.ramo.apoio.b") },
+};
+
+// Separa um texto "Nome|descrição" em { nome, desc }
+function defesaDividirTexto(texto) {
+  const [nome, desc] = String(texto).split("|");
+
+  return { nome, desc: desc || "" };
+}
+
+// Nome e descrição da habilidade da torre (já no idioma escolhido)
+function defesaTextoHab(tipo) {
+  return defesaDividirTexto(DEFESA_TEXTOS_HAB[tipo]());
+}
+
+// Nome e descrição de um ramo da torre (já no idioma escolhido)
+function defesaTextoRamo(tipo, ramo) {
+  return defesaDividirTexto(DEFESA_TEXTOS_RAMO[tipo][ramo]());
+}
+
+// Linha de habilidades da torre: a do nível 2, a do ramo escolhido ou as duas opções do ramo
+function defesaDescricaoDaTorre(t) {
+  const partes = [];
+
+  if (t.nivel >= 2) {
+    const h = defesaTextoHab(t.tipo);
+
+    partes.push(`${h.nome}: ${h.desc}`);
+  }
+
+  if (t.ramo) {
+    const r = defesaTextoRamo(t.tipo, t.ramo);
+
+    partes.push(`${r.nome}: ${r.desc}`);
+  } else if (t.nivel === 2) {
+    const a = defesaTextoRamo(t.tipo, "a");
+    const b = defesaTextoRamo(t.tipo, "b");
+
+    partes.push(`A) ${a.nome}: ${a.desc}  B) ${b.nome}: ${b.desc}`);
+  }
+
+  return partes.join(" · ");
+}
+//@@ARQUIVO js/defesa/especiais/robos-habilidades.js
+/* js/defesa/especiais/robos-habilidades.js
+   DEFESA, TORRES ESPECIAIS (4.43.0): habilidades dos robôs (cura, invisibilidade, poderes do chefe) e destroços quando um robô é destruído (4.44.0).
+*/
+
+// ----- Robôs: habilidades, destroços (4.44.0) -----
+
+// Peças voando e fumaça quando um robô é destruído
+function defesaDestroços(robo) {
+  const j = defesaJogo;
+  const grande = DEFESA_ROBOS[robo.tipo].grande;
+
+  for (let i = 0; i < (grande ? 10 : 6); i += 1) {
+    j.particulas.push({
+      x: robo.x, y: robo.y, vx: (Math.random() - 0.5) * 3.2, vy: -1.2 - Math.random() * 2, g: 7,
+      vida: 0.55 + Math.random() * 0.3, total: 0.85, cor: Math.random() < 0.5 ? "#3a4056" : "#8a93ab", tam: 1.3,
+    });
+  }
+
+  j.particulas.push({ x: robo.x, y: robo.y, vx: 0, vy: -0.5, vida: 0.7, total: 0.7, cor: "#555a6a", tam: grande ? 4 : 2.4 });
+}
+
+// Cura, invisibilidade e poderes do chefe: rodam a cada quadro para cada robô
+function defesaHabilidadesDoRobo(r, dt) {
+  const j = defesaJogo;
+  const modelo = DEFESA_ROBOS[r.tipo];
+
+  r.relogioHab += dt;
+  r.esquivou = Math.max(0, (r.esquivou || 0) - dt);
+
+  // furtivo: some para as torres por um tempo e reaparece
+  if (modelo.furtivo) {
+    const ciclo = modelo.furtivo.oculto + modelo.furtivo.visivel;
+
+    r.oculto = (r.relogioHab + r.fase) % ciclo < modelo.furtivo.oculto;
+  }
+
+  // curandeiro e chefe "mestre": pulso de cura
+  const cura = modelo.cura || (r.hab.includes("cura") ? { raio: 2.0, taxa: 0.025, intervalo: 1.5 } : null);
+
+  if (cura) {
+    r.pulsoCura = (r.pulsoCura || 0) + dt;
+
+    if (r.pulsoCura >= cura.intervalo) {
+      r.pulsoCura = 0;
+      r.curou = 0.5;
+
+      for (const o of j.robos) {
+        if (o.morto || o === r || o.vida >= o.vidaMax || Math.hypot(o.x - r.x, o.y - r.y) > cura.raio) continue;
+
+        o.vida = Math.min(o.vidaMax, o.vida + o.vidaMax * cura.taxa);
+        o.curado = 0.7;                               // mostra o "+" verde em quem foi curado (4.46.3)
+        j.particulas.push({ x: o.x, y: o.y, vx: 0, vy: -0.8, vida: 0.5, total: 0.5, cor: "#7dffb0", tam: 1.5 });
+      }
+    }
+
+    r.curou = Math.max(0, (r.curou || 0) - dt);
+  }
+
+  r.curado = Math.max(0, (r.curado || 0) - dt);
+
+  if (!r.hab.length) return;
+
+  // EMP: desliga as torres por perto por alguns segundos
+  if (r.hab.includes("emp") && r.relogioHab > 5 && Math.floor(r.relogioHab / 7) !== Math.floor((r.relogioHab - dt) / 7)) {
+    for (const t of j.torres) {
+      if (Math.hypot(t.x - r.x, t.y - r.y) <= 2.4) t.desligada = 2.4;
+    }
+
+    j.particulas.push({ x: r.x, y: r.y, vx: 0, vy: 0, vida: 0.6, total: 0.6, cor: "#8fd9ff", anel: 2.4 });
+    defesaSom("emp");
+  }
+
+  // invocador: chama dois batedores
+  if (r.hab.includes("invocar") && Math.floor(r.relogioHab / 6) !== Math.floor((r.relogioHab - dt) / 6) && r.relogioHab > 3) {
+    for (let i = 0; i < 2; i += 1) defesaCriarRobo("batedor", { d: Math.max(0, r.d - 0.4 - i * 0.4) });
+
+    j.particulas.push({ x: r.x, y: r.y, vx: 0, vy: 0, vida: 0.5, total: 0.5, cor: "#ffb347", anel: 1.1 });
+  }
+
+  // gélido: o escudo se recompõe de tempos em tempos
+  if (r.hab.includes("escudoRegen") && Math.floor(r.relogioHab / 8) !== Math.floor((r.relogioHab - dt) / 8) && r.relogioHab > 4) {
+    r.escudo = r.escudoMax;
+    r.flashEscudo = 0.4;
+  }
+}
+//@@ARQUIVO js/defesa/especiais/cerco.js
+/* js/defesa/especiais/cerco.js
+   DEFESA, TORRES ESPECIAIS (4.43.0): robôs grandes atacam as torres (4.45.0): o ataque, o dano e a destruição da torre, a mira e os tiros dos robôs e os reforços do cerco.
+*/
+
+// ----- Robôs grandes atacam as torres (4.45.0) -----
+
+// Devolve true enquanto o robô está parado atirando numa torre
+function defesaRoboAtaca(r, dt) {
+  const j = defesaJogo;
+  const ataque = DEFESA_ROBOS[r.tipo].ataque;
+
+  r.disparou = Math.max(0, (r.disparou || 0) - dt);
+
+  if (!ataque || j.fase < DEFESA_ATAQUE.faseMinima) return false;
+
+  let alvo = r.alvoTorre;
+
+  if (!alvo || alvo.destruida || Math.hypot(alvo.x - r.x, alvo.y - r.y) > ataque.alcance) {
+    let dist = ataque.alcance;
+
+    alvo = null;
+
+    for (const t of j.torres) {
+      const d = Math.hypot(t.x - r.x, t.y - r.y);
+
+      if (d < dist) {
+        dist = d;
+        alvo = t;
+      }
+    }
+
+    if (alvo !== r.alvoTorre) r.carga = ataque.intervalo * 0.4;    // começa já meio carregado
+
+    r.alvoTorre = alvo;
+  }
+
+  if (!alvo) {
+    r.atacando = false;
+
+    return false;
+  }
+
+  r.atacando = true;
+  r.mira = Math.atan2(alvo.y - r.y, alvo.x - r.x);
+  r.carga = (r.carga || 0) + dt;
+
+  if (r.carga >= ataque.intervalo) {
+    r.carga = 0;
+    r.disparou = 0.25;
+    defesaDanificarTorre(alvo, ataque.dano * (1 + DEFESA_ATAQUE.danoPorFase * j.fase), r);
+  }
+
+  return true;
+}
+
+// Um robô acerta a torre: tira vida, mostra o tiro, avisa o jogador e destrói a torre se a vida acabar
+function defesaDanificarTorre(t, dano, origem) {
+  const j = defesaJogo;
+
+  if (t.destruida) return;
+
+  t.vida -= dano;
+  t.flashDano = 0.2;
+  j.tirosInimigos.push({ x0: origem.x, y0: origem.y, x1: t.x, y1: t.y, vida: 0.25, total: 0.25, voa: Boolean(DEFESA_ROBOS[origem.tipo].voa), chefe: origem.tipo === "chefe" });
+  defesaSom("ataqueRobo");
+
+  if (t.vida <= 0) {
+    defesaDestruirTorre(t);
+
+    return;
+  }
+
+  if (!j.avisoAtaque || j.relogio - j.avisoAtaque > 6) {
+    j.avisoAtaque = j.relogio;
+    defesaAvisar(traduzir("defesa.torreAtacada"));
+  }
+}
+
+// Destrói a torre: sai do jogo com explosão e fumaça (e leva suas minas junto)
+function defesaDestruirTorre(t) {
+  const j = defesaJogo;
+  const cor = DEFESA_TORRES[t.tipo].cor;
+
+  t.destruida = true;
+  j.torres = j.torres.filter((o) => o !== t);
+  j.minas = j.minas.filter((m) => m.dono !== t);
+
+  if (j.selecionada === t) j.selecionada = null;
+
+  defesaEfeito(t.x, t.y, cor, 16, 3);
+  j.particulas.push({ x: t.x, y: t.y, vx: 0, vy: 0, vida: 0.5, total: 0.5, cor: "#ffd9a0", anel: 1.3 });
+
+  for (let i = 0; i < 10; i += 1) {
+    j.particulas.push({
+      x: t.x, y: t.y, vx: (Math.random() - 0.5) * 3.6, vy: -1.5 - Math.random() * 2.2, g: 7,
+      vida: 0.6 + Math.random() * 0.4, total: 1, cor: Math.random() < 0.5 ? "#3a4056" : cor, tam: 1.4,
+    });
+  }
+
+  j.particulas.push({ x: t.x, y: t.y, vx: 0, vy: -0.5, vida: 0.9, total: 0.9, cor: "#555a6a", tam: 4 });
+  defesaSom("explosaoGrande");
+  defesaAvisar(traduzir("defesa.torreDestruida"));
+}
+
+// Mira vermelha do robô que está carregando o tiro e o tiro em si
+function defesaDesenharAtaquesDosRobos(ctx) {
+  const j = defesaJogo;
+  const { cel } = j.tam;
+  const alturaRobo = (r) => cel * DEFESA_ROBOS[r.tipo].raio * (DEFESA_ROBOS[r.tipo].voa ? 2.2 : 1.5);
+
+  for (const r of j.robos) {
+    if (r.morto || !r.atacando || !r.alvoTorre) continue;
+
+    const ataque = DEFESA_ROBOS[r.tipo].ataque;
+    const f = Math.min(1, (r.carga || 0) / ataque.intervalo);
+
+    ctx.strokeStyle = `rgba(255,70,100,${0.2 + 0.6 * f})`;
+    ctx.lineWidth = Math.max(1, cel * (0.012 + 0.025 * f));
+    ctx.setLineDash([cel * 0.1, cel * 0.08]);
+    ctx.beginPath();
+    ctx.moveTo(defesaTelaX(r.x), defesaTelaY(r.y) - alturaRobo(r));
+    ctx.lineTo(defesaTelaX(r.alvoTorre.x), defesaTelaY(r.alvoTorre.y) - cel * 0.4);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  for (const ti of j.tirosInimigos) {
+    const f = Math.max(0, ti.vida / ti.total);
+    const x0 = defesaTelaX(ti.x0);
+    const y0 = defesaTelaY(ti.y0) - cel * (ti.chefe ? 0.8 : 0.5);
+    const x1 = defesaTelaX(ti.x1);
+    const y1 = defesaTelaY(ti.y1) - cel * 0.4;
+
+    ctx.lineCap = "round";
+    ctx.strokeStyle = `rgba(255,60,90,${0.35 * f})`;
+    ctx.lineWidth = cel * (ti.chefe ? 0.2 : 0.14);
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(255,230,200,${f})`;
+    ctx.lineWidth = cel * 0.045;
+    ctx.stroke();
+    ctx.lineCap = "butt";
+    defesaBrilho(ctx, x1, y1, cel * (0.35 + 0.25 * (1 - f)), "#ff4d6d", 0.8 * f);
+  }
+}
+
+// Enquanto algum robô grande está parado atirando numa torre: chegam reforços e a base ajuda com sucata
+function defesaReforcosDoCerco(dt) {
+  const j = defesaJogo;
+
+  if (!j.robos.some((r) => !r.morto && r.atacando)) {
+    j.reforcoRelogio = 0;
+
+    return;
+  }
+
+  j.sucataFracao = (j.sucataFracao || 0) + dt * DEFESA_ATAQUE.sucataPorSegundo;
+
+  while (j.sucataFracao >= 1) {
+    j.sucataFracao -= 1;
+    j.sucata += 1;
+  }
+
+  j.reforcoRelogio = (j.reforcoRelogio || 0) + dt;
+
+  if (j.reforcoRelogio >= DEFESA_ATAQUE.reforcoIntervalo && (j.reforcos || 0) < DEFESA_ATAQUE.reforcoMax) {
+    j.reforcoRelogio = 0;
+    j.reforcos = (j.reforcos || 0) + 1;
+    defesaCriarRobo(j.reforcos % 3 === 0 && j.onda >= 4 ? "soldado" : "batedor");
+  }
+}
+//@@ARQUIVO js/defesa/jogo/estado.js
+/* js/defesa/jogo/estado.js
+   DEFESA DE TORRES: estado da partida (dinheiro, vida da base, torres, robôs, tiros, ondas, velocidade) guardado em defesaJogo,
+   mais duas perguntas simples sobre a tela. Todos os outros arquivos de js/defesa/jogo/ leem e mudam este objeto.
+   A tela de escolha (js/tela-inicial/menu.js) chama abrirDefesa(). Dados em js/defesa/dados.js.
+*/
+
+const defesaJogo = {
+  estado: "parado", // parado | inicio | jogando | pausado | fim
+  fase: 0,
+  faseEscolhida: 0,
+  liberadas: 0,
+  vitoria: false,
+  objetivo: 10,
+  vidaFase: 1,
+  emPe: false,
+  colunas: DEFESA.colunas,
+  linhas: DEFESA.linhas,
+  caminho: null,
+  celulasCaminho: new Set(),
+  torres: [],
+  robos: [],
+  tiros: [],
+  particulas: [],
+  minas: [],
+  raios: [],
+  tirosInimigos: [],
+  energia: DEFESA.energiaInicial,
+  sucata: DEFESA.sucataInicial,
+  onda: 0,
+  ondaAtiva: false,
+  auto: false,
+  fila: [],
+  tempoOnda: 0,
+  abates: 0,
+  velocidade: 1,
+  compra: null,
+  selecionada: null,
+  hover: null,
+  quadroPedido: 0,
+  ultimoTempo: 0,
+  relogio: 0,
+  aviso: "",
+  avisoTempo: 0,
+  recorde: 0,
+  novoRecorde: false,
+  tam: { w: 640, h: 360, cel: 40, ox: 0, oy: 0, dpr: 1 },
+  cacheHud: {},
+  entradaLigada: false,
+};
+
+// A tela da defesa está aberta (visível)?
+function defesaTelaAberta() {
+  const tela = document.getElementById("defesaScreen");
+
+  return Boolean(tela) && !tela.classList.contains("hidden");
+}
+
+// O aparelho é de toque (celular/tablet)? Muda dicas e tamanhos de botões.
+function defesaEhToque() {
+  try {
+    return Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  } catch (erro) {
+    return false;
+  }
+}
+//@@ARQUIVO js/defesa/jogo/recordes.js
+/* js/defesa/jogo/recordes.js
+   DEFESA DE TORRES: recorde de cada fase (a melhor onda alcançada) e quantas fases já foram liberadas, no localStorage.
+*/
+
+// ----- Recorde por fase (a melhor onda) e fases liberadas -----
+
+// Chave do localStorage onde fica o recorde (melhor onda) de uma fase.
+function defesaChaveDoRecorde(fase) {
+  return fase === 0 ? DEFESA.recordeChave : `${DEFESA.recordeChave}${fase + 1}`;
+}
+
+// Lê o recorde (melhor onda alcançada) da fase; 0 se nunca jogou.
+function defesaLerRecorde(fase = 0) {
+  try {
+    return Math.max(0, Number(localStorage.getItem(defesaChaveDoRecorde(fase))) || 0);
+  } catch (erro) {
+    return 0;
+  }
+}
+
+// Grava a onda como recorde da fase se for maior que a anterior e diz se bateu o recorde.
+function defesaGravarRecorde(onda, fase = 0) {
+  try {
+    localStorage.setItem(defesaChaveDoRecorde(fase), String(onda));
+  } catch (erro) {
+    // sem armazenamento: o recorde vale só nesta sessão
+  }
+}
+
+// Lê quantas fases já foram liberadas (a primeira sempre está).
+function defesaLerLiberadas() {
+  try {
+    return Math.max(0, Math.min(DEFESA_FASES.length - 1, Number(localStorage.getItem(DEFESA.fasesChave)) || 0));
+  } catch (erro) {
+    return 0;
+  }
+}
+
+// Grava o número de fases liberadas.
+function defesaGravarLiberadas(n) {
+  try {
+    localStorage.setItem(DEFESA.fasesChave, String(n));
+  } catch (erro) {
+    // sem armazenamento: vale só nesta sessão
+  }
+}
+//@@ARQUIVO js/defesa/jogo/sons.js
+/* js/defesa/jogo/sons.js
+   DEFESA DE TORRES: sons sintetizados (sem arquivos de áudio). Respeita a opção de som da corrida e limita a repetição de cada som.
+*/
+
+// ----- Som (sintetizado, sem arquivos; respeita a opção de som da corrida) -----
+
+const defesaUltimoSom = {};
+
+// Cada efeito tem um intervalo mínimo (ms) para o som não virar barulho quando há muita coisa acontecendo
+const DEFESA_SONS = {
+  // atiradora: tiro de laser leve e limpo
+  atiradora: [60, () => { sonRuido({ dur: 0.03, volume: 0.25, tipo: "highpass", freq: 4000 }); sonTom({ freq: 1500, freqFim: 520, dur: 0.11, volume: 0.1, eco: 0.2 }); }],
+  // metralhadora: estalos curtos de rajada
+  metralhadora: [70, () => sonTiro({ peso: 0.45, corpo: 0.05, agudo: 3500, eco: 0.08 })],
+  // canhão: estouro grave e demorado
+  canhao: [120, () => sonExplosao({ peso: 0.9 })],
+  // gelo: tilintar de cristal
+  gelo: [90, () => { sonSino(2400, 0, 0.35, 0.07); sonSino(3200, 0.05, 0.3, 0.05); sonRuido({ dur: 0.12, volume: 0.08, tipo: "highpass", freq: 6000 }); }],
+  // sniper: estampido forte com eco longo
+  sniper: [150, () => sonTiro({ peso: 1.6, corpo: 0.28, agudo: 2600, eco: 0.55 })],
+  // 4.43.0: torres especiais
+  laser: [260, () => sonTom({ freq: 880, freqFim: 760, dur: 0.3, volume: 0.05, tipo: "sawtooth", filtro: 2400, eco: 0.1 })],
+  tesla: [110, () => { sonRuido({ dur: 0.07, volume: 0.22, tipo: "highpass", freq: 3000 }); sonTom({ freq: 160, freqFim: 1700, dur: 0.12, volume: 0.07, tipo: "square", filtro: 3000, eco: 0.15 }); }],
+  ataqueRobo: [160, () => { sonTom({ freq: 320, freqFim: 80, dur: 0.28, volume: 0.28, tipo: "sawtooth", filtro: 1600, eco: 0.1 }); sonRuido({ dur: 0.1, volume: 0.18, tipo: "lowpass", freq: 900 }); }],
+  emp: [600, () => { sonTom({ freq: 90, freqFim: 40, dur: 0.6, volume: 0.35, eco: 0.3 }); sonRuido({ dur: 0.4, volume: 0.2, tipo: "bandpass", freq: 1200, freqFim: 200, q: 0.8 }); }],
+  chama: [220, () => sonRuido({ dur: 0.28, volume: 0.16, tipo: "bandpass", freq: 700, freqFim: 350, q: 0.6, ataque: 0.03 })],
+  impacto: [50, () => { sonRuido({ dur: 0.04, volume: 0.22, tipo: "bandpass", freq: 1700, q: 2 }); sonTom({ freq: 260, freqFim: 130, dur: 0.05, volume: 0.06 }); }],
+  explosao: [45, () => sonExplosao({ peso: 0.55 })],
+  explosaoGrande: [120, () => sonExplosao({ peso: 1.5 })],
+  vazamento: [250, () => { sonTom({ freq: 440, dur: 0.22, volume: 0.13, tipo: "triangle", filtro: 1400, eco: 0.2 }); sonTom({ atraso: 0.22, freq: 330, dur: 0.3, volume: 0.13, tipo: "triangle", filtro: 1400, eco: 0.2 }); sonTom({ freq: 70, freqFim: 40, dur: 0.5, volume: 0.35 }); }],
+  ondaInicia: [300, () => { sonTom({ freq: 131, freqFim: 138, dur: 0.9, volume: 0.2, tipo: "sawtooth", filtro: 520, ataque: 0.08, eco: 0.5 }); sonTom({ freq: 196, freqFim: 207, dur: 0.9, volume: 0.13, tipo: "sawtooth", filtro: 600, ataque: 0.08, eco: 0.5 }); }],
+  chefeAlerta: [800, () => { for (let i = 0; i < 3; i += 1) { sonTom({ atraso: i * 0.34, freq: 75, freqFim: 38, dur: 0.35, volume: 0.45, eco: 0.2 }); sonRuido({ atraso: i * 0.34, dur: 0.15, volume: 0.15, tipo: "lowpass", freq: 300 }); } }],
+  ondaVencida: [400, () => [523, 659, 784, 1047].forEach((f, i) => sonSino(f, i * 0.1, 0.8, 0.09))],
+  construir: [80, () => { sonRuido({ dur: 0.09, volume: 0.35, tipo: "bandpass", freq: 900, q: 1 }); sonTom({ freq: 150, freqFim: 70, dur: 0.12, volume: 0.35 }); sonTom({ atraso: 0.04, freq: 1750, dur: 0.18, volume: 0.04, harm: 0.3, eco: 0.2 }); }],
+  melhorar: [100, () => [523, 659, 880].forEach((f, i) => sonSino(f, i * 0.08, 0.5, 0.08))],
+  vender: [100, () => { sonSino(1568, 0, 0.4, 0.08); sonSino(2093, 0.08, 0.5, 0.07); }],
+  semSucata: [200, () => { sonTom({ freq: 170, freqFim: 120, dur: 0.18, volume: 0.25, tipo: "triangle", filtro: 600 }); sonRuido({ dur: 0.05, volume: 0.1, tipo: "lowpass", freq: 500 }); }],
+  escolher: [40, () => { sonRuido({ dur: 0.02, volume: 0.15, tipo: "bandpass", freq: 2200, q: 2 }); sonTom({ freq: 1000, dur: 0.04, volume: 0.04 }); }],
+  autoLigado: [150, () => { sonSino(660, 0, 0.4, 0.08); sonSino(990, 0.09, 0.5, 0.08); }],
+  autoDesligado: [150, () => { sonSino(990, 0, 0.4, 0.08); sonSino(660, 0.09, 0.5, 0.08); }],
+  velocidade: [60, () => { sonRuido({ dur: 0.02, volume: 0.15, tipo: "bandpass", freq: 2000, q: 2 }); sonTom({ freq: 800, freqFim: 900, dur: 0.05, volume: 0.04 }); }],
+  comecar: [200, () => [330, 440, 554].forEach((f, i) => sonSino(f, i * 0.1, 0.7, 0.09))],
+  fim: [500, () => { [294, 247, 220, 165].forEach((f, i) => sonSino(f, i * 0.3, 0.9, 0.11)); sonTom({ atraso: 0.9, freq: 70, freqFim: 38, dur: 0.8, volume: 0.35, eco: 0.4 }); }],
+};
+
+// Efeitos que têm arquivo gravado (audio/sons/); os tiros das torres seguem sintetizados
+const DEFESA_AMOSTRAS = {
+  impacto: { id: "defImpacto", volume: 0.5 },
+  explosao: { id: "defExplosao", volume: 0.6, taxa: 1.15 },
+  explosaoGrande: { id: "defExplosaoGrande", volume: 0.8 },
+  vazamento: { id: "defVazamento", volume: 0.8 },
+  ondaInicia: { id: "defOnda", volume: 0.7 },
+  chefeAlerta: { id: "defChefe", volume: 0.9 },
+  ondaVencida: { id: "defOndaVencida", volume: 0.8 },
+  construir: { id: "defConstruir", volume: 0.8 },
+  melhorar: { id: "defMelhorar", volume: 0.7 },
+  vender: { id: "defVender", volume: 0.7 },
+  semSucata: { id: "defSemSucata", volume: 0.6 },
+  escolher: { id: "defEscolher", volume: 0.5 },
+  autoLigado: { id: "defLigar", volume: 0.6 },
+  autoDesligado: { id: "defDesligar", volume: 0.6 },
+  velocidade: { id: "defVelocidade", volume: 0.5 },
+  comecar: { id: "defComecar", volume: 0.7 },
+  fim: { id: "defFim", volume: 0.8 },
+  gelo: { id: "defGelo", volume: 0.35 },
+};
+
+// Toca um som do jogo pelo nome (com limite de repetição para não estourar o áudio); respeita a opção de som.
+function defesaSom(nome) {
+  const efeito = DEFESA_SONS[nome];
+
+  if (!efeito) return;
+
+  const agora = Date.now();
+
+  if (agora - (defesaUltimoSom[nome] || 0) < efeito[0]) return;
+
+  defesaUltimoSom[nome] = agora;
+
+  try {
+    // Efeito gravado quando existe (e já carregou); senão, o sintetizado da tabela acima
+    const gravado = DEFESA_AMOSTRAS[nome];
+
+    if (gravado && typeof tocarAmostra === "function" && tocarAmostra(gravado.id, { volume: gravado.volume, taxa: gravado.taxa || 1 })) return;
+
+    efeito[1]();
+  } catch (erro) {
+    // som é um extra
+  }
+}
+//@@ARQUIVO js/defesa/jogo/partida.js
+/* js/defesa/jogo/partida.js
+   DEFESA DE TORRES: começar uma partida e consultas básicas do mapa (célula livre, torre numa célula, aviso na tela).
+*/
+
+// ----- Partida -----
+
+// Zera o estado e começa uma partida nova na fase escolhida: dinheiro, vida da base, caminho e terreno.
+function defesaNovaPartida(fase = defesaJogo.faseEscolhida) {
+  const j = defesaJogo;
+  const cfg = DEFESA_FASES[Math.max(0, Math.min(DEFESA_FASES.length - 1, fase))];
+  const largura = Number(window.innerWidth) || 0;
+  const altura = Number(window.innerHeight) || 0;
+
+  j.emPe = altura > largura && largura > 0;
+  j.colunas = j.emPe ? DEFESA.linhas : DEFESA.colunas;
+  j.linhas = j.emPe ? DEFESA.colunas : DEFESA.linhas;
+
+  j.fase = DEFESA_FASES.indexOf(cfg);
+  j.objetivo = cfg.objetivo;
+  j.vidaFase = cfg.vida;
+  j.vitoria = false;
+
+  const pontos = defesaCaminhoPara(j.emPe, j.fase);
+
+  j.caminho = defesaMedirCaminho(pontos);
+  j.celulasCaminho = defesaCelulasDoCaminho(pontos);
+  j.torres = [];
+  j.robos = [];
+  j.tiros = [];
+  j.particulas = [];
+  j.minas = [];
+  j.raios = [];
+  j.tirosInimigos = [];
+  j.energia = DEFESA.energiaInicial;
+  j.sucata = cfg.sucata;
+  j.onda = 0;
+  j.ondaAtiva = false;
+  j.auto = false;
+  j.fila = [];
+  j.tempoOnda = 0;
+  j.reforcos = 0;
+  j.reforcoRelogio = 0;
+  j.sucataFracao = 0;
+  j.abates = 0;
+  j.compra = null;
+  j.selecionada = null;
+  j.hover = null;
+  j.aviso = "";
+  j.avisoTempo = 0;
+  j.novoRecorde = false;
+  j.recorde = defesaLerRecorde(j.fase);
+  j.cacheHud = {};
+}
+
+// A célula (coluna, linha) está dentro do mapa, fora do caminho e sem torre?
+function defesaCelulaLivre(col, linha) {
+  const j = defesaJogo;
+
+  if (col < 0 || linha < 0 || col >= j.colunas || linha >= j.linhas) return false;
+  if (j.celulasCaminho.has(`${col},${linha}`)) return false;
+
+  return !j.torres.some((t) => t.col === col && t.linha === linha);
+}
+
+// Devolve a torre que ocupa a célula, ou null.
+function defesaTorreEm(col, linha) {
+  return defesaJogo.torres.find((t) => t.col === col && t.linha === linha) || null;
+}
+
+// Mostra um aviso curto na tela (ex.: "dinheiro insuficiente").
+function defesaAvisar(texto) {
+  defesaJogo.aviso = texto;
+  defesaJogo.avisoTempo = 1.8;
+}
+//@@ARQUIVO js/defesa/jogo/torres.js
+/* js/defesa/jogo/torres.js
+   DEFESA DE TORRES: ações do jogador sobre as torres: comprar e colocar, melhorar (com os dois ramos do nível 2), ligar o foco
+   em robôs grandes e vender.
+*/
+
+// Compra e coloca uma torre do tipo escolhido na célula, se houver dinheiro e a célula estiver livre.
+function defesaColocar(col, linha, tipo) {
+  const j = defesaJogo;
+  const dados = DEFESA_TORRES[tipo];
+
+  if (!dados || !defesaCelulaLivre(col, linha)) return false;
+
+  if (j.sucata < dados.custo) {
+    {
+      defesaAvisar(traduzir("defesa.semSucata"));
+      defesaSom("semSucata");
+    }
+    return false;
+  }
+
+  const torre = { tipo, col, linha, x: col + 0.5, y: linha + 0.5, nivel: 1, recarga: 0.2, ang: -Math.PI / 2, investido: dados.custo, focoComprado: false, foco: false, ramo: null, contagem: 0, vida: defesaVidaDaTorre(1), vidaMax: defesaVidaDaTorre(1) };
+
+  j.sucata -= dados.custo;
+  j.torres.push(torre);
+  defesaSom("construir");
+
+  return true;
+}
+
+// No nível 2 a melhoria é uma escolha: ramo "a" ou "b" (especialização). Sem ramo informado, vale o "a".
+function defesaMelhorar(torre, ramo = "a") {
+  const j = defesaJogo;
+
+  if (!torre || torre.nivel >= DEFESA_NIVEL_MAX) return false;
+
+  const custo = defesaCustoDeMelhoria(torre.tipo, torre.nivel);
+
+  if (j.sucata < custo) {
+    {
+      defesaAvisar(traduzir("defesa.semSucata"));
+      defesaSom("semSucata");
+    }
+    return false;
+  }
+
+  j.sucata -= custo;
+  torre.nivel += 1;
+  torre.investido += custo;
+
+  if (torre.nivel >= DEFESA_NIVEL_MAX) torre.ramo = ramo === "b" ? "b" : "a";
+
+  torre.brilho = 0.7;
+  torre.vidaMax = defesaVidaDaTorre(torre.nivel);
+  torre.vida = torre.vidaMax;
+
+  defesaSom("melhorar");
+
+  return true;
+}
+
+// Modo "foco em grandes": paga-se uma vez por torre; depois liga e desliga de graça.
+// Ligado, a torre mira primeiro os robôs grandes (tanque e chefe) e, se não houver nenhum no alcance, atira nos pequenos.
+function defesaFoco(torre) {
+  const j = defesaJogo;
+
+  if (!torre || !j.torres.includes(torre)) return false;
+
+  if (torre.focoComprado) {
+    torre.foco = !torre.foco;
+    defesaSom("escolher");
+
+    return true;
+  }
+
+  if (j.sucata < DEFESA.focoCusto) {
+    defesaAvisar(traduzir("defesa.semSucata"));
+    defesaSom("semSucata");
+
+    return false;
+  }
+
+  j.sucata -= DEFESA.focoCusto;
+  torre.investido += DEFESA.focoCusto;
+  torre.focoComprado = true;
+  torre.foco = true;
+  defesaSom("melhorar");
+
+  return true;
+}
+
+// Vende a torre e devolve parte do dinheiro gasto nela.
+function defesaVender(torre) {
+  const j = defesaJogo;
+  const indice = j.torres.indexOf(torre);
+
+  if (indice < 0) return false;
+
+  j.sucata += Math.floor(torre.investido * DEFESA.venda);
+  j.torres.splice(indice, 1);
+  j.minas = j.minas.filter((m) => m.dono !== torre);
+
+  if (j.selecionada === torre) j.selecionada = null;
+
+  defesaSom("vender");
+
+  return true;
+}
+//@@ARQUIVO js/defesa/jogo/robos.js
+/* js/defesa/jogo/robos.js
+   DEFESA DE TORRES: ondas e robôs: iniciar a onda, criar cada tipo de robô, nomes dos chefes, efeitos de partículas e o dano.
+*/
+
+// Começa a próxima onda de robôs.
+function defesaIniciarOnda() {
+  const j = defesaJogo;
+
+  if (j.ondaAtiva || j.estado !== "jogando") return false;
+
+  j.onda += 1;
+  j.fila = defesaMontarOnda(j.onda, j.fase);
+  j.tempoOnda = 0;
+  j.reforcos = 0;
+  j.reforcoRelogio = 0;
+  j.ondaAtiva = true;
+  defesaSom("ondaInicia");
+  if (j.onda % 5 === 0) defesaSom("chefeAlerta");
+
+  return true;
+}
+
+// opcoes: variante (qual chefe), d (ponto do caminho onde nasce; os filhotes nascem onde o pai morreu)
+function defesaCriarRobo(tipo, opcoes = {}) {
+  const j = defesaJogo;
+  const modelo = DEFESA_ROBOS[tipo];
+  const chefe = tipo === "chefe" ? DEFESA_CHEFES[(opcoes.variante || 0) % DEFESA_CHEFES.length] : null;
+  const vida = defesaVidaDoRobo(modelo.vida, modelo.grande, j.onda, j.vidaFase);
+  const d = Math.max(0, Math.min(j.caminho.total - 0.01, opcoes.d || 0));
+  const p = defesaPontoNoCaminho(j.caminho, d);
+
+  const robo = {
+    tipo, d, x: p.x, y: p.y, ang: p.ang, vida, vidaMax: vida, vel: modelo.vel,
+    lentoTempo: 0, lentoFator: 1, morto: false, fase: Math.random() * 6,
+    reducao: (chefe && chefe.reducao) || modelo.reducao || 0,
+    esquiva: modelo.esquiva || 0,
+    escudo: Math.round(vida * (modelo.escudo || (chefe && chefe.escudo) || 0)),
+    hab: chefe ? chefe.hab : [],
+    relogioHab: 0,
+    cor: chefe ? chefe.cor : modelo.cor,
+    chefeId: chefe ? chefe.id : null,
+    flash: 0,
+  };
+
+  robo.escudoMax = robo.escudo;
+  j.robos.push(robo);
+
+  if (chefe) {
+    defesaAvisar(traduzir("defesa.chefeAviso", { nome: defesaNomeDoChefe(chefe.id) }));
+  }
+
+  return robo;
+}
+
+// Nome traduzido do chefe de uma onda.
+function defesaNomeDoChefe(id) {
+  const nomes = {
+    colosso: traduzir("defesa.chefe.colosso"),
+    invocador: traduzir("defesa.chefe.invocador"),
+    gelido: traduzir("defesa.chefe.gelido"),
+    titan: traduzir("defesa.chefe.titan"),
+    mestre: traduzir("defesa.chefe.mestre"),
+  };
+
+  return nomes[id] || id;
+}
+
+// Solta partículas (faíscas, fumaça) numa posição.
+function defesaEfeito(x, y, cor, qtd, forca) {
+  for (let i = 0; i < qtd; i += 1) {
+    const a = Math.random() * Math.PI * 2;
+    const v = (0.3 + Math.random()) * forca;
+
+    defesaJogo.particulas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 0.35 + Math.random() * 0.3, total: 0.65, cor });
+  }
+}
+
+// Tira vida do robô (considerando escudo e armadura), cria efeitos e trata a morte e a recompensa.
+function defesaDanificar(robo, dano) {
+  const j = defesaJogo;
+
+  if (robo.morto) return;
+
+  let d = dano;
+
+  if (robo.reducao) d *= 1 - robo.reducao;
+  if (robo.vulnTempo > 0) d *= 1 + (robo.vuln || 0);
+
+  // o escudo absorve primeiro
+  if (robo.escudo > 0) {
+    const absorvido = Math.min(robo.escudo, d);
+
+    robo.escudo -= absorvido;
+    d -= absorvido;
+    if (dano >= 2) robo.flashEscudo = 0.15;
+  }
+
+  robo.vida -= d;
+
+  if (dano >= 2) robo.flash = 0.1;
+
+  if (robo.vida <= 0) {
+    const modelo = DEFESA_ROBOS[robo.tipo];
+
+    robo.morto = true;
+    j.sucata += modelo.premio + defesaBonusDeAbate(robo);
+    j.abates += 1;
+    defesaEfeito(robo.x, robo.y, robo.cor || modelo.cor, 10, 2.2);
+    defesaDestroços(robo);
+    j.particulas.push({ x: robo.x, y: robo.y, vx: 0, vy: 0, vida: 0.45, total: 0.45, cor: "#ffd9a0", anel: 0.9 });
+    defesaSom(robo.tipo === "chefe" ? "explosaoGrande" : "explosao");
+
+    // divisor: solta filhotes onde morreu
+    for (let i = 0; i < (modelo.divide || 0); i += 1) defesaCriarRobo("filhote", { d: robo.d + (i - 0.5) * 0.35 });
+  }
+}
+
+// O alvo é o robô mais adiantado no caminho (o mais perigoso) dentro do alcance
+//@@ARQUIVO js/defesa/jogo/combate.js
+/* js/defesa/jogo/combate.js
+   DEFESA DE TORRES: combate das torres: escolher o alvo mais perigoso, disparar e resolver o acerto dos tiros.
+*/
+
+// Escolhe o alvo da torre dentro do alcance.
+function defesaEscolherAlvo(torre, alcance) {
+  let melhor = null;
+  let melhorGrande = null;
+
+  for (const r of defesaJogo.robos) {
+    if (r.morto || r.oculto) continue;
+    if (Math.hypot(r.x - torre.x, r.y - torre.y) > alcance) continue;
+    if (!melhor || r.d > melhor.d) melhor = r;
+    if (torre.foco && DEFESA_ROBOS[r.tipo].grande && (!melhorGrande || r.d > melhorGrande.d)) melhorGrande = r;
+  }
+
+  return melhorGrande || melhor;
+}
+
+// Faz a torre atirar no alvo: vira o cano, dá o coice e cria o tiro.
+function defesaDisparar(torre, alvo, atr) {
+  torre.ang = Math.atan2(alvo.y - torre.y, alvo.x - torre.x);
+  torre.coice = 0.12;
+
+  if (DEFESA_TORRES[torre.tipo].cadeia) {
+    defesaDispararTesla(torre, alvo, atr);
+
+    return;
+  }
+
+  defesaJogo.tiros.push(defesaMontarTiro(torre, alvo, atr));
+  defesaSom(torre.tipo);
+}
+
+// Resolve o que acontece quando um tiro chega: dano, área, gelo, veneno e efeitos.
+function defesaAcertar(tiro) {
+  const j = defesaJogo;
+  const atr = tiro.atr || {};
+
+  if (tiro.raio > 0) {
+    for (const r of j.robos) {
+      if (r.morto || Math.hypot(r.x - tiro.x, r.y - tiro.y) > tiro.raio) continue;
+
+      defesaGolpe(r, atr, tiro.dano);
+      if (tiro.lento > 0) defesaLentidao(r, tiro.lento, tiro.lentoTempo);
+    }
+
+    defesaEfeito(tiro.x, tiro.y, tiro.cor, 14, 3);
+    j.particulas.push({ x: tiro.x, y: tiro.y, vx: 0, vy: 0, vida: 0.4, total: 0.4, cor: tiro.cor, anel: tiro.raio });
+    defesaSom(tiro.tipo === "canhao" ? "explosao" : "impacto");
+    return;
+  }
+
+  if (tiro.alvo && !tiro.alvo.morto && tiro.alvo.esquiva && Math.random() < tiro.alvo.esquiva) {
+    // errou: o robô desviou
+    defesaEfeito(tiro.alvo.x, tiro.alvo.y, "#ffffff", 2, 1.5);
+    tiro.alvo.esquivou = 0.25;
+    return;
+  }
+
+  if (tiro.alvo && !tiro.alvo.morto) {
+    defesaGolpe(tiro.alvo, atr, tiro.dano);
+
+    if (tiro.lento > 0 && !tiro.alvo.morto) defesaLentidao(tiro.alvo, tiro.lento, tiro.lentoTempo);
+    if (tiro.ricochete) defesaRicochete(tiro);
+  }
+
+  defesaEfeito(tiro.x, tiro.y, tiro.forte ? "#ffffff" : tiro.cor, tiro.forte ? 7 : 3, tiro.forte ? 2 : 1.2);
+  defesaSom("impacto");
+}
+//@@ARQUIVO js/defesa/jogo/passo.js
+/* js/defesa/jogo/passo.js
+   DEFESA DE TORRES: o passo da simulação (tudo que acontece a cada fração de segundo) e o fim da partida.
+*/
+
+// Avança a simulação por dt segundos: ondas, robôs, torres, tiros, habilidades e fim de partida.
+function defesaPasso(dt) {
+  const j = defesaJogo;
+
+  j.relogio += dt;
+
+  if (j.ondaAtiva) {
+    j.tempoOnda += dt;
+
+    while (j.fila.length && j.fila[0].atraso <= j.tempoOnda) {
+      const item = j.fila.shift();
+
+      defesaCriarRobo(item.tipo, { variante: item.variante });
+    }
+
+    defesaReforcosDoCerco(dt);
+  }
+
+  for (const r of j.robos) {
+    if (r.morto) continue;
+
+    defesaAtualizarEstados(r, dt);
+    defesaHabilidadesDoRobo(r, dt);
+
+    if (r.morto) continue;
+
+    const modeloR = DEFESA_ROBOS[r.tipo];
+    const imune = r.hab.includes("imune");
+    const fator = r.lentoTempo > 0 && !imune ? r.lentoFator : 1;
+    const adrenalina = modeloR.adrenalina && r.vida < r.vidaMax * 0.5 ? 1.35 : 1;
+
+    r.lentoTempo = Math.max(0, r.lentoTempo - dt);
+    r.flash = Math.max(0, r.flash - dt);
+    r.flashEscudo = Math.max(0, (r.flashEscudo || 0) - dt);
+    const parado = defesaRoboAtaca(r, dt);        // tanque e chefe param para atirar numa torre
+
+    r.d += parado ? 0 : r.vel * fator * adrenalina * dt;
+
+    if (r.d >= j.caminho.total) {
+      r.morto = true;
+      r.chegou = true;
+      j.energia = Math.max(0, j.energia - DEFESA_ROBOS[r.tipo].dano);
+      defesaSom("vazamento");
+      continue;
+    }
+
+    const p = defesaPontoNoCaminho(j.caminho, r.d);
+
+    r.x = p.x;
+    r.y = p.y;
+    r.ang = p.ang;
+  }
+
+  for (const t of j.torres) {
+    const atr = defesaAtributosDaTorre(t);
+
+    if (t.desligada > 0) {
+      t.desligada -= dt;
+      t.feixes = [];
+      continue;
+    }
+
+    t.recarga -= dt;
+    t.coice = Math.max(0, (t.coice || 0) - dt);
+    t.flashDano = Math.max(0, (t.flashDano || 0) - dt);
+    t.brilho = Math.max(0, (t.brilho || 0) - dt);
+
+    if (defesaTorreEspecial(t, atr, dt)) continue;
+
+    if (t.recarga > 0) continue;
+
+    const alvo = defesaEscolherAlvo(t, atr.alcance);
+
+    if (!alvo) {
+      t.recarga = 0;
+      continue;
+    }
+
+    defesaDisparar(t, alvo, atr);
+    t.recarga = atr.intervalo;
+  }
+
+  for (const tiro of j.tiros) {
+    if (tiro.alvo && !tiro.alvo.morto) {
+      tiro.alvoX = tiro.alvo.x;
+      tiro.alvoY = tiro.alvo.y;
+    }
+
+    const dx = tiro.alvoX - tiro.x;
+    const dy = tiro.alvoY - tiro.y;
+    const dist = Math.hypot(dx, dy);
+    const andar = tiro.vel * dt;
+
+    if (dist <= andar + 0.08) {
+      tiro.x = tiro.alvoX;
+      tiro.y = tiro.alvoY;
+      tiro.fim = true;
+      defesaAcertar(tiro);
+    } else {
+      tiro.dirx = dx / dist;
+      tiro.diry = dy / dist;
+      tiro.x += tiro.dirx * andar;
+      tiro.y += tiro.diry * andar;
+    }
+  }
+
+  defesaAtualizarMinas();
+
+  for (const rz of j.raios) rz.vida -= dt;
+  for (const ti of j.tirosInimigos) ti.vida -= dt;
+
+  j.tirosInimigos = j.tirosInimigos.filter((ti) => ti.vida > 0);
+
+  j.raios = j.raios.filter((rz) => rz.vida > 0);
+
+  for (const p of j.particulas) {
+    p.vy += (p.g || 0) * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vida -= dt;
+  }
+
+  j.tiros = j.tiros.filter((t) => !t.fim);
+  j.robos = j.robos.filter((r) => !r.morto);
+  j.particulas = j.particulas.filter((p) => p.vida > 0);
+
+  if (j.energia <= 0) {
+    defesaTerminar();
+    return;
+  }
+
+  if (j.ondaAtiva && !j.fila.length && !j.robos.length) {
+    const bonus = 20 + j.onda * 3;
+
+    j.ondaAtiva = false;
+    j.sucata += bonus;
+
+    for (const t of j.torres) t.vida = t.vidaMax;     // as torres se consertam entre as ondas
+
+    defesaAvisar(traduzir("defesa.ondaVencida", { n: j.onda, bonus }));
+    defesaSom("ondaVencida");
+
+    // Meta da fase cumprida: vitória
+    if (j.onda >= j.objetivo) {
+      defesaTerminar(true);
+      return;
+    }
+
+    // Modo automático: a próxima onda já sai, sem pausa
+    if (j.auto) defesaIniciarOnda();
+  }
+}
+
+// Encerra a partida (vitória ou derrota), grava recorde e libera a próxima fase.
+function defesaTerminar(venceu = false) {
+  const j = defesaJogo;
+
+  j.estado = "fim";
+  j.vitoria = venceu;
+  j.auto = false;
+  defesaSom(venceu ? "ondaVencida" : "fim");
+
+  // Perdendo, a onda em que caiu não conta como vencida
+  const alcancada = venceu ? j.onda : Math.max(0, j.onda - 1);
+
+  if (alcancada > j.recorde) {
+    j.recorde = alcancada;
+    j.novoRecorde = true;
+    defesaGravarRecorde(alcancada, j.fase);
+  }
+
+  j.faseNova = false;
+
+  if (venceu && j.fase < DEFESA_FASES.length - 1 && j.liberadas < j.fase + 1) {
+    j.liberadas = j.fase + 1;
+    j.faseNova = true;
+    defesaGravarLiberadas(j.liberadas);
+  }
+
+  j.faseEscolhida = j.fase;
+  defesaMostrarPainel("fim");
+}
+
+// Ambientes (um por fase): cores do chão, das plataformas e do caminho, enfeites e efeito de clima
+//@@ARQUIVO js/defesa/jogo/temas.js
+/* js/defesa/jogo/temas.js
+   DEFESA DE TORRES: temas visuais das fases (campo, deserto, gelo, fábrica, lava...): cores, enfeites, clima e luz.
+*/
+
+const DEFESA_TEMAS = {
+  campo: {
+    chao: ["#27502f", "#173a25"], manchas: ["rgba(110,190,90,0.16)", "rgba(8,30,16,0.22)"],
+    folhas: ["rgba(120,200,95,0.35)", "rgba(30,85,45,0.45)", "rgba(180,220,110,0.28)"],
+    pedra: ["#6a7a72", "#46544f", "#2f3a38"], caminho: ["#2a2118", "#5b4731", "#7a6244", "#86704f"], trilha: "rgba(40,28,16,0.35)",
+    cascalho: ["rgba(255,235,200,0.22)", "rgba(30,20,10,0.3)"], decor: "arvore", vinheta: "rgba(0,0,10,0.5)", luz: "rgba(255,240,200,0.1)", clima: "nada",
+  },
+  deserto: {
+    chao: ["#dcb86e", "#b98a46"], manchas: ["rgba(255,228,160,0.28)", "rgba(120,70,20,0.2)"],
+    folhas: ["rgba(255,236,176,0.3)", "rgba(150,100,40,0.35)", "rgba(255,255,255,0.16)"],
+    pedra: ["#cdb088", "#a4855c", "#6e5538"], caminho: ["#3b2a18", "#6e5236", "#8a6a42", "#957550"], trilha: "rgba(50,32,14,0.3)",
+    cascalho: ["rgba(255,240,200,0.3)", "rgba(60,40,20,0.3)"], decor: "cacto", vinheta: "rgba(60,20,0,0.45)", luz: "rgba(255,220,150,0.16)", clima: "poeira", dunas: true,
+  },
+  neve: {
+    chao: ["#e8f1f8", "#bdd3e3"], manchas: ["rgba(255,255,255,0.45)", "rgba(110,150,195,0.22)"],
+    folhas: ["rgba(255,255,255,0.75)", "rgba(150,190,220,0.4)", "rgba(200,225,245,0.55)"],
+    pedra: ["#a6bccc", "#778fa4", "#52687b"], caminho: ["#33445a", "#62788f", "#8da3b9", "#a3b7ca"], trilha: "rgba(40,60,90,0.3)",
+    cascalho: ["rgba(255,255,255,0.45)", "rgba(40,60,90,0.3)"], decor: "pinheiro", vinheta: "rgba(0,25,60,0.42)", luz: "rgba(220,240,255,0.14)", clima: "neve", gelo: true,
+  },
+  vulcao: {
+    chao: ["#3d2622", "#1c1110"], manchas: ["rgba(170,70,30,0.22)", "rgba(0,0,0,0.38)"],
+    folhas: ["rgba(255,120,40,0.22)", "rgba(0,0,0,0.5)", "rgba(130,64,44,0.35)"],
+    pedra: ["#62504b", "#3f312e", "#261b19"], caminho: ["#150906", "#3a2018", "#5a372b", "#6c4234"], trilha: "rgba(10,4,2,0.4)",
+    cascalho: ["rgba(255,150,70,0.28)", "rgba(0,0,0,0.4)"], decor: "lava", vinheta: "rgba(40,0,0,0.58)", luz: "rgba(255,120,40,0.12)", clima: "brasa", rachaduras: true, brilhoCaminho: true,
+  },
+  fabrica: {
+    chao: ["#2d3342", "#1a1f2b"], manchas: ["rgba(120,140,180,0.12)", "rgba(0,0,0,0.3)"],
+    folhas: ["rgba(160,180,220,0.12)", "rgba(0,0,0,0.3)", "rgba(60,200,255,0.14)"],
+    pedra: ["#5d6879", "#404959", "#272d39"], caminho: ["#0c0f16", "#c9a227", "#394150", "#4b5668"], trilha: "rgba(80,220,255,0.28)",
+    cascalho: ["rgba(80,220,255,0.28)", "rgba(0,0,0,0.38)"], decor: "antena", vinheta: "rgba(0,0,25,0.52)", luz: "rgba(120,200,255,0.1)", clima: "faisca", placas: true,
+  },
+  // 4.47.0: pântano (lama e esporos), cidade em ruínas (concreto e postes) e espaço (rochas roxas e estrelas)
+  pantano: {
+    chao: ["#2c3b25", "#141f14"], manchas: ["rgba(120,170,60,0.2)", "rgba(0,12,6,0.4)"],
+    folhas: ["rgba(150,210,70,0.3)", "rgba(20,60,35,0.5)", "rgba(110,160,60,0.3)"],
+    pedra: ["#5f6b55", "#3c4636", "#222a20"], caminho: ["#0f140b", "#3a3220", "#544a2c", "#665a36"], trilha: "rgba(10,18,6,0.4)",
+    cascalho: ["rgba(190,230,120,0.2)", "rgba(10,16,6,0.4)"], decor: "junco", vinheta: "rgba(0,18,6,0.55)", luz: "rgba(170,255,120,0.08)", clima: "brasa", corClima: "#9dff5a",
+  },
+  cidade: {
+    chao: ["#4a4d55", "#2a2c33"], manchas: ["rgba(190,195,210,0.12)", "rgba(0,0,0,0.32)"],
+    folhas: ["rgba(200,205,220,0.12)", "rgba(0,0,0,0.3)", "rgba(240,190,60,0.1)"],
+    pedra: ["#7b7f8b", "#555963", "#30333b"], caminho: ["#0e0f13", "#22242b", "#30333c", "#3d414c"], trilha: "rgba(240,200,60,0.4)",
+    cascalho: ["rgba(220,224,235,0.22)", "rgba(0,0,0,0.38)"], decor: "poste", vinheta: "rgba(8,8,20,0.55)", luz: "rgba(255,210,120,0.08)", clima: "poeira", placas: true, rachaduras: true,
+  },
+  espaco: {
+    chao: ["#2a2145", "#120d24"], manchas: ["rgba(150,110,230,0.16)", "rgba(0,0,10,0.4)"],
+    folhas: ["rgba(190,160,255,0.16)", "rgba(0,0,0,0.4)", "rgba(90,220,255,0.12)"],
+    pedra: ["#6b6190", "#463e66", "#2a2440"], caminho: ["#08060f", "#2d2347", "#463a6b", "#5b4d85"], trilha: "rgba(170,140,255,0.35)",
+    cascalho: ["rgba(200,180,255,0.28)", "rgba(0,0,0,0.4)"], decor: "cristal", vinheta: "rgba(4,0,22,0.58)", luz: "rgba(180,140,255,0.1)", clima: "estrelas", rachaduras: true,
+  },
+};
+
+// Tema visual (terreno, cores, clima) da fase atual.
+function defesaTemaAtual() {
+  return DEFESA_TEMAS[DEFESA_FASES[defesaJogo.fase].tema];
+}
+
+// Enfeite de canto de célula, de acordo com o ambiente
+//@@ARQUIVO js/defesa/jogo/fundo-enfeites.js
+/* js/defesa/jogo/fundo-enfeites.js
+   DEFESA DE TORRES: enfeites do cenário (árvores, pedras, cactos, cristais...) e rochas, pintados no fundo conforme o tema.
+*/
+
+// Pinta um enfeite do cenário (árvore, pedra, cacto, cristal, etc.) conforme o tema.
+function defesaPintarEnfeite(c, tema, px, py, cel, rnd) {
+  const r = cel * (0.13 + rnd() * 0.07);
+
+  if (tema.decor === "arvore") {
+    if (rnd() > 0.45) {
+      defesaSombraSuave(c, px + r * 0.5, py + r * 0.7, r * 1.6, 0.45);
+
+      const copa = c.createRadialGradient(px - r * 0.3, py - r * 0.4, r * 0.1, px, py, r);
+
+      copa.addColorStop(0, "#5fae5a");
+      copa.addColorStop(0.6, "#2c7a3d");
+      copa.addColorStop(1, "#154a26");
+      c.fillStyle = copa;
+      c.beginPath();
+      c.arc(px, py, r, 0, Math.PI * 2);
+      c.fill();
+    } else {
+      defesaPintarRocha(c, px, py, cel * 0.07, "#c2c7c9", "#5d6366");
+    }
+  } else if (tema.decor === "cacto") {
+    if (rnd() > 0.4) {
+      defesaSombraSuave(c, px + 3, py + 4, cel * 0.12, 0.4);
+      defesaLinha(c, px, py - cel * 0.12, px, py + cel * 0.1, cel * 0.07, "#3f8a45");
+      defesaLinha(c, px, py - cel * 0.02, px + cel * 0.07, py - cel * 0.06, cel * 0.04, "#3f8a45");
+      defesaCirculo(c, px, py - cel * 0.13, cel * 0.04, "#e86a8a");
+    } else {
+      defesaPintarRocha(c, px, py, cel * 0.08, "#d9c09a", "#7e6244");
+    }
+  } else if (tema.decor === "pinheiro") {
+    if (rnd() > 0.4) {
+      defesaSombraSuave(c, px + 3, py + 4, cel * 0.14, 0.35);
+
+      for (let k = 0; k < 3; k += 1) {
+        const w = cel * (0.13 - k * 0.025);
+        const y = py + cel * 0.05 - k * cel * 0.07;
+
+        c.fillStyle = k === 2 ? "#e9f3fa" : "#245a43";
+        c.beginPath();
+        c.moveTo(px, y - cel * 0.1);
+        c.lineTo(px + w, y + cel * 0.04);
+        c.lineTo(px - w, y + cel * 0.04);
+        c.closePath();
+        c.fill();
+      }
+    } else {
+      defesaPintarRocha(c, px, py, cel * 0.07, "#eef5fa", "#7f95a8");
+    }
+  } else if (tema.decor === "lava") {
+    defesaPintarRocha(c, px, py, cel * (0.06 + rnd() * 0.04), "#6d5750", "#1d1411");
+    defesaBrilho(c, px, py, cel * 0.16, "#ff6a1e", 0.35);
+  } else if (tema.decor === "junco") {
+    // pântano: tufo de juncos com uma bolha brilhante
+    c.strokeStyle = "#5c7a34";
+    c.lineWidth = Math.max(1.5, cel * 0.02);
+
+    for (let k = -1; k <= 1; k += 1) {
+      c.beginPath();
+      c.moveTo(px + k * r * 0.4, py + r * 0.4);
+      c.lineTo(px + k * r * 0.7, py - r * (0.7 + rnd() * 0.5));
+      c.stroke();
+    }
+
+    defesaBrilho(c, px + r * 0.5, py + r * 0.3, r * 0.5, "#9dff5a", 0.3);
+  } else if (tema.decor === "poste") {
+    // cidade: base de concreto e poste com luz âmbar
+    defesaPintarRocha(c, px, py, cel * 0.06, "#8a8e99", "#2b2e36");
+    c.fillStyle = "#1a1c22";
+    c.fillRect(px - 1, py - cel * 0.16, 2, cel * 0.16);
+    defesaBrilho(c, px, py - cel * 0.17, cel * 0.12, "#ffc24a", 0.55);
+  } else if (tema.decor === "cristal") {
+    // espaço: cristal roxo que brilha
+    defesaSombraSuave(c, px + 2, py + 3, r * 1.6, 0.4);
+    c.fillStyle = rnd() > 0.5 ? "#a77bff" : "#5fd9ff";
+    c.beginPath();
+    c.moveTo(px, py - r * 1.3);
+    c.lineTo(px + r * 0.5, py);
+    c.lineTo(px, py + r * 0.4);
+    c.lineTo(px - r * 0.5, py);
+    c.closePath();
+    c.fill();
+    defesaBrilho(c, px, py - r * 0.4, r * 1.2, "#b89bff", 0.3);
+  } else {
+    // antena / luminária da fábrica
+    defesaCirculo(c, px, py, cel * 0.06, "#4d596d", "#10141c", 1);
+    defesaBrilho(c, px, py, cel * 0.14, rnd() > 0.5 ? "#38d9ff" : "#ff3fa4", 0.5);
+    defesaCirculo(c, px, py, cel * 0.025, "#ffffff");
+  }
+}
+
+// Pinta uma rocha com luz e sombra.
+function defesaPintarRocha(c, px, py, r, luz, sombra) {
+  defesaSombraSuave(c, px + 2, py + 3, r * 2, 0.4);
+
+  const rocha = c.createRadialGradient(px - r * 0.3, py - r * 0.3, 1, px, py, r);
+
+  rocha.addColorStop(0, luz);
+  rocha.addColorStop(1, sombra);
+  c.fillStyle = rocha;
+  c.beginPath();
+  c.arc(px, py, r, 0, Math.PI * 2);
+  c.fill();
+}
+//@@ARQUIVO js/defesa/jogo/fundo-terreno.js
+/* js/defesa/jogo/fundo-terreno.js
+   DEFESA DE TORRES: pintura do fundo, parte 1: cor base, manchas e terrenos especiais do tema. As partes calculam variáveis que as
+   seguintes usam pelo objeto P; defesaPintarFundo (fundo.js) chama todas na ordem.
+*/
+
+// Cor base do terreno em degradê (e as medidas e o sorteio fixo usados pelas outras partes).
+function defesaFundoBase(c, cel, j, P) {
+  const tema = defesaTemaAtual();
+  const W = cel * j.colunas;
+  const H = cel * j.linhas;
+  let semente = 1234567 + j.fase * 7919;
+  const rnd = () => {
+    semente = (semente + 0x6d2b79f5) | 0;
+    let t = Math.imul(semente ^ (semente >>> 15), 1 | semente);
+
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  const base = c.createLinearGradient(0, 0, W, H);
+
+  base.addColorStop(0, tema.chao[0]);
+  base.addColorStop(1, tema.chao[1]);
+  c.fillStyle = base;
+  c.fillRect(0, 0, W, H);
+
+  Object.assign(P, { tema, W, H, rnd });
+}
+
+// Manchas grandes, claras e escuras, que quebram a cor lisa.
+function defesaFundoManchas(c, cel, j, P) {
+  const { tema, W, H, rnd } = P;
+
+  // manchas grandes claras e escuras
+  for (let i = 0; i < 40; i += 1) {
+    const x = rnd() * W;
+    const y = rnd() * H;
+    const r = cel * (0.8 + rnd() * 1.6);
+    const gg = c.createRadialGradient(x, y, 0, x, y, r);
+
+    gg.addColorStop(0, rnd() > 0.5 ? tema.manchas[0] : tema.manchas[1]);
+    gg.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = gg;
+    c.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+}
+
+// Terrenos especiais do tema: dunas de areia, placas de gelo, chapas metálicas e rachaduras de lava brilhando.
+function defesaFundoTerrenos(c, cel, j, P) {
+  const { tema, W, H, rnd } = P;
+
+  // dunas de areia em ondas suaves
+  if (tema.dunas) {
+    for (let i = 0; i < 9; i += 1) {
+      const y = rnd() * H;
+
+      c.strokeStyle = i % 2 ? "rgba(255,240,190,0.22)" : "rgba(120,70,20,0.16)";
+      c.lineWidth = cel * 0.12;
+      c.beginPath();
+      c.moveTo(0, y);
+
+      for (let x = 0; x <= W; x += cel * 0.5) c.lineTo(x, y + Math.sin(x / (cel * 1.4) + i) * cel * 0.25);
+
+      c.stroke();
+    }
+  }
+
+  // placas de gelo
+  if (tema.gelo) {
+    for (let i = 0; i < 12; i += 1) {
+      const x = rnd() * W;
+      const y = rnd() * H;
+      const g = c.createRadialGradient(x, y, 0, x, y, cel * 0.8);
+
+      g.addColorStop(0, "rgba(150,210,255,0.35)");
+      g.addColorStop(1, "rgba(150,210,255,0)");
+      c.fillStyle = g;
+      c.beginPath();
+      c.ellipse(x, y, cel * 0.8, cel * 0.4, rnd() * 3, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
+  // piso de chapas metálicas
+  if (tema.placas) {
+    c.strokeStyle = "rgba(0,0,0,0.35)";
+    c.lineWidth = 1;
+
+    for (let x = 0; x <= W; x += cel / 2) {
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.lineTo(x, H);
+      c.stroke();
+    }
+
+    for (let y = 0; y <= H; y += cel / 2) {
+      c.beginPath();
+      c.moveTo(0, y);
+      c.lineTo(W, y);
+      c.stroke();
+    }
+
+    c.strokeStyle = "rgba(160,190,230,0.08)";
+
+    for (let x = 1; x <= W; x += cel / 2) {
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.lineTo(x, H);
+      c.stroke();
+    }
+
+    for (let i = 0; i < 160; i += 1) defesaCirculo(c, Math.round(rnd() * (W / (cel / 2))) * (cel / 2) + 3, Math.round(rnd() * (H / (cel / 2))) * (cel / 2) + 3, 1.2, "rgba(190,205,230,0.25)");
+  }
+
+  // rachaduras de lava brilhando
+  if (tema.rachaduras) {
+    for (let i = 0; i < 26; i += 1) {
+      let x = rnd() * W;
+      let y = rnd() * H;
+
+      c.strokeStyle = "rgba(255,110,30,0.55)";
+      c.lineWidth = 1.5 + rnd() * 1.5;
+      c.lineJoin = "round";
+      c.beginPath();
+      c.moveTo(x, y);
+
+      for (let k = 0; k < 5; k += 1) {
+        x += (rnd() - 0.5) * cel * 0.7;
+        y += (rnd() - 0.3) * cel * 0.6;
+        c.lineTo(x, y);
+      }
+
+      c.stroke();
+      c.strokeStyle = "rgba(255,230,120,0.5)";
+      c.lineWidth = 0.7;
+      c.stroke();
+    }
+  }
+}
+//@@ARQUIVO js/defesa/jogo/fundo-construcao.js
+/* js/defesa/jogo/fundo-construcao.js
+   DEFESA DE TORRES: pintura do fundo, parte 2: detalhes do chão, bases de construção, caminho dos robôs, enfeites e iluminação.
+   Lê as variáveis calculadas em fundo-terreno.js pelo objeto P.
+*/
+
+// Detalhes do chão (folhas, grãos) e as bases de construção em relevo onde as torres são colocadas.
+function defesaFundoDetalhes(c, cel, j, P) {
+  const { tema, W, H, rnd } = P;
+
+  // detalhes do chão
+  const folhas = Math.round((W * H) / 70);
+
+  for (let i = 0; i < folhas; i += 1) {
+    const x = rnd() * W;
+    const y = rnd() * H;
+    const tom = rnd();
+
+    c.strokeStyle = tom < 0.4 ? tema.folhas[0] : tom < 0.8 ? tema.folhas[1] : tema.folhas[2];
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + (rnd() - 0.5) * 3, y - 2 - rnd() * 4);
+    c.stroke();
+  }
+
+  // bases de construção: plataformas em relevo
+  for (let y = 0; y < j.linhas; y += 1) {
+    for (let x = 0; x < j.colunas; x += 1) {
+      if (j.celulasCaminho.has(`${x},${y}`)) continue;
+
+      const cx = (x + 0.5) * cel;
+      const cy = (y + 0.5) * cel;
+      const r = cel * 0.43;
+      const sombra = c.createRadialGradient(cx + 2, cy + 3, r * 0.6, cx + 2, cy + 3, r * 1.15);
+
+      sombra.addColorStop(0, "rgba(0,0,0,0.4)");
+      sombra.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = sombra;
+      c.beginPath();
+      c.arc(cx + 2, cy + 3, r * 1.15, 0, Math.PI * 2);
+      c.fill();
+
+      const pedra = c.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r);
+
+      pedra.addColorStop(0, tema.pedra[0]);
+      pedra.addColorStop(0.7, tema.pedra[1]);
+      pedra.addColorStop(1, tema.pedra[2]);
+      c.fillStyle = pedra;
+      c.beginPath();
+      c.arc(cx, cy, r, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = "rgba(255,255,255,0.18)";
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.arc(cx, cy, r - 1, Math.PI * 0.95, Math.PI * 1.7);
+      c.stroke();
+      c.strokeStyle = "rgba(0,0,0,0.4)";
+      c.beginPath();
+      c.arc(cx, cy, r - 1, Math.PI * -0.05, Math.PI * 0.7);
+      c.stroke();
+
+      for (let k = 0; k < 6; k += 1) {
+        const a = rnd() * Math.PI * 2;
+        const d = rnd() * r * 0.8;
+
+        c.fillStyle = rnd() > 0.5 ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.18)";
+        c.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 1.5, 1.5);
+      }
+    }
+  }
+}
+
+// O caminho dos robôs: borda, brilho, trilhas, cascalho e marcas nas curvas.
+function defesaFundoCaminho(c, cel, j, P) {
+  const { tema, rnd } = P;
+
+  // caminho
+  const { segs } = j.caminho;
+  const traco = (largura, cor) => {
+    c.strokeStyle = cor;
+    c.lineWidth = largura;
+    c.lineJoin = "round";
+    c.lineCap = "round";
+    c.beginPath();
+
+    segs.forEach((sg, i) => {
+      if (i === 0) c.moveTo(sg.x0 * cel, sg.y0 * cel);
+
+      c.lineTo(sg.x1 * cel, sg.y1 * cel);
+    });
+
+    c.stroke();
+  };
+
+  if (tema.brilhoCaminho) traco(cel * 1.35, "rgba(255,90,20,0.2)");
+
+  traco(cel * 1.12, "rgba(0,0,0,0.3)");
+  traco(cel * 1.02, tema.caminho[0]);
+  traco(cel * 0.94, tema.caminho[1]);
+  traco(cel * 0.78, tema.caminho[2]);
+  traco(cel * 0.5, tema.caminho[3]);
+
+  // trilhas e cascalho
+  for (const desvio of [-0.2, 0.2]) {
+    c.strokeStyle = tema.trilha;
+    c.lineWidth = Math.max(1.5, cel * 0.07);
+    c.beginPath();
+
+    segs.forEach((sg, i) => {
+      const nx = -Math.sin(sg.ang) * desvio * cel;
+      const ny = Math.cos(sg.ang) * desvio * cel;
+
+      if (i === 0) c.moveTo(sg.x0 * cel + nx, sg.y0 * cel + ny);
+
+      c.lineTo(sg.x1 * cel + nx, sg.y1 * cel + ny);
+    });
+
+    c.stroke();
+  }
+
+  for (const sg of segs) {
+    const n = Math.round(sg.comp * cel * 0.9);
+
+    for (let i = 0; i < n; i += 1) {
+      const f = rnd();
+      const off = (rnd() - 0.5) * cel * 0.9;
+      const px = (sg.x0 + (sg.x1 - sg.x0) * f) * cel - Math.sin(sg.ang) * off;
+      const py = (sg.y0 + (sg.y1 - sg.y0) * f) * cel + Math.cos(sg.ang) * off;
+
+      c.fillStyle = rnd() > 0.5 ? tema.cascalho[0] : tema.cascalho[1];
+      c.fillRect(px, py, 1 + rnd() * 1.5, 1 + rnd() * 1.5);
+    }
+  }
+}
+
+// Enfeites nos cantos que não encostam no caminho.
+function defesaFundoEnfeites(c, cel, j, P) {
+  const { tema, rnd } = P;
+
+  // enfeites nos cantos que não encostam no caminho
+  for (let y = 1; y < j.linhas; y += 1) {
+    for (let x = 1; x < j.colunas; x += 1) {
+      const ocupado = [[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]].some(([a, b]) => j.celulasCaminho.has(`${a},${b}`));
+
+      if (ocupado || rnd() > 0.35) continue;
+
+      defesaPintarEnfeite(c, tema, x * cel, y * cel, cel, rnd);
+    }
+  }
+}
+
+// Vinheta nas bordas e luz do ambiente por cima de tudo.
+function defesaFundoLuz(c, cel, j, P) {
+  const { tema, W, H } = P;
+
+  // vinheta e luz do ambiente
+  const vinheta = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+
+  vinheta.addColorStop(0, "rgba(0,0,0,0)");
+  vinheta.addColorStop(1, tema.vinheta);
+  c.fillStyle = vinheta;
+  c.fillRect(0, 0, W, H);
+
+  const luz = c.createLinearGradient(0, 0, W, H);
+
+  luz.addColorStop(0, tema.luz);
+  luz.addColorStop(0.5, "rgba(255,255,255,0)");
+  luz.addColorStop(1, "rgba(0,0,30,0.12)");
+  c.fillStyle = luz;
+  c.fillRect(0, 0, W, H);
+}
+//@@ARQUIVO js/defesa/jogo/fundo.js
+/* js/defesa/jogo/fundo.js
+   DEFESA DE TORRES: o fundo completo da fase e o clima animado. defesaPintarFundo junta as partes de fundo-terreno.js e fundo-construcao.js;
+   o resultado é guardado numa tela fora da vista e só refeito quando a fase ou o tamanho mudam.
+*/
+
+// Fundo realista, de acordo com o ambiente da fase. Pintado uma vez e guardado.
+function defesaPintarFundo(c, cel, j) {
+  const P = {};
+
+  defesaFundoBase(c, cel, j, P);
+  defesaFundoManchas(c, cel, j, P);
+  defesaFundoTerrenos(c, cel, j, P);
+  defesaFundoDetalhes(c, cel, j, P);
+  defesaFundoCaminho(c, cel, j, P);
+  defesaFundoEnfeites(c, cel, j, P);
+  defesaFundoLuz(c, cel, j, P);
+}
+
+// Clima animado do ambiente (neve, poeira, brasas, faíscas), calculado só pelo relógio
+function defesaDesenharClima(ctx) {
+  const j = defesaJogo;
+  const clima = defesaTemaAtual().clima;
+
+  if (clima === "nada") return;
+
+  const { cel, ox, oy } = j.tam;
+  const W = cel * j.colunas;
+  const H = cel * j.linhas * DEFESA_VISTA.inclinacao;
+  const t = j.relogioVisual || 0;
+  const frac = (v) => v - Math.floor(v);
+
+  for (let i = 0; i < 70; i += 1) {
+    const a = frac(Math.sin(i * 12.9898) * 43758.5453);
+    const b = frac(Math.sin(i * 78.233) * 12345.6789);
+    const z = frac(Math.sin(i * 39.346) * 9876.5432);
+
+    if (clima === "neve") {
+      const x = frac(a + Math.sin(t * 0.7 + i) * 0.02) * W;
+      const y = frac(b + (t * (0.05 + z * 0.06))) * H;
+
+      ctx.fillStyle = `rgba(255,255,255,${0.45 + z * 0.4})`;
+      ctx.beginPath();
+      ctx.arc(ox + x, oy + y, 1 + z * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (clima === "brasa") {
+      const x = frac(a + Math.sin(t * 0.9 + i) * 0.03) * W;
+      const y = (1 - frac(b + t * (0.05 + z * 0.07))) * H;
+
+      defesaBrilho(ctx, ox + x, oy + y, 3 + z * 4, defesaTemaAtual().corClima || "#ff8a2a", 0.7 * (0.4 + z * 0.6));
+    } else if (clima === "poeira") {
+      const x = frac(a + t * (0.03 + z * 0.04)) * W;
+      const y = frac(b + Math.sin(t * 0.5 + i) * 0.03) * H;
+
+      ctx.fillStyle = `rgba(255,225,170,${0.12 + z * 0.14})`;
+      ctx.beginPath();
+      ctx.arc(ox + x, oy + y, 1 + z * 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (clima === "estrelas") {
+      const piscar = 0.4 + 0.6 * Math.sin(t * (1 + z * 2.5) + i);
+
+      ctx.fillStyle = `rgba(235,235,255,${Math.max(0, 0.65 * piscar)})`;
+      ctx.beginPath();
+      ctx.arc(ox + a * W, oy + b * H, 0.8 + z * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (i < 30) {
+      const piscar = 0.5 + 0.5 * Math.sin(t * (1.5 + z * 3) + i);
+
+      defesaBrilho(ctx, ox + a * W, oy + b * H, 4 + z * 3, z > 0.5 ? "#38d9ff" : "#ff3fa4", 0.5 * piscar);
+    }
+  }
+}
+
+let defesaFundoCache = { chave: "", tela: null };
+
+// Devolve o fundo já pintado (guardado numa tela fora da vista e refeito quando a fase ou o tamanho mudam).
+function defesaFundo() {
+  const j = defesaJogo;
+  const { cel, dpr } = j.tam;
+  const chave = `${cel}|${j.colunas}|${j.linhas}|${dpr}|${j.fase}`;
+
+  if (defesaFundoCache.chave === chave) return defesaFundoCache.tela;
+
+  let tela = null;
+
+  try {
+    tela = document.createElement("canvas");
+    tela.width = Math.round(cel * j.colunas * dpr);
+    tela.height = Math.round(cel * j.linhas * dpr);
+
+    const c = tela.getContext("2d");
+
+    if (!c) {
+      tela = null;
+    } else {
+      c.scale(dpr, dpr);
+      defesaPintarFundo(c, cel, j);
+    }
+  } catch (erro) {
+    tela = null;
+  }
+
+  defesaFundoCache = { chave, tela };
+
+  return tela;
+}
+
+// Rotação atual do desenho (para a luz vir sempre do canto superior esquerdo, mesmo em peças giradas)
+//@@ARQUIVO js/defesa/jogo/desenho-base.js
+/* js/defesa/jogo/desenho-base.js
+   DEFESA DE TORRES: funções de desenho que as torres e os robôs usam: misturar cores, esferas com luz, círculos com volume, brilhos,
+   olhos, sombra e tubos metálicos. A luz vem sempre do canto superior esquerdo.
+*/
+
+let defesaRotacao = 0;
+
+// Mistura uma cor "#rrggbb" com outra na proporção f (0 a 1).
+function defesaMisturar(hex, alvo, f) {
+  const lerHex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const c = lerHex(hex);
+  const d = lerHex(alvo);
+  const m = c.map((v, i) => Math.round(v + (d[i] - v) * f));
+
+  return `rgb(${m[0]},${m[1]},${m[2]})`;
+}
+
+// Converte "#rrggbb" e uma opacidade em texto "rgba(...)".
+function defesaRgba(hex, alfa) {
+  return `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${alfa})`;
+}
+
+// Esfera metálica: brilho no canto da luz e sombra do lado oposto
+function defesaGradienteEsfera(ctx, x, y, r, cor) {
+  const c = Math.cos(defesaRotacao);
+  const sn = Math.sin(defesaRotacao);
+  const ox = -0.35 * r;
+  const oy = -0.4 * r;
+  const lx = ox * c + oy * sn;
+  const ly = -ox * sn + oy * c;
+  const g = ctx.createRadialGradient(x + lx, y + ly, r * 0.08, x, y, r);
+
+  g.addColorStop(0, defesaMisturar(cor, "#ffffff", 0.5));
+  g.addColorStop(0.5, cor);
+  g.addColorStop(1, defesaMisturar(cor, "#000000", 0.5));
+
+  return g;
+}
+
+// Círculo com volume (e contorno opcional): é a peça básica dos desenhos de torres e robôs.
+function defesaCirculo(ctx, x, y, r, cor, contorno = null, largura = 1) {
+  const raio = Math.max(0.1, r);
+  const sombreavel = raio > 2.5 && typeof cor === "string" && /^#[0-9a-f]{6}$/i.test(cor);
+
+  ctx.fillStyle = sombreavel ? defesaGradienteEsfera(ctx, x, y, raio, cor) : cor;
+  ctx.beginPath();
+  ctx.arc(x, y, raio, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (contorno) {
+    ctx.strokeStyle = contorno;
+    ctx.lineWidth = largura;
+    ctx.stroke();
+  }
+}
+
+// Brilho suave aditivo (olhos, tiros, clarões)
+function defesaBrilho(ctx, x, y, r, hex, alfa = 0.8) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+
+  g.addColorStop(0, defesaRgba(hex, alfa));
+  g.addColorStop(1, defesaRgba(hex, 0));
+
+  const antes = ctx.globalCompositeOperation;
+
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalCompositeOperation = antes || "source-over";
+}
+
+// Olho brilhante dos robôs, com halo.
+function defesaOlho(ctx, x, y, r, cor) {
+  const hex = /^#[0-9a-f]{6}$/i.test(cor) ? cor : "#ff2e63";
+
+  defesaBrilho(ctx, x, y, r * 3, hex, 0.55);
+  defesaCirculo(ctx, x, y, r, cor);
+  defesaCirculo(ctx, x - r * 0.3, y - r * 0.3, r * 0.3, "#ffffff");
+}
+
+// Sombra redonda macia no chão.
+function defesaSombraSuave(ctx, x, y, r, alfa) {
+  const g = ctx.createRadialGradient(x, y, r * 0.2, x, y, r);
+
+  g.addColorStop(0, `rgba(0,0,0,${alfa})`);
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// Tubo metálico: contorno escuro, cor e um fio de luz por cima
+function defesaLinha(ctx, x0, y0, x1, y1, largura, cor) {
+  ctx.lineCap = "round";
+
+  if (largura >= 3 && typeof cor === "string" && /^#[0-9a-f]{6}$/i.test(cor)) {
+    ctx.strokeStyle = "rgba(5,8,16,0.85)";
+    ctx.lineWidth = largura + 2;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    ctx.strokeStyle = cor;
+    ctx.lineWidth = largura;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    ctx.strokeStyle = defesaMisturar(cor, "#ffffff", 0.55);
+    ctx.lineWidth = Math.max(1, largura * 0.22);
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 - largura * 0.22);
+    ctx.lineTo(x1, y1 - largura * 0.22);
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = cor;
+    ctx.lineWidth = largura;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  }
+
+  ctx.lineCap = "butt";
+}
+//@@ARQUIVO js/defesa/jogo/hud.js
+/* js/defesa/jogo/hud.js
+   DEFESA DE TORRES: o painel em HTML por cima do jogo: textos de dinheiro, vida e onda, a caixa da torre selecionada e a loja de torres.
+*/
+
+// ----- HUD em HTML -----
+
+// Troca o texto de um elemento do HUD só quando mudou (evita trabalho à toa a cada quadro).
+function defesaDefinirTexto(id, texto) {
+  const cache = defesaJogo.cacheHud;
+
+  if (cache[id] === texto) return;
+
+  cache[id] = texto;
+
+  const el = document.getElementById(id);
+
+  if (el) el.textContent = texto;
+}
+
+// Nome traduzido de um tipo de torre.
+function defesaNomeDaTorre(tipo) {
+  const nomes = {
+    atiradora: traduzir("defesa.torreAtiradora"),
+    metralhadora: traduzir("defesa.torreMetralhadora"),
+    canhao: traduzir("defesa.torreCanhao"),
+    gelo: traduzir("defesa.torreGelo"),
+    sniper: traduzir("defesa.torreSniper"),
+    laser: traduzir("defesa.torreLaser"),
+    tesla: traduzir("defesa.torreTesla"),
+    chama: traduzir("defesa.torreChama"),
+    apoio: traduzir("defesa.torreApoio"),
+  };
+
+  return nomes[tipo] || tipo;
+}
+
+// Atualiza o painel superior (dinheiro, vida, onda) e os botões.
+function defesaAtualizarHud() {
+  const j = defesaJogo;
+
+  defesaDefinirTexto("defesaEnergia", String(j.energia));
+  defesaDefinirTexto("defesaSucata", String(Math.floor(j.sucata)));
+  defesaDefinirTexto("defesaOnda", `${j.onda}/${j.objetivo}`);
+  defesaDefinirTexto("defesaVelBtn", `x${j.velocidade}`);
+  defesaDefinirTexto(
+    "defesaOndaBtn",
+    j.auto ? traduzir("defesa.auto", { n: j.onda }) : j.ondaAtiva ? traduzir("defesa.emAndamento") : traduzir("defesa.iniciarOnda", { n: j.onda + 1 }),
+  );
+
+  const ondaBtn = document.getElementById("defesaOndaBtn");
+
+  if (ondaBtn) {
+    ondaBtn.classList.toggle("em-curso", j.ondaAtiva && !j.auto);
+    ondaBtn.classList.toggle("auto", j.auto);
+  }
+
+  document.querySelectorAll("[data-torre]").forEach((botao) => {
+    const tipo = botao.getAttribute("data-torre");
+    const dados = DEFESA_TORRES[tipo];
+
+    if (!dados) return;
+
+    botao.classList.toggle("selecionada", j.compra === tipo);
+    botao.classList.toggle("sem-sucata", j.sucata < dados.custo);
+  });
+
+  const aviso = document.getElementById("defesaAviso");
+
+  if (aviso) {
+    aviso.classList.toggle("hidden", !(j.avisoTempo > 0 && j.aviso));
+    defesaDefinirTexto("defesaAviso", j.aviso);
+  }
+
+  defesaAtualizarSelecao();
+}
+
+// Atualiza a caixa da torre selecionada: dados, melhorias, foco e venda.
+function defesaAtualizarSelecao() {
+  const j = defesaJogo;
+  const caixa = document.getElementById("defesaSelecao");
+  const t = j.selecionada;
+
+  if (!caixa) return;
+
+  caixa.classList.toggle("hidden", !t);
+
+  if (!t) return;
+
+  // A barra flutua sobre o mapa, no lado oposto ao da torre (para nunca escondê-la)
+  caixa.classList.toggle("em-cima", t.y >= j.linhas / 2);
+
+  defesaDefinirTexto("defesaSelNome", `${defesaNomeDaTorre(t.tipo)} · ${traduzir("defesa.nivel", { n: t.nivel })}`);
+
+  const custo = defesaCustoDeMelhoria(t.tipo, t.nivel);
+  const melhorar = document.getElementById("defesaMelhorarBtn");
+  const escolhendo = t.nivel === DEFESA_NIVEL_MAX - 1;   // nível 2: a melhoria é escolher o ramo
+
+  defesaDefinirTexto("defesaMelhorarBtn", t.nivel >= DEFESA_NIVEL_MAX ? traduzir("defesa.nivelMax") : traduzir("defesa.melhorar", { custo }));
+
+  if (melhorar) {
+    melhorar.classList.toggle("hidden", escolhendo);
+    melhorar.disabled = t.nivel >= DEFESA_NIVEL_MAX;
+    melhorar.classList.toggle("sem-sucata", t.nivel < DEFESA_NIVEL_MAX && j.sucata < custo);
+  }
+
+  for (const ramo of ["a", "b"]) {
+    const botao = document.getElementById(ramo === "a" ? "defesaRamoABtn" : "defesaRamoBBtn");
+
+    if (!botao) continue;
+
+    botao.classList.toggle("hidden", !escolhendo);
+    botao.classList.toggle("sem-sucata", escolhendo && j.sucata < custo);
+
+    if (escolhendo) defesaDefinirTexto(botao.id, traduzir("defesa.ramoBtn", { letra: ramo.toUpperCase(), nome: defesaTextoRamo(t.tipo, ramo).nome, custo }));
+  }
+
+  defesaDefinirTexto("defesaSelStats", `${defesaEstatisticas(t)}  ${traduzir("defesa.statsIntegridade", { v: Math.ceil(t.vida), m: t.vidaMax })}`);
+  defesaDefinirTexto("defesaSelHab", defesaDescricaoDaTorre(t));
+
+  const foco = document.getElementById("defesaFocoBtn");
+
+  defesaDefinirTexto("defesaFocoBtn", !t.focoComprado ? traduzir("defesa.foco", { custo: DEFESA.focoCusto }) : t.foco ? traduzir("defesa.focoLigado") : traduzir("defesa.focoDesligado"));
+
+  if (foco) {
+    foco.classList.toggle("ativo", Boolean(t.foco));
+    foco.classList.toggle("sem-sucata", !t.focoComprado && j.sucata < DEFESA.focoCusto);
+  }
+
+  defesaDefinirTexto("defesaVenderBtn", traduzir("defesa.vender", { valor: Math.floor(t.investido * DEFESA.venda) }));
+}
+
+// Monta os botões de compra de torres com nome, preço e ícone.
+function defesaPreencherLoja() {
+  document.querySelectorAll("[data-torre]").forEach((botao) => {
+    const dados = DEFESA_TORRES[botao.getAttribute("data-torre")];
+    const achar = (seletor) => (typeof botao.querySelector === "function" ? botao.querySelector(seletor) : null);
+    const custo = achar(".defesa-custo");
+    const pip = achar(".defesa-pip");
+
+    if (!dados) return;
+
+    if (custo) custo.textContent = String(dados.custo);
+    if (pip && pip.style) pip.style.background = dados.cor;
+  });
+}
+//@@ARQUIVO js/defesa/jogo/paineis.js
+/* js/defesa/jogo/paineis.js
+   DEFESA DE TORRES: telas de início, pausa, fim e escolha de fase; começar, pausar e retomar.
+*/
+
+// ----- Painéis -----
+
+// Mostra o painel de início, pausa, fim ou escolha de fase (ou nenhum).
+function defesaMostrarPainel(modo) {
+  const j = defesaJogo;
+  const painel = document.getElementById("defesaPainel");
+  const mostrar = (id, sim) => document.getElementById(id)?.classList.toggle("hidden", !sim);
+
+  if (!painel) return;
+
+  painel.classList.toggle("hidden", modo === "nenhum");
+
+  const titulo = document.getElementById("defesaTitulo");
+  const subtitulo = document.getElementById("defesaSubtitulo");
+  const resultado = document.getElementById("defesaResultado");
+
+  if (titulo) {
+    titulo.textContent = modo === "fim" ? (j.vitoria ? traduzir("defesa.venceu") : traduzir("defesa.fim")) : modo === "pausa" ? traduzir("defesa.pausado") : traduzir("defesa.titulo");
+  }
+  if (subtitulo) subtitulo.classList.toggle("hidden", modo !== "inicio");
+
+  if (resultado) {
+    const mostrarResultado = modo === "fim" || modo === "inicio";
+    const alcancada = Math.max(0, j.onda - 1);
+    let texto = "";
+
+    if (modo === "fim") {
+      texto = j.vitoria ? traduzir("defesa.resultadoVenceu", { n: j.onda, abates: j.abates }) : traduzir("defesa.resultado", { onda: alcancada, abates: j.abates });
+      texto += `\n${traduzir("defesa.recorde", { n: j.recorde })}`;
+      if (j.novoRecorde) texto += `\n${traduzir("defesa.novoRecorde")}`;
+      if (j.faseNova) texto += `\n${traduzir("defesa.faseLiberada")}`;
+    } else if (j.recorde > 0) {
+      texto = traduzir("defesa.recorde", { n: j.recorde });
+    }
+
+    resultado.textContent = texto;
+    resultado.classList.toggle("hidden", !mostrarResultado || !texto);
+  }
+
+  const controles = document.getElementById("defesaControles");
+
+  if (controles) {
+    controles.textContent = `${defesaEhToque() ? traduzir("defesa.controlesToque") : traduzir("defesa.controlesTeclado")} ${traduzir("defesa.dicaAuto")}`;
+    controles.classList.toggle("hidden", modo !== "inicio");
+  }
+
+  const objetivo = document.getElementById("defesaObjetivo");
+
+  if (objetivo) {
+    objetivo.textContent = traduzir("defesa.objetivo", { n: DEFESA_FASES[j.faseEscolhida].objetivo });
+    objetivo.classList.toggle("hidden", modo !== "inicio");
+  }
+
+  mostrar("defesaFases", modo === "inicio" || modo === "fim");
+  defesaAtualizarFases();
+  mostrar("defesaProximaBtn", modo === "fim" && j.vitoria && j.fase < DEFESA_FASES.length - 1);
+  mostrar("defesaComecarBtn", modo === "inicio");
+  mostrar("defesaRetomarBtn", modo === "pausa");
+  mostrar("defesaNovaBtn", modo === "pausa" || modo === "fim");
+  mostrar("defesaSairBtn", true);
+}
+
+// Nome traduzido da fase de índice i.
+function defesaNomeDaFase(i) {
+  return [
+    traduzir("defesa.faseCampo"),
+    traduzir("defesa.faseDeserto"),
+    traduzir("defesa.faseNeve"),
+    traduzir("defesa.faseVulcao"),
+    traduzir("defesa.faseFabrica"),
+  ][i];
+}
+
+// Atualiza a lista de fases: quais estão liberadas e o recorde de cada uma.
+function defesaAtualizarFases() {
+  const j = defesaJogo;
+
+  document.querySelectorAll("[data-fase]").forEach((botao) => {
+    const i = Number(botao.getAttribute("data-fase"));
+    const bloqueada = i > j.liberadas;
+
+    botao.disabled = bloqueada;
+    botao.classList.toggle("bloqueada", bloqueada);
+    botao.classList.toggle("escolhida", i === j.faseEscolhida);
+
+    const num = typeof botao.querySelector === "function" ? botao.querySelector(".defesa-fase-num") : null;
+
+    if (num) num.textContent = String(i + 1);
+  });
+}
+
+// Escolher fase: só as liberadas; no início mostra o ambiente escolhido atrás do painel
+function defesaEscolherFase(i) {
+  const j = defesaJogo;
+
+  if (!(i >= 0 && i <= j.liberadas) || i >= DEFESA_FASES.length) return false;
+  if (j.estado !== "inicio" && j.estado !== "fim") return false;
+
+  j.faseEscolhida = i;
+
+  if (j.estado === "inicio") {
+    defesaNovaPartida(i);
+    defesaAjustarTamanho();
+    defesaDesenhar();
+    defesaMostrarPainel("inicio");
+  } else {
+    defesaAtualizarFases();
+  }
+
+  defesaSom("escolher");
+
+  return true;
+}
+
+// Começa uma partida nova a partir do painel de início.
+function defesaComecar() {
+  const j = defesaJogo;
+
+  defesaNovaPartida();
+  defesaAjustarTamanho();
+  j.estado = "jogando";
+  defesaMostrarPainel("nenhum");
+  defesaAtualizarHud();
+  defesaIniciarLaco();
+
+  try {
+    if (typeof liberarAudioSintetizado === "function") liberarAudioSintetizado();
+  } catch (erro) {
+    // sem áudio
+  }
+
+  defesaSom("comecar");
+}
+
+// Pausa a partida e mostra o painel de pausa.
+function defesaPausar() {
+  if (defesaJogo.estado !== "jogando") return;
+
+  defesaJogo.estado = "pausado";
+  defesaMostrarPainel("pausa");
+}
+
+// Volta da pausa.
+function defesaRetomar() {
+  if (defesaJogo.estado !== "pausado") return;
+
+  defesaJogo.estado = "jogando";
+  defesaJogo.ultimoTempo = 0;
+  defesaMostrarPainel("nenhum");
+}
+//@@ARQUIVO js/defesa/jogo/laco.js
+/* js/defesa/jogo/laco.js
+   DEFESA DE TORRES: o laço de animação: um quadro por vez, na velocidade escolhida.
+*/
+
+// ----- Laço -----
+
+// Um quadro do laço de animação: avança a simulação (na velocidade escolhida) e desenha.
+function defesaQuadro(agora) {
+  const j = defesaJogo;
+
+  j.quadroPedido = 0;
+
+  if (!defesaTelaAberta() || j.estado === "parado") return;
+
+  const real = j.ultimoTempo ? Math.min(0.1, (agora - j.ultimoTempo) / 1000) : 0;
+
+  j.ultimoTempo = agora;
+  j.relogioVisual = (j.relogioVisual || 0) + real;
+
+  if (j.estado === "jogando") {
+    const total = real * j.velocidade;
+    const passos = Math.max(1, Math.ceil(total / 0.04));
+
+    for (let i = 0; i < passos && j.estado === "jogando"; i += 1) defesaPasso(total / passos);
+  }
+
+  if (j.avisoTempo > 0) j.avisoTempo -= real;
+
+  defesaDesenhar();
+  defesaAtualizarHud();
+  defesaIniciarLaco();
+}
+
+// Liga o laço de animação (requestAnimationFrame).
+function defesaIniciarLaco() {
+  if (defesaJogo.quadroPedido || typeof requestAnimationFrame !== "function") return;
+
+  defesaJogo.quadroPedido = requestAnimationFrame(defesaQuadro);
+}
+//@@ARQUIVO js/defesa/jogo/controles.js
+/* js/defesa/jogo/controles.js
+   DEFESA DE TORRES: ações do jogador por toque ou mouse: tocar numa célula, escolher torre, melhorar, modo automático, botão da onda
+   (com arrasto para ligar o automático) e velocidade do jogo.
+*/
+
+// Toque ou clique numa célula do mapa: seleciona torre, ou compra a torre escolhida.
+function defesaToqueNaCelula(col, linha) {
+  const j = defesaJogo;
+
+  if (j.estado !== "jogando") return;
+
+  const torre = defesaTorreEm(col, linha);
+
+  if (torre) {
+    j.selecionada = j.selecionada === torre ? null : torre;
+    j.compra = null;
+    return;
+  }
+
+  if (j.compra) {
+    defesaColocar(col, linha, j.compra);
+    return;
+  }
+
+  j.selecionada = null;
+}
+
+// Escolhe o tipo de torre a construir (ou desmarca ao tocar de novo).
+function defesaEscolherTorre(tipo) {
+  const j = defesaJogo;
+
+  if (j.estado !== "jogando" || !DEFESA_TORRES[tipo]) return;
+
+  j.compra = j.compra === tipo ? null : tipo;
+  j.selecionada = null;
+  defesaSom("escolher");
+}
+
+// Teclado: U melhora; no nível 2 é preciso escolher o ramo com J (A) ou K (B)
+function defesaMelhorarPorTecla(torre, ramo, simples) {
+  if (!torre) return;
+
+  const escolhendo = torre.nivel === DEFESA_NIVEL_MAX - 1;
+
+  if (simples && escolhendo) {
+    defesaAvisar(traduzir("defesa.escolhaRamo"));
+    defesaSom("semSucata");
+
+    return;
+  }
+
+  if (!simples && !escolhendo) return;
+
+  defesaMelhorar(torre, ramo);
+}
+
+// Modo automático: as ondas se encadeiam sem parar até o jogador tocar no botão de novo
+function defesaLigarAuto() {
+  const j = defesaJogo;
+
+  if (j.estado !== "jogando") return false;
+
+  j.auto = true;
+  defesaSom("autoLigado");
+  defesaIniciarOnda();
+
+  return true;
+}
+
+// Desliga o modo automático.
+function defesaDesligarAuto() {
+  if (defesaJogo.auto) defesaSom("autoDesligado");
+
+  defesaJogo.auto = false;
+}
+
+// Toque simples no botão: inicia a onda, ou desliga o automático se estiver ligado
+function defesaToqueNoBotaoDeOnda() {
+  if (defesaJogo.auto) defesaDesligarAuto();
+  else defesaIniciarOnda();
+}
+
+// Letreiro LED com seta para cima, enquanto o botão da onda está pressionado: ensina o arrasto
+function defesaMostrarDicaAuto(mostrar) {
+  const dica = document.getElementById("defesaDicaAuto");
+  const botao = document.getElementById("defesaOndaBtn");
+
+  if (!dica) return;
+
+  if (mostrar) dica.classList.remove("hidden");
+
+  if (mostrar && botao && typeof botao.getBoundingClientRect === "function" && dica.style) {
+    const caixa = botao.getBoundingClientRect();
+
+    // sem esconder o letreiro nas bordas da tela: centraliza no botão e encosta nas laterais se preciso
+    const metade = (dica.offsetWidth || 130) / 2 + 8;
+    const largura = Number(window.innerWidth) || 0;
+    let centro = caixa.left + caixa.width / 2;
+
+    if (largura > metade * 2) centro = Math.max(metade, Math.min(largura - metade, centro));
+
+    dica.style.left = `${centro}px`;
+    dica.style.bottom = `${(Number(window.innerHeight) || 0) - caixa.top + 10}px`;
+  }
+
+  dica.classList.toggle("hidden", !mostrar);
+}
+
+// Passa para a próxima velocidade do jogo (1x, 2x, 3x).
+function defesaAlternarVelocidade() {
+  const j = defesaJogo;
+  const i = DEFESA.velocidades.indexOf(j.velocidade);
+
+  j.velocidade = DEFESA.velocidades[(i + 1) % DEFESA.velocidades.length];
+  defesaSom("velocidade");
+}
+//@@ARQUIVO js/defesa/jogo/teclado.js
+/* js/defesa/jogo/teclado.js
+   DEFESA DE TORRES: atalhos do teclado e a ligação de todos os eventos de entrada.
+*/
+
+// Atalhos do teclado: escolher torre, melhorar, vender, iniciar onda, pausar.
+function defesaTecla(evento) {
+  if (!defesaTelaAberta()) return;
+
+  const tecla = evento.key;
+  const j = defesaJogo;
+
+  if (tecla === "Escape" || tecla === "p" || tecla === "P") {
+    if (j.estado === "jogando") defesaPausar();
+    else if (j.estado === "pausado") defesaRetomar();
+
+    return;
+  }
+
+  if (j.estado !== "jogando") return;
+
+  const tipo = DEFESA_ORDEM_TORRES.find((t) => DEFESA_TORRES[t].tecla === tecla);
+
+  if (tipo) defesaEscolherTorre(tipo);
+  else if (tecla === " " || tecla === "Enter") defesaIniciarOnda();
+  else if (tecla === "u" || tecla === "U") defesaMelhorarPorTecla(j.selecionada, "a", true);
+  else if (tecla === "j" || tecla === "J") defesaMelhorarPorTecla(j.selecionada, "a", false);
+  else if (tecla === "k" || tecla === "K") defesaMelhorarPorTecla(j.selecionada, "b", false);
+  else if (tecla === "g" || tecla === "G") defesaFoco(j.selecionada);
+  else if (tecla === "Delete" || tecla === "Backspace") defesaVender(j.selecionada);
+  else if (tecla === "f" || tecla === "F") defesaAlternarVelocidade();
+  else if (tecla === "a" || tecla === "A") (j.auto ? defesaDesligarAuto() : defesaLigarAuto());
+  else return;
+
+  if (evento.preventDefault) evento.preventDefault();
+}
+
+// Liga os eventos de toque, mouse, teclado, redimensionamento e troca de aba.
+function defesaLigarEntrada() {
+  const j = defesaJogo;
+
+  if (j.entradaLigada) return;
+
+  j.entradaLigada = true;
+
+  const canvas = document.getElementById("defesaCanvas");
+
+  if (canvas) {
+    canvas.addEventListener("pointerdown", (evento) => {
+      const c = defesaCelulaDoPonteiro(evento);
+
+      j.hover = c;
+
+      if (c) defesaToqueNaCelula(c.col, c.linha);
+    });
+
+    canvas.addEventListener("pointermove", (evento) => {
+      if (evento.pointerType === "touch") return;
+
+      j.hover = defesaCelulaDoPonteiro(evento);
+    });
+
+    canvas.addEventListener("pointerleave", () => {
+      j.hover = null;
+    });
+  }
+
+  document.addEventListener("keydown", defesaTecla);
+}
+//@@ARQUIVO js/defesa/jogo/abrir.js
+/* js/defesa/jogo/abrir.js
+   DEFESA DE TORRES: abrir e fechar a tela da defesa e a preparação feita uma vez ao carregar a página.
+*/
 
 // ----- Abrir, fechar, iniciar -----
 
-const investidorJogo = { api: null };
+// Abre a tela da defesa (chamada pela escolha de jogos) e mostra o painel inicial.
+function abrirDefesa() {
+  const tela = document.getElementById("defesaScreen");
 
-function abrirInvestidor() {
-  const tela = document.getElementById("investidorScreen");
-  const campo = document.getElementById("investidorCampo");
+  if (!tela) return;
 
-  if (!tela || !campo) return;
+  defesaLigarEntrada();
+  defesaPreencherLoja();
+  tela.classList.remove("hidden");
+  defesaJogo.liberadas = defesaLerLiberadas();
+  defesaJogo.faseEscolhida = Math.min(defesaJogo.faseEscolhida, defesaJogo.liberadas);
+  defesaNovaPartida();
+  defesaAjustarTamanho();
+  defesaJogo.estado = "inicio";
+  defesaMostrarPainel("inicio");
+  defesaAtualizarHud();
+  defesaDesenhar();
+  defesaIniciarLaco();
+}
 
-  if (!investidorJogo.api) {
-    if (typeof campo.attachShadow !== "function") return;
+// Fecha a tela da defesa e volta à escolha de jogos.
+function fecharDefesa() {
+  const tela = document.getElementById("defesaScreen");
 
-    investidorJogo.api = investidorConstruir(campo);
+  defesaJogo.estado = "parado";
+
+  if (defesaJogo.quadroPedido && typeof cancelAnimationFrame === "function") cancelAnimationFrame(defesaJogo.quadroPedido);
+
+  defesaJogo.quadroPedido = 0;
+
+  if (tela) tela.classList.add("hidden");
+}
+
+// Prepara a defesa uma vez ao carregar a página: pega os elementos da tela e liga os botões.
+function iniciarDefesa() {
+  const ligar = (id, aoClicar) => document.getElementById(id)?.addEventListener("click", aoClicar);
+
+  ligar("defesaComecarBtn", defesaComecar);
+  ligar("defesaRetomarBtn", defesaRetomar);
+  ligar("defesaNovaBtn", defesaComecar);
+  ligar("defesaSairBtn", fecharDefesa);
+  ligar("defesaProximaBtn", () => {
+    defesaJogo.faseEscolhida = Math.min(DEFESA_FASES.length - 1, defesaJogo.fase + 1);
+    defesaComecar();
+  });
+
+  document.querySelectorAll("[data-fase]").forEach((botao) => {
+    botao.addEventListener("click", () => defesaEscolherFase(Number(botao.getAttribute("data-fase"))));
+  });
+  ligar("defesaPausaBtn", defesaPausar);
+  ligar("defesaVelBtn", defesaAlternarVelocidade);
+  ligar("defesaOndaBtn", () => {
+    // O clique que termina um arrasto para cima já ligou o automático: não conta como toque
+    if (defesaJogo.arrastouParaCima) {
+      defesaJogo.arrastouParaCima = false;
+      return;
+    }
+
+    defesaToqueNoBotaoDeOnda();
+  });
+
+  const ondaBtn = document.getElementById("defesaOndaBtn");
+
+  if (ondaBtn) {
+    let inicioY = null;
+
+    ondaBtn.addEventListener("pointerdown", (evento) => {
+      inicioY = evento.clientY;
+      defesaJogo.arrastouParaCima = false;
+      defesaMostrarDicaAuto(!defesaJogo.auto && defesaJogo.estado === "jogando");
+
+      try {
+        if (ondaBtn.setPointerCapture) ondaBtn.setPointerCapture(evento.pointerId);
+      } catch (erro) {
+        // sem captura: o arrasto ainda funciona dentro do botão
+      }
+    });
+
+    ondaBtn.addEventListener("pointerup", (evento) => {
+      defesaMostrarDicaAuto(false);
+
+      if (inicioY !== null && inicioY - evento.clientY > 36 && !defesaJogo.auto) {
+        defesaJogo.arrastouParaCima = defesaLigarAuto();
+      }
+
+      inicioY = null;
+    });
+
+    ondaBtn.addEventListener("pointercancel", () => {
+      defesaMostrarDicaAuto(false);
+      inicioY = null;
+    });
+  }
+  ligar("defesaMelhorarBtn", () => defesaMelhorar(defesaJogo.selecionada));
+  ligar("defesaRamoABtn", () => defesaMelhorar(defesaJogo.selecionada, "a"));
+  ligar("defesaRamoBBtn", () => defesaMelhorar(defesaJogo.selecionada, "b"));
+  ligar("defesaFocoBtn", () => defesaFoco(defesaJogo.selecionada));
+  ligar("defesaVenderBtn", () => defesaVender(defesaJogo.selecionada));
+
+  document.querySelectorAll("[data-torre]").forEach((botao) => {
+    botao.addEventListener("click", () => defesaEscolherTorre(botao.getAttribute("data-torre")));
+  });
+
+  const reajustar = () => {
+    if (!defesaTelaAberta()) return;
+
+    defesaAjustarTamanho();
+    defesaDesenhar();
+  };
+
+  window.addEventListener("resize", reajustar);
+
+  // Qualquer mudança no tamanho do campo (barra da torre, barra do navegador, teclado) refaz o desenho na
+  // medida certa, em vez de esticar a imagem antiga.
+  const campo = document.querySelector(".defesa-campo");
+
+  if (campo && typeof ResizeObserver === "function") new ResizeObserver(reajustar).observe(campo);
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) defesaPausar();
+  });
+}
+//@@ARQUIVO js/defesa/vista.js
+/* js/defesa/vista.js
+   CÂMERA INCLINADA da defesa de torres (4.42.0). O chão é visto de cima, mas achatado na vertical (visão 3/4, como nos
+   jogos de torre clássicos); torres e robôs ficam EM PÉ sobre o chão, vistos de frente, desenhados em
+   torres-desenho.js e robos-desenho/. O mundo do jogo (colunas, linhas, caminho, alcances) continua o mesmo: só
+   muda como ele é projetado na tela.
+
+   Projeção:   tela.x = ox + x * cel      tela.y = oy + y * cel * inclinacao
+   Tudo que está NO CHÃO (alcance, anel de seleção, sombra, base) é desenhado como elipse achatada;
+   o que está EM PÉ (torre, robô, tiro, brilho) sobe da posição do chão.
+*/
+
+const DEFESA_VISTA = {
+  minima: 0.64,            // inclinação mais forte permitida (telas largas)
+  inclinacao: 0.64,        // valor atual: 1 = de cima; menor = mais "de frente". Sobe sozinho em telas altas (celular em pé)
+  folgaDeCima: 1.0,        // espaço (em células) acima do mapa para os robôs e torres da primeira fileira
+  alturaDoTiro: 0.42,      // altura dos tiros e efeitos acima do chão (em células)
+};
+
+// Tamanho da célula: o mapa achatado ocupa menos altura, então a célula pode crescer
+function defesaCalcularMedidas(w, h, colunas, linhas) {
+  const kMin = DEFESA_VISTA.minima;
+  const cel = Math.max(8, Math.floor(Math.min(w / colunas, h / (linhas * kMin + DEFESA_VISTA.folgaDeCima))));
+
+  // Tela alta (celular em pé): sobra altura, então o chão se levanta em vez de ficar uma faixa achatada
+  const k = Math.max(kMin, Math.min(1, (h / cel - DEFESA_VISTA.folgaDeCima) / linhas));
+
+  DEFESA_VISTA.inclinacao = k;
+
+  const alturaTotal = linhas * k * cel + DEFESA_VISTA.folgaDeCima * cel;
+  const topo = Math.max(0, Math.floor((h - alturaTotal) / 2));
+
+  return { cel, ox: Math.floor((w - cel * colunas) / 2), oy: topo + Math.round(DEFESA_VISTA.folgaDeCima * cel) };
+}
+
+function defesaAjustarTamanho() {
+  const canvas = document.getElementById("defesaCanvas");
+
+  if (!canvas) return;
+
+  const j = defesaJogo;
+  // supersampling: no mínimo 2x (imagem mais nítida e suave), até 3x em telas muito densas
+  const dpr = Math.max(2, Math.min(3, Number(window.devicePixelRatio) || 1));
+  const w = canvas.clientWidth || 640;
+  const h = canvas.clientHeight || 360;
+  const m = defesaCalcularMedidas(w, h, j.colunas, j.linhas);
+
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  j.tam = { w, h, cel: m.cel, ox: m.ox, oy: m.oy, dpr };
+}
+
+// Posição do chão (mundo) -> tela
+function defesaTelaX(x) {
+  return defesaJogo.tam.ox + x * defesaJogo.tam.cel;
+}
+
+function defesaTelaY(y) {
+  return defesaJogo.tam.oy + y * defesaJogo.tam.cel * DEFESA_VISTA.inclinacao;
+}
+
+// Roda `desenho` num sistema "de cima" centrado no ponto (x, y) da tela, mas achatado: serve para tudo que fica deitado no chão
+function defesaNoChao(ctx, x, y, desenho) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1, DEFESA_VISTA.inclinacao);
+  desenho();
+  ctx.restore();
+}
+
+// Elipse no chão (alcance, anel de seleção)
+function defesaElipseNoChao(ctx, x, y, raio) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, raio, raio * DEFESA_VISTA.inclinacao, 0, 0, Math.PI * 2);
+}
+
+// Cilindro em pé (pedestais): corpo com luz à esquerda, tampa elíptica em cima
+function defesaCilindro(ctx, x, y, r, h, cor, contorno, linha = 1.5) {
+  const k = DEFESA_VISTA.inclinacao;
+  const g = ctx.createLinearGradient(x - r, 0, x + r, 0);
+
+  g.addColorStop(0, defesaMisturar(cor, "#ffffff", 0.3));
+  g.addColorStop(0.4, cor);
+  g.addColorStop(1, defesaMisturar(cor, "#000000", 0.55));
+
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x - r, y - h);
+  ctx.lineTo(x - r, y);
+  ctx.ellipse(x, y, r, r * k, 0, Math.PI, 0, true);
+  ctx.lineTo(x + r, y - h);
+  ctx.ellipse(x, y - h, r, r * k, 0, 0, Math.PI, true);
+  ctx.closePath();
+  ctx.fill();
+
+  if (contorno) {
+    ctx.strokeStyle = contorno;
+    ctx.lineWidth = linha;
+    ctx.stroke();
   }
 
-  tela.classList.remove("hidden");
-  investidorJogo.api.abrir();
+  // tampa
+  ctx.fillStyle = defesaMisturar(cor, "#ffffff", 0.18);
+  ctx.beginPath();
+  ctx.ellipse(x, y - h, r, r * k, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (contorno) {
+    ctx.strokeStyle = contorno;
+    ctx.lineWidth = linha;
+    ctx.stroke();
+  }
 }
 
-function fecharInvestidor() {
-  if (investidorJogo.api) investidorJogo.api.fechar();
+// Cena inteira
+function defesaDesenhar() {
+  const canvas = document.getElementById("defesaCanvas");
+  const ctx = canvas ? canvas.getContext("2d") : null;
 
-  document.getElementById("investidorScreen")?.classList.add("hidden");
+  if (!ctx || !defesaJogo.caminho) return;
+
+  const j = defesaJogo;
+  const { w, h, cel, ox, oy, dpr } = j.tam;
+  const k = DEFESA_VISTA.inclinacao;
+  const lift = cel * DEFESA_VISTA.alturaDoTiro;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.fillStyle = "#0a0f1c";
+  ctx.fillRect(0, 0, w, h);
+  defesaDesenharCenario(ctx);
+
+  // Alcance da torre selecionada (elipse no chão)
+  if (j.selecionada) {
+    const t = j.selecionada;
+    const atr = defesaAtributos(t.tipo, t.nivel, t.ramo);
+
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.strokeStyle = "rgba(255,255,255,0.5)";
+    ctx.lineWidth = 1.5;
+    defesaElipseNoChao(ctx, defesaTelaX(t.x), defesaTelaY(t.y), atr.alcance * cel);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = "#ffd23f";
+    ctx.lineWidth = 2;
+    defesaElipseNoChao(ctx, defesaTelaX(t.x), defesaTelaY(t.y), cel * 0.46);
+    ctx.stroke();
+  }
+
+  defesaDesenharEfeitosSolo(ctx);
+
+  // Torres e robôs de trás para a frente (quem está mais abaixo na tela fica por cima)
+  const objetos = [];
+
+  for (const t of j.torres) objetos.push({ y: t.y, desenhar: () => defesaDesenharTorre(ctx, t, defesaTelaX(t.x), defesaTelaY(t.y), cel) });
+  for (const r of j.robos) objetos.push({ y: r.y, desenhar: () => defesaDesenharRobo(ctx, r, cel, ox, oy) });
+
+  objetos.sort((a, b) => a.y - b.y);
+  for (const o of objetos) o.desenhar();
+  defesaDesenharEfeitosAlto(ctx);
+
+  for (const tiro of j.tiros) {
+    const tx = defesaTelaX(tiro.x);
+    const ty = defesaTelaY(tiro.y) - lift;
+    const dx = tiro.dirx || 0;
+    const dy = (tiro.diry || 0) * k;
+    const rastro = Math.min(cel * 0.5, cel * 0.04 * tiro.vel);
+    const gr = ctx.createLinearGradient(tx, ty, tx - dx * rastro, ty - dy * rastro);
+
+    gr.addColorStop(0, defesaRgba(tiro.cor, 0.9));
+    gr.addColorStop(1, defesaRgba(tiro.cor, 0));
+    ctx.strokeStyle = gr;
+    ctx.lineWidth = Math.max(2, cel * (tiro.raio > 0 ? 0.1 : 0.055));
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(tx - dx * rastro, ty - dy * rastro);
+    ctx.stroke();
+    ctx.lineCap = "butt";
+    defesaBrilho(ctx, tx, ty, cel * (tiro.raio > 0 ? 0.3 : tiro.forte ? 0.32 : 0.2), tiro.cor, 0.8);
+    defesaCirculo(ctx, tx, ty, Math.max(2, cel * (tiro.raio > 0 ? 0.08 : 0.045)), "#ffffff");
+  }
+
+  for (const p of j.particulas) {
+    const f = Math.max(0, p.vida / p.total);
+    const px = defesaTelaX(p.x);
+    const py = defesaTelaY(p.y);
+
+    if (p.anel) {
+      ctx.strokeStyle = defesaRgba(p.cor, 0.7 * f);
+      ctx.lineWidth = 2;
+      defesaElipseNoChao(ctx, px, py - lift * 0.5, cel * p.anel * (1 - f * 0.8));
+      ctx.stroke();
+    } else {
+      defesaBrilho(ctx, px, py - lift * 0.8, (3 + 5 * f) * (p.tam || 1) * (cel / 48 + 0.4), p.cor, 0.9 * f);
+    }
+  }
+
+  ctx.globalAlpha = 1;
+  defesaDesenharClima(ctx);
+
+  // Fantasma da torre que está sendo comprada (mouse)
+  if (j.compra && j.hover) {
+    const livre = defesaCelulaLivre(j.hover.col, j.hover.linha);
+    const ok = livre && j.sucata >= DEFESA_TORRES[j.compra].custo;
+    const atr = defesaAtributos(j.compra, 1);
+    const gx = ox + (j.hover.col + 0.5) * cel;
+    const gy = oy + (j.hover.linha + 0.5) * cel * k;
+
+    ctx.fillStyle = ok ? "rgba(255,255,255,0.1)" : "rgba(255,84,112,0.12)";
+    defesaElipseNoChao(ctx, gx, gy, atr.alcance * cel);
+    ctx.fill();
+
+    if (livre) defesaDesenharTorre(ctx, { tipo: j.compra, nivel: 1, ang: Math.PI / 2 }, gx, gy, cel, ok ? 0.7 : 0.35);
+  }
 }
 
-function iniciarInvestidor() {
-  document.getElementById("investidorSairBtn")?.addEventListener("click", fecharInvestidor);
+// Célula tocada. Torres são desenhadas em pé e "invadem" a célula de trás: fora do modo de compra, tocar no corpo
+// de uma torre escolhe essa torre.
+function defesaCelulaDoPonteiro(evento) {
+  const canvas = document.getElementById("defesaCanvas");
+
+  if (!canvas || !canvas.getBoundingClientRect) return null;
+
+  const j = defesaJogo;
+  const caixa = canvas.getBoundingClientRect();
+  const { cel, ox, oy } = j.tam;
+  const k = DEFESA_VISTA.inclinacao;
+  const px = (evento.clientX - caixa.left) * (caixa.width ? j.tam.w / caixa.width : 1);
+  const py = (evento.clientY - caixa.top) * (caixa.height ? j.tam.h / caixa.height : 1);
+  const col = Math.floor((px - ox) / cel);
+  const linha = Math.floor((py - oy) / (cel * k));
+  const noMapa = col >= 0 && linha >= 0 && col < j.colunas && linha < j.linhas;
+
+  if (!j.compra && !(noMapa && defesaTorreEm(col, linha))) {
+    let achada = null;
+
+    for (const t of j.torres) {
+      const gx = ox + t.x * cel;
+      const gy = oy + t.y * cel * k;
+
+      if (Math.abs(px - gx) <= cel * 0.4 && py >= gy - cel * 0.95 && py <= gy + cel * 0.12 && (!achada || t.y > achada.y)) achada = t;
+    }
+
+    if (achada) return { col: Math.floor(achada.x), linha: Math.floor(achada.y) };
+  }
+
+  return noMapa ? { col, linha } : null;
+}
+
+// Chão (achatado), base de energia e seta de entrada
+function defesaDesenharCenario(ctx) {
+  const j = defesaJogo;
+  const { cel, ox, oy } = j.tam;
+  const k = DEFESA_VISTA.inclinacao;
+  const { segs } = j.caminho;
+  const fundo = defesaFundo();
+  const larguraDoMapa = cel * j.colunas;
+  const alturaDoMapa = cel * j.linhas * k;
+
+  if (fundo) {
+    ctx.drawImage(fundo, ox, oy, larguraDoMapa, alturaDoMapa);
+  } else {
+    ctx.fillStyle = "#183324";
+    ctx.fillRect(ox, oy, larguraDoMapa, alturaDoMapa);
+  }
+
+  // distância: o fundo do mapa fica um pouco enevoado, a frente nítida
+  const nevoa = ctx.createLinearGradient(0, oy, 0, oy + alturaDoMapa);
+
+  nevoa.addColorStop(0, "rgba(10,16,34,0.42)");
+  nevoa.addColorStop(0.45, "rgba(10,16,34,0.08)");
+  nevoa.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = nevoa;
+  ctx.fillRect(ox, oy, larguraDoMapa, alturaDoMapa);
+
+  // Base: plataforma no chão e cúpula de energia em pé, com brilho pulsante
+  const fim = segs[segs.length - 1];
+  const bx = ox + fim.x1 * cel;
+  const by = oy + fim.y1 * cel * k;
+  const pulso = 0.5 + 0.5 * Math.sin(j.relogio * 3);
+
+  defesaNoChao(ctx, bx, by, () => {
+    defesaSombraSuave(ctx, 3, 4, cel * 0.65, 0.5);
+    defesaCirculo(ctx, 0, 0, cel * 0.46, "#2a3350", "#9fb4d8", Math.max(2, cel * 0.05));
+    defesaCirculo(ctx, 0, 0, cel * 0.34, "#0e1424", "#37f2ff", Math.max(1.5, cel * 0.04));
+  });
+
+  const domo = cel * 0.3;
+
+  defesaBrilho(ctx, bx, by - domo * 0.7, cel * (0.8 + pulso * 0.1), "#37f2ff", 0.3 + pulso * 0.25);
+  ctx.fillStyle = defesaGradienteEsfera(ctx, bx, by - domo * 0.7, domo, "#37f2ff");
+  ctx.globalAlpha = 0.55;
+  ctx.beginPath();
+  ctx.arc(bx, by - domo * 0.7, domo, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  defesaCirculo(ctx, bx, by - domo * 0.7, cel * 0.13, "#ffffff");
+
+  // Entrada: seta vermelha deitada no chão onde os robôs surgem
+  const ini = segs[0];
+  const sx = ox + (ini.x0 + Math.cos(ini.ang) * 1.5) * cel;
+  const sy = oy + (ini.y0 + Math.sin(ini.ang) * 1.5) * cel * k;
+  const ang = ini.ang;
+
+  defesaNoChao(ctx, sx, sy, () => {
+    ctx.fillStyle = `rgba(255,84,112,${0.5 + pulso * 0.3})`;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(ang) * cel * 0.32, Math.sin(ang) * cel * 0.32);
+    ctx.lineTo(Math.cos(ang + 2.4) * cel * 0.32, Math.sin(ang + 2.4) * cel * 0.32);
+    ctx.lineTo(Math.cos(ang - 2.4) * cel * 0.32, Math.sin(ang - 2.4) * cel * 0.32);
+    ctx.closePath();
+    ctx.fill();
+  });
+}
+//@@ARQUIVO js/defesa/torres-desenho.js
+/* js/defesa/torres-desenho.js
+   TORRES EM PÉ (câmera inclinada, 4.42.0). (x, y) é o ponto do chão onde a torre está. A torre tem pedestal (cilindro),
+   cabeça redonda e cano(s) que apontam para o alvo; o cano é projetado na tela (um cano apontado para a frente fica curto).
+   A aparência muda a cada nível: 1 simples, 2 blindada com anel e canos reforçados, 3 dourada com brilho.
+*/
+
+// Cano: de (x, y) para a direção (dx, dy) já projetada na tela; `lado` desloca o cano para o lado (canos paralelos)
+function defesaCanoEmPe(ctx, x, y, ang, comp, largura, cor, recuo, lado = 0) {
+  const k = DEFESA_VISTA.inclinacao;
+  const dx = Math.cos(ang);
+  const dy = Math.sin(ang) * k;
+  const px = -Math.sin(ang) * lado;
+  const py = Math.cos(ang) * k * lado;
+  const x0 = x + px - dx * recuo;
+  const y0 = y + py - dy * recuo;
+
+  defesaLinha(ctx, x0, y0, x0 + dx * comp, y0 + dy * comp, largura, cor);
+
+  return { x: x0 + dx * comp, y: y0 + dy * comp };
+}
+
+function defesaDesenharTorre(ctx, t, x, y, cel, alpha = 1) {
+  const k = DEFESA_VISTA.inclinacao;
+  const dados = DEFESA_TORRES[t.tipo];
+  const n = t.nivel || 1;
+  const tempo = defesaJogo.relogio;
+  const recuo = (t.coice || 0) * cel * 0.5;
+  const cor = dados.cor;
+  const ouro = "#ffd23f";
+  const ang = t.ang;
+  const paraTras = Math.sin(ang) < 0;          // cano apontando para o fundo do mapa: fica atrás da cabeça
+  const alturaPedestal = cel * (0.2 + 0.035 * (n - 1));
+  const raio = cel * 0.34;
+
+  ctx.globalAlpha = alpha;
+
+  // sombra no chão e aura do nível 3
+  defesaNoChao(ctx, x, y, () => {
+    defesaSombraSuave(ctx, cel * 0.07, cel * 0.1, cel * 0.6, 0.6);
+
+    if (n >= 3) defesaCirculo(ctx, 0, 0, cel * (0.55 + 0.03 * Math.sin(tempo * 4)), "rgba(255,210,63,0.18)");
+  });
+
+  // placa de aço no chão, com a cor da torre na borda e rebites nos cantos
+  defesaNoChao(ctx, x, y, () => {
+    ctx.fillStyle = "#222b42";
+    ctx.strokeStyle = defesaRgba(cor, 0.65);
+    ctx.lineWidth = Math.max(1.5, cel * 0.035);
+    ctx.beginPath();
+    ctx.arc(0, 0, cel * 0.47, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.12)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, cel * 0.4, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let i = 0; i < 6; i += 1) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+
+      defesaCirculo(ctx, Math.cos(a) * cel * 0.43, Math.sin(a) * cel * 0.43, cel * 0.018, "#9fb4d8");
+    }
+  });
+
+  // melhoria recém-feita: anel de luz que sobe do chão
+  if (t.brilho > 0) {
+    const f = t.brilho / 0.7;
+
+    ctx.strokeStyle = `rgba(255,236,150,${0.8 * f})`;
+    ctx.lineWidth = Math.max(2, cel * 0.05);
+    defesaElipseNoChao(ctx, x, y, cel * (0.3 + 0.5 * (1 - f)));
+    ctx.stroke();
+    defesaBrilho(ctx, x, y - cel * 0.45 * (1 - f), cel * (0.5 + 0.2 * f), "#ffe9a8", 0.55 * f);
+  }
+
+  // pedestal
+  defesaCilindro(ctx, x, y, raio, alturaPedestal, n >= 3 ? "#2a2540" : "#1f2a44", n >= 3 ? ouro : cor, Math.max(1.5, cel * 0.04));
+
+  if (n >= 2) {
+    // faixa de blindagem com parafusos
+    ctx.strokeStyle = n >= 3 ? ouro : "#9fb4d8";
+    ctx.lineWidth = Math.max(1.5, cel * 0.03);
+    ctx.beginPath();
+    ctx.ellipse(x, y - alturaPedestal * 0.45, raio, raio * k, 0, 0, Math.PI);
+    ctx.stroke();
+
+    const parafusos = n >= 3 ? 7 : 4;
+
+    for (let i = 0; i < parafusos; i += 1) {
+      const a = (i + 0.5) / parafusos * Math.PI;
+
+      defesaCirculo(ctx, x + Math.cos(a) * raio * 0.98, y - alturaPedestal * 0.45 + Math.sin(a) * raio * k * 0.98, cel * 0.025, n >= 3 ? ouro : "#cfd8ee");
+    }
+  }
+
+  // luzes de estado no pedestal: uma por nível, piscando em sequência
+  for (let i = 0; i < n; i += 1) {
+    const a = Math.PI * (0.25 + 0.5 * (n === 1 ? 0.5 : i / (n - 1)));
+    const acesa = Math.sin(tempo * 3 + i * 1.3) > -0.3;
+
+    defesaCirculo(ctx, x + Math.cos(a) * raio * 1.0, y - alturaPedestal * 0.18 + Math.sin(a) * raio * k * 1.0, cel * 0.022, acesa ? (n >= 3 ? ouro : cor) : "#2a3350");
+  }
+
+  const cx = x;
+  const cy = y - alturaPedestal - cel * 0.12;          // centro da cabeça
+
+  if (t.tipo === "gelo") {
+    // cristal de gelo flutuando sobre o pedestal, com estilhaços girando em volta
+    const alt = cel * (0.3 + 0.05 * n);
+    const largura = alt * 0.55;
+    const flutua = Math.sin(tempo * 2.2) * cel * 0.02;
+    const topoY = cy - alt * 1.1 + flutua;
+    const baseY = cy + alt * 0.1 + flutua;
+    const cacos = n === 1 ? 0 : n === 2 ? 3 : 5;
+
+    const orbita = (frente) => {
+      for (let i = 0; i < cacos; i += 1) {
+        const a = tempo * (n >= 3 ? 1.6 : 0.8) + (i / cacos) * Math.PI * 2;
+
+        if ((Math.sin(a) >= 0) !== frente) continue;
+
+        defesaCirculo(ctx, cx + Math.cos(a) * cel * 0.3, cy - alt * 0.4 + Math.sin(a) * cel * 0.3 * k + flutua, cel * 0.05, n >= 3 ? "#ffffff" : cor);
+      }
+    };
+
+    defesaBrilho(ctx, cx, cy - alt * 0.5, cel * (0.45 + 0.05 * n), "#8fd9ff", 0.35);
+    orbita(false);
+
+    const g = ctx.createLinearGradient(cx - largura, 0, cx + largura, 0);
+
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.5, "#bfeeff");
+    g.addColorStop(1, "#5aa8d6");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(cx, topoY);
+    ctx.lineTo(cx + largura, (topoY + baseY) / 2);
+    ctx.lineTo(cx, baseY);
+    ctx.lineTo(cx - largura, (topoY + baseY) / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = cor;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.7)";
+    ctx.beginPath();
+    ctx.moveTo(cx, topoY);
+    ctx.lineTo(cx, baseY);
+    ctx.moveTo(cx - largura, (topoY + baseY) / 2);
+    ctx.lineTo(cx + largura, (topoY + baseY) / 2);
+    ctx.stroke();
+    orbita(true);
+  } else if (t.tipo === "laser") {
+    defesaTorreLaser(ctx, t, cx, cy, cel, n, cor);
+  } else if (t.tipo === "tesla") {
+    defesaTorreTesla(ctx, t, cx, cy, cel, n, cor);
+  } else if (t.tipo === "chama") {
+    defesaTorreChama(ctx, t, cx, cy, cel, n, cor, recuo);
+  } else if (t.tipo === "apoio") {
+    defesaTorreApoio(ctx, t, cx, cy, cel, n, cor);
+  } else {
+    const cabeca = cel * ({ atiradora: 0.17, metralhadora: 0.17, canhao: 0.2, sniper: 0.15 }[t.tipo] + 0.015 * n);
+    let ponta = { x: cx, y: cy };
+
+    const canos = () => {
+      if (t.tipo === "atiradora") {
+        ponta = defesaCanoEmPe(ctx, cx, cy, ang, cel * (0.34 + 0.05 * n), cel * (0.1 + 0.02 * n), cor, recuo);
+
+        if (n >= 2) {
+          defesaCanoEmPe(ctx, cx, cy, ang, cel * 0.26, cel * 0.06, "#cfd8ee", recuo, -cel * 0.12);
+          defesaCanoEmPe(ctx, cx, cy, ang, cel * 0.26, cel * 0.06, "#cfd8ee", recuo, cel * 0.12);
+        }
+
+        if (n >= 3) defesaCirculo(ctx, ponta.x, ponta.y, cel * 0.06, ouro);
+      } else if (t.tipo === "metralhadora") {
+        const qtd = n + 1;
+
+        for (let i = 0; i < qtd; i += 1) {
+          ponta = defesaCanoEmPe(ctx, cx, cy, ang, cel * 0.36, cel * 0.065, i % 2 ? "#cfd8ee" : cor, recuo, (i - (qtd - 1) / 2) * cel * 0.1);
+        }
+      } else if (t.tipo === "canhao") {
+        ponta = defesaCanoEmPe(ctx, cx, cy, ang, cel * (0.3 + 0.04 * n), cel * (0.2 + 0.02 * n), cor, recuo);
+        defesaCirculo(ctx, ponta.x, ponta.y, cel * 0.1, "#2a1608", "#ffb27a", 1.5);
+
+        if (n >= 3) {
+          defesaCanoEmPe(ctx, cx, cy, ang, cel * 0.22, cel * 0.1, ouro, recuo, -cel * 0.2);
+          defesaCanoEmPe(ctx, cx, cy, ang, cel * 0.22, cel * 0.1, ouro, recuo, cel * 0.2);
+        }
+      } else if (t.tipo === "sniper") {
+        ponta = defesaCanoEmPe(ctx, cx, cy, ang, cel * (0.46 + 0.06 * n), cel * 0.07, cor, recuo);
+
+        if (n >= 3) {
+          ctx.strokeStyle = "rgba(255,60,60,0.4)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(ponta.x, ponta.y);
+          ctx.lineTo(ponta.x + Math.cos(ang) * cel * 1.4, ponta.y + Math.sin(ang) * k * cel * 1.4);
+          ctx.stroke();
+        }
+      }
+    };
+
+    if (paraTras) canos();
+
+    defesaCirculo(ctx, cx, cy, cabeca, "#141b30", cor, 1.5);
+    defesaCirculo(ctx, cx - cabeca * 0.2, cy - cabeca * 0.25, cabeca * 0.5, defesaMisturar(cor, "#1b2440", 0.4));
+
+    if (t.tipo === "sniper") {
+      // luneta no alto da cabeça
+      defesaLinha(ctx, cx - cabeca * 0.7, cy - cabeca * 1.05, cx + cabeca * 0.7, cy - cabeca * 1.05, cel * 0.07, "#cfd8ee");
+      defesaCirculo(ctx, cx + cabeca * 0.75, cy - cabeca * 1.05, cel * 0.04, "#0b1020", "#cfd8ee", 1);
+    }
+
+    if (n >= 2 && t.tipo !== "sniper") defesaCirculo(ctx, cx - cabeca * 0.95, cy - cabeca * 0.2, cel * 0.05, n >= 3 ? ouro : "#cfd8ee");
+
+    if (!paraTras) canos();
+
+    // clarão na boca do cano logo depois do tiro
+    if (t.coice > 0) {
+      const f = Math.min(1, t.coice / 0.12);
+
+      defesaBrilho(ctx, ponta.x + Math.cos(ang) * cel * 0.1, ponta.y + Math.sin(ang) * k * cel * 0.1, cel * (0.18 + 0.22 * f), "#ffe9a8", 0.9 * f);
+    }
+  }
+
+  // antena com luz piscando (nível 2 em diante) e faíscas douradas em órbita (nível 3)
+  if (n >= 2 && t.tipo !== "gelo" && t.tipo !== "tesla") {
+    defesaLinha(ctx, cx - cel * 0.2, cy - cel * 0.02, cx - cel * 0.26, cy - cel * 0.34, Math.max(1, cel * 0.02), "#9fb4d8");
+    defesaCirculo(ctx, cx - cel * 0.26, cy - cel * 0.34, cel * 0.028, Math.sin(tempo * 5) > 0 ? "#ff5470" : "#5a2030");
+  }
+
+  if (n >= 3) {
+    for (let i = 0; i < 2; i += 1) {
+      const a = tempo * 2.2 + i * Math.PI;
+
+      defesaBrilho(ctx, cx + Math.cos(a) * cel * 0.3, cy - cel * 0.1 + Math.sin(a) * cel * 0.3 * k, cel * 0.07, ouro, 0.9);
+    }
+  }
+
+  // ramo escolhido no nível 3: emblema flutuando sobre a torre (triângulo = ramo A, losango = ramo B)
+  if (t.ramo) {
+    const ey = cy - cel * 0.66 + Math.sin(tempo * 2.5) * cel * 0.02;
+    const er = cel * 0.065;
+
+    defesaBrilho(ctx, cx, ey, cel * 0.2, ouro, 0.45);
+    ctx.fillStyle = ouro;
+    ctx.strokeStyle = "#3a2a08";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+
+    if (t.ramo === "a") {
+      ctx.moveTo(cx, ey - er);
+      ctx.lineTo(cx + er, ey + er * 0.8);
+      ctx.lineTo(cx - er, ey + er * 0.8);
+    } else {
+      ctx.moveTo(cx, ey - er);
+      ctx.lineTo(cx + er * 0.8, ey);
+      ctx.lineTo(cx, ey + er);
+      ctx.lineTo(cx - er * 0.8, ey);
+    }
+
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  if (t.foco) {
+    // mira vermelha no chão em volta da torre: está priorizando os robôs grandes
+    ctx.strokeStyle = "rgba(255,70,90,0.9)";
+    ctx.lineWidth = Math.max(1.5, cel * 0.04);
+    ctx.setLineDash([cel * 0.1, cel * 0.08]);
+    defesaElipseNoChao(ctx, x, y, cel * 0.46);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    defesaCirculo(ctx, x + cel * 0.3, y - alturaPedestal - cel * 0.3, cel * 0.06, "#ff465a");
+  }
+
+  // ataque de robô grande: clarão, barra de integridade, fumaça e fogo quando está quase caindo
+  if (t.flashDano > 0) defesaBrilho(ctx, x, y - cel * 0.4, cel * 0.6, "#ff4d6d", 0.55 * (t.flashDano / 0.2));
+
+  if (t.vida < t.vidaMax) {
+    const frac = Math.max(0, t.vida / t.vidaMax);
+    const larg = cel * 0.62;
+    const by = cy - cel * 0.92;
+
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.fillRect(cx - larg / 2 - 1, by - 1, larg + 2, 6);
+    ctx.fillStyle = frac > 0.5 ? "#7dffb0" : frac > 0.25 ? "#ffd23f" : "#ff5470";
+    ctx.fillRect(cx - larg / 2, by, larg * frac, 4);
+
+    if (frac < 0.5) {
+      for (let i = 0; i < 2; i += 1) {
+        const f = (tempo * 1.2 + i * 0.5) % 1;
+
+        ctx.fillStyle = `rgba(55,55,65,${0.5 * (1 - f)})`;
+        ctx.beginPath();
+        ctx.arc(cx + Math.sin(tempo * 4 + i) * cel * 0.06, cy - cel * (0.1 + f * 0.5), cel * (0.05 + f * 0.1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    if (frac < 0.25 && Math.sin(tempo * 20) > 0) defesaBrilho(ctx, cx + cel * 0.08, cy - cel * 0.05, cel * 0.2, "#ff9a3a", 0.8);
+  }
+
+  // desligada por pulso EMP: faíscas azuis e um "X" apagado
+  if (t.desligada > 0) {
+    defesaBrilho(ctx, x, y - cel * 0.4, cel * 0.5, "#8fd9ff", 0.3 + 0.2 * Math.sin(tempo * 30));
+    ctx.strokeStyle = "rgba(190,230,255,0.9)";
+    ctx.lineWidth = Math.max(1, cel * 0.02);
+
+    for (let i = 0; i < 3; i += 1) {
+      const a = Math.random() * Math.PI * 2;
+
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a) * cel * 0.1, y - cel * 0.4 + Math.sin(a) * cel * 0.1);
+      ctx.lineTo(x + Math.cos(a + 0.4) * cel * 0.3, y - cel * 0.4 + Math.sin(a + 0.4) * cel * 0.3);
+      ctx.stroke();
+    }
+  }
+
+  ctx.globalAlpha = 1;
+}
+
+// ----- Torres novas (4.43.0) -----
+
+// Laser: cabeça escura com lente que gira para o alvo; a lente acende e cresce quando o feixe esquenta
+function defesaTorreLaser(ctx, t, cx, cy, cel, n, cor) {
+  const k = DEFESA_VISTA.inclinacao;
+  const tempo = defesaJogo.relogio;
+  const ativo = Boolean(t.feixes && t.feixes.length);
+  const forca = ativo ? Math.min(1, (t.feixeForca || 1) / 3) : 0;
+  const r = cel * (0.17 + 0.015 * n);
+
+  for (const lado of [-1, 1]) {
+    const px = cx + lado * cel * (0.2 + 0.015 * n);
+
+    defesaLinha(ctx, px, cy + cel * 0.1, px, cy - cel * 0.08, cel * 0.065, "#2a2f4a");
+    defesaCirculo(ctx, px, cy - cel * 0.11, cel * 0.04, ativo ? cor : "#6a3a66", "#141b30", 1);
+    if (n >= 2) defesaCirculo(ctx, px, cy - cel * 0.2, cel * 0.025, ativo ? "#ffffff" : "#8a5a86");
+  }
+
+  defesaCirculo(ctx, cx, cy, r, "#141b30", cor, 1.5);
+
+  const lx = cx + Math.cos(t.ang) * r * 0.5;
+  const ly = cy + Math.sin(t.ang) * k * r * 0.5 - r * 0.1;
+  const lr = r * (0.5 + 0.2 * forca);
+
+  defesaBrilho(ctx, lx, ly, lr * (2 + 1.5 * forca), cor, ativo ? 0.45 + 0.4 * forca : 0.15);
+  defesaCirculo(ctx, lx, ly, lr, ativo ? defesaMisturar(cor, "#ffffff", 0.4 + 0.4 * forca) : "#4a2a48", "#0b1020", 1);
+  defesaCirculo(ctx, lx, ly, lr * 0.4, ativo ? "#ffffff" : "#8a5a86");
+
+  ctx.strokeStyle = defesaRgba(cor, 0.7);
+  ctx.lineWidth = Math.max(1, cel * 0.02);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, r * 1.25, r * 1.25 * k, 0, tempo * 2, tempo * 2 + Math.PI * 1.2);
+  ctx.stroke();
+}
+
+// Tesla: bobina de anéis de cobre com esfera no topo soltando faíscas
+function defesaTorreTesla(ctx, t, cx, cy, cel, n, cor) {
+  const tempo = defesaJogo.relogio;
+  const ativo = t.coice > 0;
+  const aneis = 2 + n;
+  const topo = cy - cel * (0.3 + 0.05 * n);
+
+  defesaLinha(ctx, cx, cy + cel * 0.1, cx, topo, cel * 0.07, "#2a2f4a");
+
+  for (let i = 0; i < aneis; i += 1) {
+    const u = i / aneis;
+    const ay = cy + cel * 0.08 - u * (cy + cel * 0.08 - topo) * 0.92;
+    const rx = cel * (0.2 - 0.09 * u);
+
+    ctx.strokeStyle = "#c97a2e";
+    ctx.lineWidth = Math.max(2, cel * 0.045);
+    ctx.beginPath();
+    ctx.ellipse(cx, ay, rx, rx * 0.38, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,225,170,0.6)";
+    ctx.lineWidth = Math.max(1, cel * 0.012);
+    ctx.beginPath();
+    ctx.ellipse(cx, ay - cel * 0.01, rx, rx * 0.38, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  const er = cel * (0.085 + 0.012 * n);
+  const pulso = 0.7 + 0.3 * Math.sin(tempo * 9);
+
+  defesaBrilho(ctx, cx, topo, er * (3 + (ativo ? 2 : 0)), cor, (ativo ? 0.9 : 0.4) * pulso);
+  defesaCirculo(ctx, cx, topo, er, defesaMisturar(cor, "#ffffff", 0.45), "#1b2440", 1.2);
+
+  // faíscas curtas em volta da esfera
+  const faiscas = ativo ? 4 : 1 + (Math.floor(tempo * 6) % 2);
+
+  ctx.strokeStyle = ativo ? "#ffffff" : defesaRgba(cor, 0.9);
+  ctx.lineWidth = Math.max(1, cel * 0.015);
+
+  for (let i = 0; i < faiscas; i += 1) {
+    const a = Math.random() * Math.PI * 2;
+    const m = er * (1.5 + Math.random() * 1.6);
+
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * er, topo + Math.sin(a) * er);
+    ctx.lineTo(cx + Math.cos(a + 0.2) * m * 0.6, topo + Math.sin(a + 0.2) * m * 0.6);
+    ctx.lineTo(cx + Math.cos(a - 0.1) * m, topo + Math.sin(a - 0.1) * m);
+    ctx.stroke();
+  }
+}
+
+// Lança-chamas: tanque nas costas, bico apontado e chama-piloto; o ramo veneno tem tanque e chama verdes
+function defesaTorreChama(ctx, t, cx, cy, cel, n, cor, recuo) {
+  const k = DEFESA_VISTA.inclinacao;
+  const tempo = defesaJogo.relogio;
+  const veneno = t.ramo === "b";
+  const tanque = veneno ? "#3f8f2a" : "#8a2e1a";
+  const fogo = veneno ? "#7dff4a" : "#ff9a3a";
+  const paraTras = Math.sin(t.ang) < 0;
+  const r = cel * (0.17 + 0.012 * n);
+
+  // tanques de combustível atrás da cabeça
+  for (let i = 0; i < Math.min(2, n); i += 1) {
+    const tx = cx + (i === 0 ? -1 : 1) * cel * 0.17;
+
+    defesaCilindro(ctx, tx, cy + cel * 0.1, cel * 0.085, cel * 0.2, tanque, "#2a0c06", 1.2);
+    defesaCirculo(ctx, tx, cy - cel * 0.12, cel * 0.03, "#cfd8ee");
+  }
+
+  const bico = () => defesaCanoEmPe(ctx, cx, cy, t.ang, cel * (0.3 + 0.03 * n), cel * 0.1, "#444c66", recuo);
+  let ponta = { x: cx, y: cy };
+
+  if (paraTras) ponta = bico();
+
+  defesaCirculo(ctx, cx, cy, r, "#1b1218", cor, 1.5);
+  defesaCirculo(ctx, cx - r * 0.2, cy - r * 0.25, r * 0.45, defesaMisturar(cor, "#241018", 0.4));
+
+  if (!paraTras) ponta = bico();
+
+  // chama-piloto sempre acesa; grande quando está atirando
+  const f = t.chamando > 0 ? 1 : 0;
+  const bx = ponta.x + Math.cos(t.ang) * cel * 0.05;
+  const by = ponta.y + Math.sin(t.ang) * k * cel * 0.05;
+
+  defesaBrilho(ctx, bx, by, cel * (0.12 + 0.2 * f + 0.02 * Math.sin(tempo * 25)), fogo, 0.55 + 0.4 * f);
+  defesaCirculo(ctx, bx, by, cel * (0.035 + 0.03 * f), "#ffe9a8");
+}
+
+// Apoio: mastro com antena parabólica girando e emissor que pulsa; ramos: caixas de munição douradas ou escotilha de minas
+function defesaTorreApoio(ctx, t, cx, cy, cel, n, cor) {
+  const tempo = defesaJogo.relogio;
+  const topo = cy - cel * (0.3 + 0.03 * n);
+  const pulso = 0.6 + 0.4 * Math.sin(tempo * 4);
+
+  defesaLinha(ctx, cx, cy + cel * 0.1, cx, topo, cel * 0.05, "#2a2f4a");
+
+  // antena parabólica: a "largura" varia como se girasse
+  const giro = tempo * 1.4;
+  const larg = cel * (0.14 + 0.05 * n) * (0.35 + 0.65 * Math.abs(Math.cos(giro)));
+  const ay = cy - cel * 0.12;
+
+  ctx.fillStyle = "#cfd8ee";
+  ctx.strokeStyle = "#5a6788";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(cx + Math.sin(giro) * cel * 0.05, ay, larg, cel * (0.07 + 0.01 * n), -0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  if (n >= 2) {
+    ctx.beginPath();
+    ctx.ellipse(cx - cel * 0.14, ay + cel * 0.1, larg * 0.6, cel * 0.05, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  defesaBrilho(ctx, cx, topo, cel * 0.3, cor, 0.35 + 0.4 * pulso);
+  defesaCirculo(ctx, cx, topo, cel * (0.07 + 0.008 * n), defesaMisturar(cor, "#ffffff", 0.4 * pulso), "#14301f", 1.2);
+
+  if (t.ramo === "b") {
+    // intendente: caixas douradas ao lado do pedestal
+    for (const lado of [-1, 1]) {
+      const bx = cx + lado * cel * 0.26;
+      const by = cy + cel * 0.2;
+
+      ctx.fillStyle = "#e0b43a";
+      ctx.strokeStyle = "#5a410a";
+      ctx.lineWidth = 1;
+      ctx.fillRect(bx - cel * 0.06, by - cel * 0.05, cel * 0.12, cel * 0.1);
+      ctx.strokeRect(bx - cel * 0.06, by - cel * 0.05, cel * 0.12, cel * 0.1);
+      ctx.fillStyle = "#fff0b0";
+      ctx.fillRect(bx - cel * 0.06, by - cel * 0.05, cel * 0.12, cel * 0.025);
+    }
+  } else if (t.ramo === "a") {
+    // minador: escotilha redonda no chão com a luz vermelha das minas
+    defesaNoChao(ctx, cx + cel * 0.27, cy + cel * 0.34, () => {
+      defesaCirculo(ctx, 0, 0, cel * 0.1, "#161a26", "#7d879f", Math.max(1.5, cel * 0.03));
+    });
+    defesaCirculo(ctx, cx + cel * 0.27, cy + cel * 0.32, cel * 0.03, Math.sin(tempo * 6) > 0 ? "#ff3b3b" : "#5a1a1a");
+  }
+}
+//@@ARQUIVO js/defesa/robos-desenho/pecas.js
+/* js/defesa/robos-desenho/pecas.js
+   PEÇAS DE AÇO dos robôs: pinça, perna articulada e corpo oval (usadas pelos desenhos de cada tipo).
+*/
+
+// Pinça de aço: duas garras curvas que se abrem e fecham (abre: 0 = fechada, 1 = bem aberta)
+function defesaPinca(ctx, x, y, ang, tam, abre, largura, aco) {
+  const dx = Math.cos(ang);
+  const dy = Math.sin(ang);
+  const px = -dy;
+  const py = dx;
+
+  ctx.lineCap = "round";
+
+  for (const lado of [-1, 1]) {
+    const bx = x + px * lado * largura * 0.3;
+    const by = y + py * lado * largura * 0.3;
+    const cx = x + dx * tam * 0.55 + px * lado * tam * (0.3 + 0.35 * abre);
+    const cy = y + dy * tam * 0.55 + py * lado * tam * (0.3 + 0.35 * abre);
+    const tx = x + dx * tam + px * lado * tam * (0.04 + 0.3 * abre);
+    const ty = y + dy * tam + py * lado * tam * (0.04 + 0.3 * abre);
+
+    for (const [w, c] of [[largura * 0.8 + 2, "#0b0f1a"], [largura * 0.8, aco], [Math.max(1, largura * 0.18), "rgba(255,255,255,0.55)"]]) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.quadraticCurveTo(cx, cy, tx, ty);
+      ctx.stroke();
+    }
+
+    defesaCirculo(ctx, tx, ty, Math.max(1, largura * 0.2), "#f4f8ff");     // ponta afiada brilhando
+  }
+
+  ctx.lineCap = "butt";
+}
+
+// Perna de aço articulada: coxa, canela com pistão hidráulico, junta parafusada e pinça no lugar do pé.
+// A pinça abre quando o pé está levantado e fecha ao pisar (a não ser que "abre" seja informado).
+function defesaPerna(ctx, x0, y0, x1, y1, dobra, largura, cor, abre) {
+  const mx = (x0 + x1) / 2;
+  const my = (y0 + y1) / 2;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const comp = Math.hypot(dx, dy) || 1;
+  const jx = mx - (dy / comp) * dobra;
+  const jy = my + (dx / comp) * dobra;
+  const aco = defesaMisturar(cor, "#b4bfd6", 0.55);
+  const escuro = defesaMisturar(cor, "#0b0f1a", 0.3);
+
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  // pistão hidráulico acompanhando a perna
+  const nx = -(jy - y0);
+  const ny = jx - x0;
+  const nc = Math.hypot(nx, ny) || 1;
+  const off = largura * 0.85;
+
+  ctx.strokeStyle = "rgba(10,14,24,0.85)";
+  ctx.lineWidth = Math.max(1.5, largura * 0.32);
+  ctx.beginPath();
+  ctx.moveTo(x0 + (jx - x0) * 0.25 + (nx / nc) * off, y0 + (jy - y0) * 0.25 + (ny / nc) * off);
+  ctx.lineTo(jx + (x1 - jx) * 0.35 + (nx / nc) * off * 0.4, jy + (y1 - jy) * 0.35 + (ny / nc) * off * 0.4);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(220,230,255,0.7)";
+  ctx.lineWidth = Math.max(1, largura * 0.12);
+  ctx.stroke();
+
+  // coxa (mais grossa) e canela (mais fina), cada uma com contorno, aço e brilho
+  for (const [ax, ay, bx, by, w] of [[x0, y0, jx, jy, largura], [jx, jy, x1, y1, largura * 0.78]]) {
+    for (const [ww, c] of [[w + 2.5, "rgba(5,8,16,0.9)"], [w, escuro], [w * 0.66, aco], [Math.max(1, w * 0.18), "rgba(255,255,255,0.45)"]]) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = ww;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+    }
+  }
+
+  ctx.lineCap = "butt";
+
+  // junta do joelho e do quadril com parafuso
+  for (const [jx0, jy0, r] of [[jx, jy, largura * 0.85], [x0, y0, largura * 0.8]]) {
+    defesaCirculo(ctx, jx0, jy0, r, aco, "#0b0f1a", 1.2);
+    defesaCirculo(ctx, jx0, jy0, r * 0.42, "#2a3350");
+    defesaCirculo(ctx, jx0 - r * 0.15, jy0 - r * 0.15, r * 0.14, "#f4f8ff");
+  }
+
+  const levanta = Math.max(0, Math.min(1, -y1 / Math.max(1, largura * 3)));
+  const angCanela = Math.atan2(y1 - jy, x1 - jx);
+
+  defesaPinca(ctx, x1, y1, Math.atan2(Math.sin(angCanela) + 0.25, Math.cos(angCanela) + 0.35), largura * 3.2, abre === undefined ? 0.2 + levanta * 0.8 : abre, largura, aco);
+}
+
+// Corpo oval de aço: luz do alto, aro chanfrado, linha de junção do casco e rebites
+function defesaOval(ctx, x, y, rx, ry, cor, contorno, linha = 1.5) {
+  const g = ctx.createRadialGradient(x - rx * 0.35, y - ry * 0.45, Math.min(rx, ry) * 0.1, x, y, Math.max(rx, ry));
+
+  g.addColorStop(0, defesaMisturar(cor, "#ffffff", 0.5));
+  g.addColorStop(0.5, cor);
+  g.addColorStop(1, defesaMisturar(cor, "#000000", 0.5));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (contorno) {
+    ctx.strokeStyle = contorno;
+    ctx.lineWidth = linha;
+    ctx.stroke();
+  }
+
+  if (Math.min(rx, ry) < 4) return;
+
+  // brilho no aro de cima e sombra no de baixo
+  ctx.lineWidth = Math.max(1, Math.min(rx, ry) * 0.09);
+  ctx.strokeStyle = "rgba(255,255,255,0.4)";
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx * 0.9, ry * 0.9, 0, Math.PI * 1.05, Math.PI * 1.75);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(0,0,0,0.35)";
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx * 0.9, ry * 0.9, 0, Math.PI * 0.05, Math.PI * 0.75);
+  ctx.stroke();
+
+  // emenda do casco e rebites
+  if (rx > 9) {
+    ctx.strokeStyle = "rgba(0,0,0,0.3)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(x, y + ry * 0.1, rx * 0.97, ry * 0.5, 0, Math.PI * 0.08, Math.PI * 0.92);
+    ctx.stroke();
+
+    for (const a of [0.2, 0.5, 0.8]) defesaCirculo(ctx, x + Math.cos(Math.PI * a) * rx * 0.78, y + Math.sin(Math.PI * a) * ry * 0.78, Math.max(0.8, rx * 0.035), "#cfd8ee");
+  }
+}
+//@@ARQUIVO js/defesa/robos-desenho/voadores.js
+/* js/defesa/robos-desenho/voadores.js
+   Desenho dos robôs que voam: o batedor (drone) e o zangão (voador blindado). Recebem o contexto comum c montado em desenhar.js.
+*/
+
+// Batedor: drone com corpo redondo, dois rotores girando, pinças recolhidas e antena com luz.
+function defesaRoboBatedor(ctx, r, c) {
+  const { t, rad, cor, olho, altura, ex } = c;
+
+  // drone: corpo redondo flutuando, dois rotores girando nos lados
+  const cy = -altura - rad * 0.6;
+
+  for (const lx of [-1, 1]) {
+    const px = lx * rad * 0.95;
+    const py = cy - rad * 0.2;
+    const giro = Math.sin(t * 40 + lx) * 0.5 + 0.5;
+
+    defesaLinha(ctx, 0, cy, px, py, rad * 0.14, "#2a3350");
+    ctx.fillStyle = "rgba(190,215,255,0.25)";
+    ctx.beginPath();
+    ctx.ellipse(px, py - rad * 0.05, rad * 0.62, rad * 0.16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = `rgba(235,244,255,${0.55 + giro * 0.4})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(px - rad * 0.55 * (0.4 + giro * 0.6), py - rad * 0.05);
+    ctx.lineTo(px + rad * 0.55 * (0.4 + giro * 0.6), py - rad * 0.05);
+    ctx.stroke();
+  }
+
+  // pinças recolhidas embaixo, como o trem de pouso de um drone
+  for (const lx of [-1, 1]) {
+    defesaPerna(ctx, lx * rad * 0.3, cy + rad * 0.45, lx * rad * 0.55, cy + rad * 1.05 + Math.sin(t * 4 + lx) * rad * 0.06, rad * 0.14 * lx, rad * 0.1, "#1f2740", 0.25 + 0.2 * Math.sin(t * 5 + lx));
+  }
+
+  defesaCirculo(ctx, 0, cy, rad * 0.64, cor, "#14301f", 1.5);
+  defesaOlho(ctx, rad * 0.3 * ex, cy - rad * 0.02, rad * 0.22, olho);
+
+  // antena com luz piscando e um facho de busca para o chão
+  defesaLinha(ctx, -rad * 0.2, cy - rad * 0.6, -rad * 0.45, cy - rad * 1.1, Math.max(1, rad * 0.06), "#9fb4d8");
+  defesaCirculo(ctx, -rad * 0.45, cy - rad * 1.1, rad * 0.09, Math.sin(t * 9 + r.fase) > 0 ? "#ff5470" : "#5a2030");
+  ctx.fillStyle = "rgba(255,255,200,0.1)";
+  ctx.beginPath();
+  ctx.moveTo(rad * 0.2, cy + rad * 0.5);
+  ctx.lineTo(rad * 0.9, -altura * 0.1);
+  ctx.lineTo(-rad * 0.3, -altura * 0.1);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Zangão: voador blindado com asas batendo, corpo em gota e ferrão brilhante.
+function defesaRoboZangao(ctx, r, c) {
+  const { t, rad, cor, olho, altura, ex } = c;
+
+  // voador blindado: asas batendo, corpo em gota e ferrão
+  const cy = -altura - rad * 0.55;
+  const bate = Math.sin(t * 22 + r.fase);
+
+  ctx.fillStyle = "rgba(190,220,255,0.45)";
+  for (const [dx, esc] of [[-0.25, 0.8], [0.1, 1]]) {
+    ctx.beginPath();
+    ctx.ellipse(dx * rad, cy - rad * (0.55 + 0.15 * bate), rad * 0.9 * esc, rad * (0.22 + 0.2 * Math.abs(bate)), -0.15, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  defesaLinha(ctx, -rad * 0.9, cy + rad * 0.05, -rad * 1.35, cy + rad * 0.25, rad * 0.16, "#2a3350");
+  for (const lx of [-0.5, 0, 0.5]) {
+    defesaPerna(ctx, lx * rad, cy + rad * 0.35, lx * rad * 1.2 + rad * 0.15, cy + rad * 1.0 + Math.sin(t * 6 + lx * 4) * rad * 0.07, rad * 0.1, rad * 0.09, "#3a2410", 0.3);
+  }
+
+  defesaOval(ctx, 0, cy, rad * 1.0, rad * 0.6, cor, "#3a2410", 1.5);
+  defesaCirculo(ctx, rad * 0.55 * (ex ? 1 : 0.2), cy - rad * 0.05, rad * 0.3, "#2a3350");
+  defesaOlho(ctx, rad * 0.62 * ex, cy - rad * 0.05, rad * 0.16, olho);
+
+  // listras de alerta no abdômen e ponta do ferrão brilhando
+  ctx.strokeStyle = "rgba(60,30,8,0.75)";
+  ctx.lineWidth = Math.max(1.5, rad * 0.13);
+
+  for (const dx of [-0.55, -0.15]) {
+    ctx.beginPath();
+    ctx.ellipse(dx * rad, cy, rad * 0.14, rad * 0.5, 0, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+  }
+
+  defesaBrilho(ctx, -rad * 1.38, cy + rad * 0.26, rad * 0.3, "#ff5470", 0.5 + 0.3 * Math.sin(t * 8));
+}
+//@@ARQUIVO js/defesa/robos-desenho/andadores.js
+/* js/defesa/robos-desenho/andadores.js
+   Desenho dos robôs que andam: soldado (bípede), tanque (aranha pesada) e os de apoio (escudeiro e curandeiro).
+*/
+
+// Soldado: bípede com pernas alternando, tronco, cabeça com visor e braço armado.
+function defesaRoboSoldado(ctx, r, c) {
+  const { rad, cor, olho, passo, trote, ex } = c;
+
+  // bípede: pernas alternando, tronco, cabeça com visor e braço armado
+  const s = Math.sin(passo);
+  const quadril = -rad * 0.95 - trote;
+
+  for (const [fase, cp] of [[-1, "#1f2740"], [1, "#2a3350"]]) {
+    const levanta = Math.max(0, Math.cos(passo * fase)) * rad * 0.3;
+
+    defesaPerna(ctx, fase * rad * 0.05, quadril, s * fase * rad * 0.7, -levanta, rad * 0.28, rad * 0.2, cp);
+  }
+
+  defesaLinha(ctx, rad * 0.15, quadril - rad * 0.45, rad * 0.95 * (ex ? 1 : 0.4), quadril - rad * 0.2, rad * 0.16, "#3a4566");
+  defesaLinha(ctx, rad * 0.5 * (ex ? 1 : 0.4), quadril - rad * 0.22, rad * 1.1 * (ex ? 1 : 0.4), quadril - rad * 0.2, rad * 0.1, "#cfd8ee");
+  defesaOval(ctx, 0, quadril - rad * 0.55, rad * 0.6, rad * 0.7, cor, "#4a2a0c", 1.5);
+  defesaOval(ctx, rad * 0.05 * ex, quadril - rad * 0.5, rad * 0.32, rad * 0.4, "#c97a2e");
+  defesaCirculo(ctx, rad * 0.1 * ex, quadril - rad * 1.45, rad * 0.4, "#6b7388", "#2a3350", 1.5);
+  defesaOlho(ctx, rad * 0.3 * ex, quadril - rad * 1.45, rad * 0.17, olho);
+
+  // crista do capacete, mochila e ombreira
+  defesaLinha(ctx, rad * 0.05 * ex, quadril - rad * 1.8, -rad * 0.2, quadril - rad * 1.65, rad * 0.1, "#ff5470");
+  defesaOval(ctx, -rad * 0.5, quadril - rad * 0.65, rad * 0.2, rad * 0.4, "#4a5575", "#1f2740", 1);
+  defesaOval(ctx, rad * 0.25 * ex, quadril - rad * 0.95, rad * 0.22, rad * 0.16, "#c97a2e", "#4a2a0c", 1);
+}
+
+// Tanque: aranha pesada com oito pernas, corpo oval, torre e duas garras grandes.
+function defesaRoboTanque(ctx, r, c) {
+  const { t, rad, cor, olho, passo, lado, trote, ex } = c;
+
+  // aranha pesada: quatro pernas de cada lado, corpo oval e torre
+  const quadril = -rad * 0.85 - trote;
+  const pernas = (cp, lado2, esc) => {
+    for (let i = 0; i < 4; i += 1) {
+      const fase = Math.sin(passo * 0.9 + i * 1.6 + (lado2 > 0 ? 1.2 : 0));
+      const hx = (i - 1.5) * rad * 0.5;
+      const levanta = Math.max(0, Math.cos(passo * 0.9 + i * 1.6 + (lado2 > 0 ? 1.2 : 0))) * rad * 0.22;
+
+      defesaPerna(ctx, hx, quadril, hx + (i - 1.5) * rad * 0.3 * esc + fase * rad * 0.28, -levanta, rad * 0.4 * esc, rad * 0.15, cp);
+    }
+  };
+
+  pernas("#2e0e16", -1, 1.1);                            // pernas do lado de lá
+  defesaOval(ctx, 0, quadril - rad * 0.1, rad * 1.05, rad * 0.62, cor, "#4a1520", 2);
+  pernas("#4a1520", 1, 1.25);                            // pernas do lado de cá, na frente do corpo
+
+  // duas garras grandes na frente, abrindo e fechando como as de um caranguejo
+  for (const [lado2, dyp] of [[-1, -0.2], [1, 0.05]]) {
+    const ab = 0.55 + 0.45 * Math.sin(t * 3.2 + lado2 * 1.4 + r.fase);
+    const gx = (ex ? 1.55 : 0.5) * rad;
+
+    defesaPerna(ctx, rad * 0.75 * (ex ? 1 : 0.5), quadril - rad * (0.25 - dyp), gx, -rad * (0.55 - dyp * 0.6) - Math.abs(Math.sin(passo)) * rad * 0.08, rad * 0.35 * lado2, rad * 0.17, lado2 < 0 ? "#2e0e16" : "#5a1a28", ab);
+  }
+  defesaOval(ctx, -rad * 0.1, quadril - rad * 0.62, rad * 0.45, rad * 0.32, "#7a2335", "#2a0c14", 1.5);
+  defesaLinha(ctx, rad * 0.1, quadril - rad * 0.65, rad * 1.0 * (ex ? 1 : 0.4), quadril - rad * 0.58, rad * 0.16, "#cfd8ee");
+  defesaOlho(ctx, rad * 0.62 * ex, quadril - rad * 0.2, rad * 0.14, olho);
+
+  // placas laterais, rebites e fumaça do escapamento
+  defesaOval(ctx, 0, quadril - rad * 0.02, rad * 0.78, rad * 0.14, "#7a2335", "#2a0c14", 1);
+
+  for (let i = -2; i <= 2; i += 1) defesaCirculo(ctx, i * rad * 0.33, quadril - rad * 0.02, rad * 0.04, "#cfd8ee");
+
+  for (let i = 0; i < 2; i += 1) {
+    const f = (t * 1.1 + i * 0.5 + r.fase) % 1;
+
+    ctx.fillStyle = `rgba(70,70,80,${0.4 * (1 - f)})`;
+    ctx.beginPath();
+    ctx.arc(-rad * 1.1 - f * rad * 0.4, quadril - rad * (0.5 + f * 0.8), rad * (0.1 + f * 0.2), 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// Escudeiro (painel de energia) e curandeiro (cruz e mochila com antena).
+function defesaRoboApoio(ctx, r, c) {
+  const { t, rad, frio, cor, olho, passo, trote, ex } = c;
+
+  // bípedes de apoio: o escudeiro leva um painel de energia, o curandeiro uma cruz e uma mochila com antena
+  const s = Math.sin(passo);
+  const quadril = -rad * 0.95 - trote;
+  const medico = r.tipo === "curandeiro";
+
+  for (const [fase, cp] of [[-1, "#1f2740"], [1, "#2a3350"]]) {
+    const levanta = Math.max(0, Math.cos(passo * fase)) * rad * 0.28;
+
+    defesaPerna(ctx, fase * rad * 0.05, quadril, s * fase * rad * 0.65, -levanta, rad * 0.28, rad * 0.19, cp);
+  }
+
+  if (medico) {
+    defesaLinha(ctx, -rad * 0.35, quadril - rad * 0.7, -rad * 0.6, quadril - rad * 1.5, Math.max(1, rad * 0.06), "#9fb4d8");
+    defesaCirculo(ctx, -rad * 0.6, quadril - rad * 1.5, rad * 0.09, Math.sin(t * 6) > 0 ? "#7dffb0" : "#1f5a40");
+  }
+
+  defesaOval(ctx, 0, quadril - rad * 0.55, rad * 0.58, rad * 0.68, medico ? "#e9fff6" : cor, medico ? "#1f5a40" : "#14305a", 1.5);
+
+  if (medico) {
+    defesaLinha(ctx, 0, quadril - rad * 0.8, 0, quadril - rad * 0.3, rad * 0.14, "#2fcf8a");
+    defesaLinha(ctx, -rad * 0.25, quadril - rad * 0.55, rad * 0.25, quadril - rad * 0.55, rad * 0.14, "#2fcf8a");
+  }
+
+  defesaCirculo(ctx, rad * 0.1 * ex, quadril - rad * 1.45, rad * 0.38, medico ? "#f4fffb" : "#6b7388", medico ? "#2fcf8a" : "#14305a", 1.5);
+  defesaOlho(ctx, rad * 0.28 * ex, quadril - rad * 1.45, rad * 0.16, medico ? (frio ? "#bff0ff" : "#2fcf8a") : olho);
+
+  if (!medico) {
+    // painel de energia: fica opaco com o escudo cheio e some conforme ele acaba
+    const forca = r.escudoMax ? Math.max(0, r.escudo / r.escudoMax) : 0;
+    const px = rad * 0.95 * ex;
+
+    defesaBrilho(ctx, px, quadril - rad * 0.75, rad * 1.1, r.flashEscudo > 0 ? "#ffffff" : "#5aa9ff", 0.15 + 0.35 * forca);
+    ctx.fillStyle = `rgba(110,185,255,${0.15 + 0.5 * forca})`;
+    ctx.strokeStyle = r.flashEscudo > 0 ? "#ffffff" : `rgba(190,225,255,${0.4 + 0.5 * forca})`;
+    ctx.lineWidth = Math.max(1.5, rad * 0.08);
+    ctx.beginPath();
+    ctx.ellipse(px, quadril - rad * 0.75, rad * 0.3, rad * 0.95, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(255,255,255,${0.25 * forca})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(px, quadril - rad * 1.6);
+    ctx.lineTo(px, quadril - rad * 0.1);
+    ctx.stroke();
+  }
+}
+//@@ARQUIVO js/defesa/robos-desenho/especiais.js
+/* js/defesa/robos-desenho/especiais.js
+   Desenho dos robôs especiais: fantasma (manto sem pernas), divisor (duas metades) e filhote (cria do divisor).
+*/
+
+// Fantasma: espectro encapuzado, manto ondulando e olhos brilhando.
+function defesaRoboFantasma(ctx, r, c) {
+  const { t, rad, cor, olho, ex } = c;
+
+  // espectro encapuzado: manto ondulando sem pernas e olhos brilhando
+  const cy = -rad * 1.2 - Math.sin(t * 3 + r.fase) * rad * 0.1;
+
+  ctx.fillStyle = defesaMisturar(cor, "#0b1020", 0.35);
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-rad * 0.55, cy + rad * 1.0);
+
+  for (let i = 0; i <= 6; i += 1) {
+    ctx.lineTo(-rad * 0.55 + (i / 6) * rad * 1.1, cy + rad * (0.95 + (i % 2 ? 0.28 : 0) + 0.08 * Math.sin(t * 8 + i)));
+  }
+
+  ctx.quadraticCurveTo(rad * 0.7, cy - rad * 0.2, rad * 0.05 * ex, cy - rad * 0.95);
+  ctx.quadraticCurveTo(-rad * 0.7, cy - rad * 0.2, -rad * 0.55, cy + rad * 1.0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  defesaCirculo(ctx, rad * 0.05 * ex, cy - rad * 0.3, rad * 0.34, "#0b1020");
+  defesaBrilho(ctx, rad * 0.05 * ex, cy - rad * 0.3, rad * 0.6, olho, 0.35);
+  defesaCirculo(ctx, rad * (0.05 * ex - 0.12), cy - rad * 0.3, rad * 0.07, olho);
+  defesaCirculo(ctx, rad * (0.05 * ex + 0.12), cy - rad * 0.3, rad * 0.07, olho);
+}
+
+// Divisor: duas metades coladas por uma fenda rosa que brilha, com quatro pés curtos.
+function defesaRoboDivisor(ctx, r, c) {
+  const { t, rad, cor, olho, passo, trote, ex } = c;
+
+  // duas metades coladas por uma fenda rosa que brilha; quatro pés curtos
+  const quadril = -rad * 0.55 - trote;
+  const infla = 1 + 0.05 * Math.sin(t * 6 + r.fase);
+
+  for (const lx of [-1, 1]) {
+    const pe = Math.sin(passo + lx) * rad * 0.18;
+
+    defesaPerna(ctx, lx * rad * 0.35, quadril, lx * rad * 0.4 + pe, 0, rad * 0.15, rad * 0.15, "#2a1a36");
+  }
+
+  defesaOval(ctx, -rad * 0.42, quadril - rad * 0.55, rad * 0.62 * infla, rad * 0.7 * infla, "#c24fa8", "#3a1030", 1.5);
+  defesaOval(ctx, rad * 0.42, quadril - rad * 0.55, rad * 0.62 * infla, rad * 0.7 * infla, cor, "#3a1030", 1.5);
+  defesaLinha(ctx, 0, quadril - rad * 1.2, 0, quadril - rad * 0.05, Math.max(1.5, rad * 0.07), "#fff0fb");
+  defesaBrilho(ctx, 0, quadril - rad * 0.6, rad * 0.7, "#ff7ad9", 0.3 + 0.2 * Math.sin(t * 7));
+  defesaOlho(ctx, rad * (0.5 * ex - 0.35 * (1 - ex)), quadril - rad * 0.7, rad * 0.14, olho);
+  defesaOlho(ctx, rad * (0.8 * ex + 0.35 * (1 - ex)), quadril - rad * 0.7, rad * 0.14, olho);
+}
+
+// Filhote: cria miúda do divisor.
+function defesaRoboFilhote(ctx, r, c) {
+  const { rad, cor, olho, passo, trote, ex } = c;
+
+  // cria miúda do divisor
+  const quadril = -rad * 0.4 - trote;
+
+  for (const lx of [-1, 1]) defesaPerna(ctx, lx * rad * 0.3, quadril, lx * rad * 0.3 + Math.sin(passo * 1.6 + lx) * rad * 0.3, 0, rad * 0.12, rad * 0.16, "#2a1a36");
+
+  defesaOval(ctx, 0, quadril - rad * 0.55, rad * 0.8, rad * 0.75, cor, "#3a1030", 1.2);
+  defesaOlho(ctx, rad * 0.3 * ex, quadril - rad * 0.65, rad * 0.2, olho);
+}
+//@@ARQUIVO js/defesa/robos-desenho/chefe.js
+/* js/defesa/robos-desenho/chefe.js
+   Desenho do chefe: mecha com seis patas, ombros com canhões e núcleo brilhante.
+*/
+
+// Chefe: mecha com seis patas, garras de aço, coroa de espinhos e linhas de energia na cor do chefe.
+function defesaRoboChefe(ctx, r, c) {
+  const { t, rad, frio, cor, olho, passo, trote, ex } = c;
+
+  // chefe: mecha com seis patas, ombros com canhões e núcleo brilhante
+  const quadril = -rad * 1.0 - trote;
+  const pernas = (cp, lado2, esc) => {
+    for (let i = 0; i < 3; i += 1) {
+      const ph = passo * 0.7 + i * 2.1 + (lado2 > 0 ? 1.4 : 0);
+      const hx = (i - 1) * rad * 0.75;
+
+      defesaPerna(ctx, hx, quadril, hx + (i - 1) * rad * 0.35 * esc + Math.sin(ph) * rad * 0.35, -Math.max(0, Math.cos(ph)) * rad * 0.3, rad * 0.5 * esc, rad * 0.22, cp);
+    }
+  };
+
+  pernas("#241540", -1, 1.1);
+  defesaLinha(ctx, -rad * 0.2, quadril - rad * 1.55, rad * 1.1 * (ex ? 1 : 0.4), quadril - rad * 1.4, rad * 0.22, "#8e98b4");
+  defesaOval(ctx, 0, quadril - rad * 0.55, rad * 1.0, rad * 0.95, cor, "#2a1450", 2.5);
+  pernas("#3a2060", 1, 1.25);
+  defesaOval(ctx, rad * 0.05 * ex, quadril - rad * 0.55, rad * 0.62, rad * 0.6, "#8a4ad0", "#2a1450", 2);
+  defesaCirculo(ctx, rad * 0.05 * ex, quadril - rad * 0.55, rad * (0.3 + 0.05 * Math.sin(t * 6)), frio ? "#bff0ff" : "#ff5a7a");
+  defesaLinha(ctx, rad * 0.2, quadril - rad * 1.2, rad * 1.25 * (ex ? 1 : 0.4), quadril - rad * 1.12, rad * 0.24, "#cfd8ee");
+  // garras de aço nos braços, na frente do corpo
+  for (const lado2 of [-1, 1]) {
+    const ab = 0.5 + 0.5 * Math.sin(t * 2.4 + lado2 * 1.7 + r.fase);
+
+    defesaPerna(ctx, rad * 0.45 * (ex ? 1 : 0.4), quadril - rad * 1.0, (ex ? 1.75 : 0.9) * rad, -rad * (0.7 + 0.1 * lado2), rad * 0.5 * lado2, rad * 0.22, lado2 < 0 ? "#241540" : "#3a2060", ab);
+  }
+
+  defesaCirculo(ctx, rad * 0.1 * ex, quadril - rad * 1.45, rad * 0.35, "#1a1030", "#4a2a80", 1.5);
+  defesaOlho(ctx, rad * 0.16 * ex, quadril - rad * 1.45, rad * 0.12, olho);
+
+  // coroa de espinhos na cor do chefe e linhas de energia pelo corpo
+  for (let i = -2; i <= 2; i += 1) {
+    const h = rad * (0.45 - Math.abs(i) * 0.08);
+
+    ctx.fillStyle = cor;
+    ctx.strokeStyle = "#1a1030";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rad * 0.1 * ex + i * rad * 0.16 - rad * 0.07, quadril - rad * 1.72);
+    ctx.lineTo(rad * 0.1 * ex + i * rad * 0.16, quadril - rad * 1.72 - h);
+    ctx.lineTo(rad * 0.1 * ex + i * rad * 0.16 + rad * 0.07, quadril - rad * 1.72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = defesaRgba(frio ? "#bff0ff" : cor, 0.5 + 0.3 * Math.sin(t * 4));
+  ctx.lineWidth = Math.max(1, rad * 0.05);
+  ctx.beginPath();
+  ctx.arc(0, quadril - rad * 0.55, rad * 0.8, Math.PI * 0.15, Math.PI * 0.85);
+  ctx.stroke();
+}
+//@@ARQUIVO js/defesa/robos-desenho/efeitos.js
+/* js/defesa/robos-desenho/efeitos.js
+   Efeitos por cima do robô: fumaça, gelo, fogo, clarões, escudo, cura e a barra de vida.
+*/
+
+// Efeitos de estado: fumaça de ferido, gelo, queimadura/veneno, vulnerável, clarões, escudo de energia, desvio e cura.
+function defesaRoboEfeitos(ctx, r, c) {
+  const { modelo, k, t, x, y, rad, frio, cel, centro } = c;
+
+  // robô muito ferido solta fumaça
+  if (r.vida / r.vidaMax < 0.4) {
+    for (let n = 0; n < 2; n += 1) {
+      const f = (t * 1.3 + r.fase + n * 0.5) % 1;
+
+      ctx.fillStyle = `rgba(60,60,70,${0.45 * (1 - f)})`;
+      ctx.beginPath();
+      ctx.arc(x + Math.sin(t * 6 + n) * rad * 0.4, centro - rad * (0.5 + f * 1.3), rad * (0.18 + f * 0.3), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  if (frio) {
+    // gelo: anel no chão e névoa azul em volta do corpo
+    ctx.strokeStyle = "rgba(143,217,255,0.9)";
+    ctx.lineWidth = 2;
+    defesaElipseNoChao(ctx, x, y, rad * 1.25);
+    ctx.stroke();
+    defesaBrilho(ctx, x, centro, rad * 1.5, "#8fd9ff", 0.28);
+  }
+
+  if (r.queimaTempo > 0) {
+    // queimando (laranja) ou envenenado (verde)
+    defesaBrilho(ctx, x, centro, rad * 1.4, r.veneno ? "#7dff4a" : "#ff7a2e", 0.3 + 0.12 * Math.sin(t * 18));
+  }
+
+  if (r.vulnTempo > 0) {
+    ctx.strokeStyle = `rgba(200,120,255,${0.5 + 0.3 * Math.sin(t * 8)})`;
+    ctx.lineWidth = 2;
+    defesaElipseNoChao(ctx, x, y, rad * 1.5);
+    ctx.stroke();
+  }
+
+  // acertado agora há pouco: clarão branco; ferido: faíscas saindo do corpo
+  if (r.flash > 0) defesaBrilho(ctx, x, centro, rad * 1.1, "#ffffff", 0.6 * (r.flash / 0.1));
+
+  // robô grande atirando numa torre: clarão na boca do canhão
+  if (r.disparou > 0 && r.mira !== undefined) {
+    defesaBrilho(ctx, x + Math.cos(r.mira) * rad * 1.3, centro + Math.sin(r.mira) * k * rad * 1.3, rad * 1.1, "#ff4d6d", 0.9 * (r.disparou / 0.25));
+  }
+
+  if (r.vida / r.vidaMax < 0.6 && Math.sin(t * 23 + r.fase * 5) > 0.55) {
+    defesaBrilho(ctx, x + Math.sin(t * 31 + r.fase) * rad * 0.6, centro + Math.cos(t * 17 + r.fase) * rad * 0.5, rad * 0.22, "#ffe08a", 0.9);
+  }
+
+  // escudo de energia (chefe gélido): bolha em volta do corpo
+  if (r.escudoMax > 0 && r.tipo !== "escudeiro" && r.escudo > 0) {
+    ctx.strokeStyle = `rgba(150,215,255,${0.3 + 0.5 * (r.escudo / r.escudoMax)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, centro, rad * 1.6, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // desvio do zangão: risco branco; cura: anel verde que se abre no chão
+  if (r.esquivou > 0) {
+    ctx.strokeStyle = `rgba(255,255,255,${r.esquivou / 0.25})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x + rad * 0.9, centro, rad * 0.9, Math.PI * 0.6, Math.PI * 1.4);
+    ctx.stroke();
+  }
+
+  if (r.curado > 0) {
+    // "+" verde sobe acima de quem acabou de ser curado por um curandeiro ou pelo chefe mestre
+    const k = r.curado / 0.7;
+    const py = y - rad * 2.6 - (1 - k) * cel * 0.4;
+    const s = Math.max(3, cel * 0.12);
+
+    ctx.strokeStyle = `rgba(125,255,176,${Math.min(1, k * 1.5)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x - s, py);
+    ctx.lineTo(x + s, py);
+    ctx.moveTo(x, py - s);
+    ctx.lineTo(x, py + s);
+    ctx.stroke();
+  }
+
+  if (r.curou > 0) {
+    const cura = modelo.cura || { raio: 2.0 };
+
+    ctx.strokeStyle = `rgba(125,255,176,${0.7 * (r.curou / 0.5)})`;
+    ctx.lineWidth = 2;
+    defesaElipseNoChao(ctx, x, y, cura.raio * cel * (1 - r.curou / 0.5));
+    ctx.stroke();
+  }
+}
+
+// Barra de vida (e de escudo) acima do robô e o nome do chefe.
+function defesaRoboBarraDeVida(ctx, r, c) {
+  const { x, y, rad, altura, cel } = c;
+
+  if (r.vida < r.vidaMax || (r.escudoMax > 0 && r.escudo < r.escudoMax) || r.chefeId) {
+    const larg = Math.max(rad * 2, cel * 0.5);
+    const topo = y - rad * DEFESA_ALTURA_DOS_ROBOS[r.tipo === "chefe" ? "chefe" : DEFESA_ALTURA_DOS_ROBOS[r.tipo] ? r.tipo : "soldado"] - altura;
+
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    ctx.fillRect(x - larg / 2 - 1, topo - 1, larg + 2, 6);
+    ctx.fillStyle = r.vida / r.vidaMax > 0.4 ? "#7dffb0" : "#ff5470";
+    ctx.fillRect(x - larg / 2, topo, larg * Math.max(0, r.vida / r.vidaMax), 4);
+
+    if (r.escudoMax > 0) {
+      ctx.fillStyle = "#5aa9ff";
+      ctx.fillRect(x - larg / 2, topo - 4, larg * Math.max(0, r.escudo / r.escudoMax), 3);
+    }
+
+    if (r.chefeId) {
+      ctx.fillStyle = r.cor;
+      ctx.font = `700 ${Math.max(9, Math.round(cel * 0.2))}px monospace`;
+      ctx.textAlign = "center";
+      ctx.fillText(defesaNomeDoChefe(r.chefeId), x, topo - 7);
+      ctx.textAlign = "start";
+    }
+  }
+}
+//@@ARQUIVO js/defesa/robos-desenho/desenhar.js
+/* js/defesa/robos-desenho/desenhar.js
+   Ponto de entrada do desenho dos robôs: monta o contexto comum, chama o desenho do tipo e depois os efeitos e a barra de vida.
+   ROBÔS EM PÉ (câmera inclinada, 4.42.0), vistos de lado/de frente. O desenho é feito num sistema local com a origem nos
+   PÉS do robô (y negativo sobe) e o robô "olhando" para +x; quando anda para a esquerda o desenho é espelhado, e
+   quando anda para cima ou para baixo na tela aparece de frente (olhos no meio).
+*/
+
+// Altura aproximada de cada robô (em raios), para a barra de vida
+const DEFESA_ALTURA_DOS_ROBOS = { batedor: 2.6, zangao: 2.4, soldado: 2.8, tanque: 2.5, chefe: 3.3, escudeiro: 2.8, curandeiro: 2.8, fantasma: 2.9, divisor: 2.3, filhote: 2.1 };
+
+// Desenha um robô na tela (r = robô, cel = tamanho da célula, ox/oy = deslocamento do mapa).
+function defesaDesenharRobo(ctx, r, cel, ox, oy) {
+  const modelo = DEFESA_ROBOS[r.tipo];
+  const k = DEFESA_VISTA.inclinacao;
+  const t = defesaJogo.relogio;
+  const x = ox + r.x * cel;
+  const y = oy + r.y * cel * k;
+  const rad = modelo.raio * cel;
+  const frio = r.lentoTempo > 0;
+  const cor = r.cor || modelo.cor;
+  const olho = frio ? "#bff0ff" : "#ff2e63";
+  const passo = r.d * 3.2 + r.fase;
+  const cosA = Math.cos(r.ang);
+  const lado = cosA < 0 ? -1 : 1;
+  const frontal = Math.abs(cosA) < 0.35 ? 0 : 1;          // andando para cima/baixo: olhos no meio
+  const voa = Boolean(modelo.voa);
+  const altura = voa ? rad * (1.2 + 0.12 * Math.sin(t * 5 + r.fase)) : 0;
+  const trote = voa ? 0 : Math.abs(Math.sin(passo)) * rad * 0.07;
+
+  // sombra no chão (menor e mais fraca para quem voa)
+  defesaNoChao(ctx, x, y, () => {
+    if (voa) defesaSombraSuave(ctx, 0, 0, rad * 0.9, 0.32);
+    else defesaSombraSuave(ctx, rad * 0.1, rad * 0.1, rad * 1.5, 0.55);
+  });
+
+  ctx.save();
+  ctx.globalAlpha = r.oculto ? 0.2 + 0.08 * Math.sin(t * 14) : modelo.furtivo ? 0.9 : 1;     // furtivo: some e reaparece
+  ctx.translate(x, y);
+  ctx.scale(lado, 1);
+  defesaRotacao = 0;
+
+  const ex = frontal ? 1 : 0;                              // 1: olhos para a frente (+x), 0: de frente para quem joga
+
+  // contexto comum entregue às funções de cada tipo
+  const c = { modelo, k, t, x, y, rad, frio, cor, olho, passo, cosA, lado, frontal, voa, altura, trote, ex, cel, ox, oy };
+
+  if (r.tipo === "batedor") defesaRoboBatedor(ctx, r, c);
+  else if (r.tipo === "zangao") defesaRoboZangao(ctx, r, c);
+  else if (r.tipo === "soldado") defesaRoboSoldado(ctx, r, c);
+  else if (r.tipo === "tanque") defesaRoboTanque(ctx, r, c);
+  else if (r.tipo === "escudeiro" || r.tipo === "curandeiro") defesaRoboApoio(ctx, r, c);
+  else if (r.tipo === "fantasma") defesaRoboFantasma(ctx, r, c);
+  else if (r.tipo === "divisor") defesaRoboDivisor(ctx, r, c);
+  else if (r.tipo === "filhote") defesaRoboFilhote(ctx, r, c);
+  else defesaRoboChefe(ctx, r, c);
+
+
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  defesaRotacao = 0;
+
+  const centro = y - altura - rad * 1.1;
+
+  c.centro = centro;
+  defesaRoboEfeitos(ctx, r, c);
+  defesaRoboBarraDeVida(ctx, r, c);
 }

@@ -1,58 +1,113 @@
-//@@ARQUIVO js/rua/dados.js
-/* js/rua/dados.js
-   CORRE-CORRE (4.49.0): corrida infinita a pé em 3 pistas, vista por trás. Unidades em "metros" do mundo.
-   O jogador fica no ponto 0 e a rua vem ao seu encontro; `dist` é quanto já correu e `s` a posição de cada coisa na rua.
+//@@ARQUIVO js/labirinto/dados.js
+/* js/labirinto/dados.js
+   LABIRINTO SOMBRIO (4.33.0): constantes do jogo de terror em primeira pessoa.
+   Um labirinto gerado a cada nível, com corredores estreitos (1 bloco) e largos (3 blocos), três chaves para achar,
+   uma lanterna que gasta pilha e uma criatura que patrulha e caça pelo som e pela visão.
 */
 
-const RUA = {
-  pistas: 3,
-  larguraPista: 2.2,
-  velocidadeInicial: 15,
-  velocidadeMaxima: 36,
-  ganhoDeVelocidade: 0.012,      // m/s a mais para cada metro corrido
-  gravidade: 38,
-  impulso: 11,                    // pico do pulo: impulso²/(2·gravidade) ≈ 1,6 m
-  quedaRapida: 26,
-  trocaDePista: 16,               // rapidez da troca de pista (maior = mais seca)
-  corpo: { prof: 0.7, larg: 0.7, alt: 1.8, altDeslize: 0.7 },
-  tempoDeslize: 0.75,             // quanto dura a deslizada (passa por baixo das barreiras)
-  // 4.52.0: habilidades para pegar na estrada (duram `tempo` segundos; o escudo dura até aguentar uma batida ou o tempo acabar)
-  itens: {
-    escudo: { tempo: 14 },
-    ima: { tempo: 9 },
-    superpulo: { tempo: 10, fator: 1.35 },
-    dobro: { tempo: 10 },
+const LAB = {
+  tela: {
+    alturaInterna: 300,       // altura mínima do desenho 3D (pixels)
+    alturaMaxima: 640,        // e a máxima: o 3D acompanha o tamanho da tela até aqui
+    larguraMaxima: 1100,
+    qualidadeMinima: 0.55,    // a qualidade adaptativa nunca desce abaixo disto
+    campoDeVisao: 0.68,       // comprimento do "plano da câmera" (≈ 68° de abertura)
   },
-  // 4.53.0: o robô do mal. A distância (gap) é em metros atrás do jogador; bateu uma vez, ele chega perto (2,2 m) e vai recuando de novo
-  robo: { gapInicial: 9, gapTropeco: 2.2, gapPerigo: 4.2, recuo: 0.4, invulneravel: 1.4 },
-  // 4.54.0: fases. A cada `faseMetros` a rua muda de cenário e de desafio; depois da última volta para a primeira, mais difícil
-  faseMetros: 450,
-  totalDeFases: 5,
-  faseBonus: 100,
-  cenaDeBatida: 1.35,            // segundos da cena de queda antes de aparecer a tela final (4.55.0)
-  visao: 95,                      // até onde a rua é criada à frente
-  distanciaFocal: 6,
-  moeda: { pontos: 10 },
-  chave: "retroTurboCorreCorreMelhor",
-  // Obstáculos: altura, profundidade (ao longo da rua), largura e quanto se movem em direção ao jogador (pedestres andam)
-  obstaculos: {
-    lixeira: { alt: 0.85, prof: 0.9, larg: 0.85, vrel: 0, pulavel: true },
-    pedestre: { alt: 1.8, prof: 0.6, larg: 0.7, vrel: 3.2, pulavel: false },
-    poste: { alt: 4.2, prof: 0.5, larg: 0.45, vrel: 0, pulavel: false },
-    carro: { alt: 1.75, prof: 4.4, larg: 1.85, vrel: 0, pulavel: false },
-    caminhao: { alt: 3.4, prof: 9, larg: 2.05, vrel: 0, pulavel: false },
-    // 4.51.0: barreira suspensa (passa deslizando por baixo), buraco (só pulando) e moto que vem rápido na sua direção
-    barreira: { alt: 2.6, piso: 1.0, prof: 0.7, larg: 2.2, vrel: 0, pulavel: true },
-    buraco: { alt: 0.18, prof: 1.8, larg: 1.9, vrel: 0, pulavel: true },
-    moto: { alt: 1.25, prof: 1.8, larg: 0.8, vrel: 10, pulavel: false },
+  mapa: {
+    passo: 4,                 // cada célula do labirinto ocupa 4 blocos (3 de sala + 1 de parede)
+    chanceSalaLarga: 0.38,    // célula em forma de sala 3×3
+    chancePassagemLarga: 0.3, // passagem de 3 blocos de largura (0.75 se as duas salas são largas)
+    chanceLaco: 0.1,          // caminhos extras (o labirinto deixa de ser "perfeito")
+    celulasNivel1: 7,
+    celulasMaximas: 15,
+  },
+  jogador: {
+    raio: 0.24,
+    andar: 2.45,
+    correr: 4.1,
+    giroTeclas: 2.3,          // rad/s
+    sensibilidadeMouse: 0.0023,
+    sensibilidadeToque: 0.0052,
+    folegoMax: 100,
+    folegoGasto: 28,
+    folegoRecupera: 15,
+    folegoMinimoParaCorrer: 12,
+  },
+  lanterna: {
+    bateriaMax: 100,
+    gasto: 1.55,              // % por segundo com a lanterna ligada
+    pilha: 45,                // % recuperados por pilha
+    fracaAbaixoDe: 22,        // % em que a luz começa a piscar
+  },
+  monstro: {
+    patrulha: 1.3,
+    cacada: 2.3,
+    aumentoPorNivel: 0.13,    // +13% de velocidade por nível
+    audicaoParado: 2.5,       // alcance (em blocos de caminho) com que ele ouve o jogador
+    audicaoAndando: 5.5,
+    audicaoCorrendo: 10,
+    visao: 11,
+    visaoSemLanterna: 6,
+    perdeDepois: 6,           // segundos caçando sem sentir o jogador até desistir
+    captura: 0.62,
+    atualizaCaminho: 0.3,     // segundos entre cálculos do mapa de distâncias
+    procura: 1.7,             // velocidade ao procurar o jogador que ela perdeu (4.39.0)
+    procuraTempo: 9,          // segundos procurando perto do último lugar em que sentiu o jogador
+    perdeEscondido: 3,        // com o jogador escondido o rastro se perde 3x mais rápido
+    farejaAlcance: 1.8,       // perto assim do esconderijo, ela pode farejar quem está dentro
+    farejaChance: 0.22,       // chance por segundo de achar o esconderijo ao farejar
+  },
+  pulo: {
+    impulso: 2.9,             // velocidade inicial do pulo (altura dos pés: ~0,6 do pé-direito)
+    gravidade: 9,
+    efeitoNaCamera: 0.55,     // quanto da altura do pulo a câmera acompanha (não passa da altura da parede)
+    toleranciaDeSubida: 0.03, // folga ao passar por cima de um móvel baixo
+  },
+  isca: {
+    quantidade: 2,            // iscas no começo de cada nível
+    maximo: 4,                // e o mais que se carrega (ganha uma a cada chave)
+    alcance: 7,               // blocos de distância do arremesso
+    voo: 0.55,                // segundos no ar
+    permanece: 8,             // segundos que o objeto fica no chão (só visual)
+    ouvidoAlcance: 20,        // a criatura ouve o barulho até esta distância de caminho
+    velocidade: 2,            // velocidade dela indo conferir o barulho (x fator do nível)
+  },
+  esconderijo: {
+    tipos: [6, 7],            // armário e cama velha
+    alcance: 1.0,             // distância da borda do móvel para poder se esconder
+    anguloMaximo: 1.0,        // rad: o móvel precisa estar mais ou menos na frente
+    descansoAoSair: 1.2,      // segundos até poder se esconder de novo
+    vistaMaxima: 10,          // se ela está caçando e te vê a esta distância ao entrar, sabe onde você está
+    minimoPorNivel: 0.5,      // esconderijos garantidos = células do nível x isto (mínimo 2)
+  },
+  itens: {
+    chaves: 3,
+    raioDePegar: 0.55,
   },
 };
 
-// Gerador de números aleatórios com semente (mulberry32): a mesma semente cria a mesma rua
-function ruaAleatorio(semente) {
+// Dificuldade pelo nível: labirinto maior, criatura mais rápida, uma chave a mais a partir do nível 4
+function labConfigDoNivel(nivel) {
+  return {
+    celulas: Math.min(LAB.mapa.celulasMaximas, LAB.mapa.celulasNivel1 + (nivel - 1)),
+    chaves: LAB.itens.chaves + (nivel >= 4 ? 1 : 0),
+    pilhas: Math.max(3, Math.floor((LAB.mapa.celulasNivel1 + nivel) * 0.55)),
+    fatorMonstro: 1 + LAB.monstro.aumentoPorNivel * (nivel - 1),
+  };
+}
+//@@ARQUIVO js/labirinto/mapa.js
+/* js/labirinto/mapa.js
+   GERADOR DO LABIRINTO e busca de caminhos.
+   O mapa é uma grade de blocos (0 = chão, 1 = parede, 2 = porta de saída). Cada célula do labirinto tem 3×3 blocos
+   de sala e 1 bloco de parede entre as células. O labirinto "perfeito" (um só caminho entre dois pontos) sai de uma
+   busca em profundidade; depois entram caminhos extras e a largura é sorteada: salas 3×3 e passagens de 1 ou 3 blocos,
+   por isso há corredores apertados e salões largos no mesmo mapa.
+*/
+
+function labAleatorio(semente) {
   let a = semente >>> 0;
 
-  return function proximo() {
+  return function () {
     a = (a + 0x6d2b79f5) >>> 0;
 
     let t = a;
@@ -63,2963 +118,3899 @@ function ruaAleatorio(semente) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-//@@ARQUIVO js/rua/motor.js
-/* js/rua/motor.js
-   CORRE-CORRE: regras do jogo, sem desenho e sem tela (por isso dá para testar).
-   ruaNovoEstado() cria a partida; ruaPasso() avança o tempo; ruaMudarPista(), ruaPular() e ruaAbaixar() são os comandos.
+
+function labVizinhasDaCelula(c, n) {
+  const x = c % n;
+  const y = Math.floor(c / n);
+  const r = [];
+
+  if (x > 0) r.push(c - 1);
+  if (x < n - 1) r.push(c + 1);
+  if (y > 0) r.push(c - n);
+  if (y < n - 1) r.push(c + n);
+
+  return r;
+}
+
+function labGerarMapa(celulas, semente, chavesPedidas, pilhasPedidas) {
+  const rnd = labAleatorio(semente);
+  const passo = LAB.mapa.passo;
+  const n = celulas;
+  const tam = n * passo + 1;
+  const tiles = new Uint8Array(tam * tam).fill(1);
+  const larga = [];
+
+  for (let i = 0; i < n * n; i++) larga.push(rnd() < LAB.mapa.chanceSalaLarga);
+
+  // Labirinto perfeito (busca em profundidade)
+  const visitada = new Uint8Array(n * n);
+  const arestas = [];
+  const ligadas = new Set();
+  const chave = (a, b) => (a < b ? a + "-" + b : b + "-" + a);
+  const pilha = [0];
+
+  visitada[0] = 1;
+
+  while (pilha.length) {
+    const c = pilha[pilha.length - 1];
+    const livres = labVizinhasDaCelula(c, n).filter((v) => !visitada[v]);
+
+    if (!livres.length) {
+      pilha.pop();
+      continue;
+    }
+
+    const v = livres[Math.floor(rnd() * livres.length)];
+
+    visitada[v] = 1;
+    arestas.push([c, v]);
+    ligadas.add(chave(c, v));
+    pilha.push(v);
+  }
+
+  // Caminhos extras: dão voltas e fugas
+  for (let c = 0; c < n * n; c++) {
+    for (const v of labVizinhasDaCelula(c, n)) {
+      if (v > c && !ligadas.has(chave(c, v)) && rnd() < LAB.mapa.chanceLaco) {
+        arestas.push([c, v]);
+        ligadas.add(chave(c, v));
+      }
+    }
+  }
+
+  const cx = (c) => (c % n) * passo + 2;
+  const cy = (c) => Math.floor(c / n) * passo + 2;
+  const cavar = (x, y) => { tiles[y * tam + x] = 0; };
+  const grau = new Uint8Array(n * n);
+
+  for (let c = 0; c < n * n; c++) {
+    cavar(cx(c), cy(c));
+
+    if (larga[c]) {
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) cavar(cx(c) + dx, cy(c) + dy);
+    }
+  }
+
+  for (const [a, b] of arestas) {
+    const dupla = larga[a] && larga[b];
+    const largura3 = rnd() < (dupla ? 0.75 : LAB.mapa.chancePassagemLarga);
+    const faixa = largura3 ? [-1, 0, 1] : [0];
+
+    grau[a]++;
+    grau[b]++;
+
+    if (cy(a) === cy(b)) {
+      for (let x = Math.min(cx(a), cx(b)); x <= Math.max(cx(a), cx(b)); x++) for (const f of faixa) cavar(x, cy(a) + f);
+    } else {
+      for (let y = Math.min(cy(a), cy(b)); y <= Math.max(cy(a), cy(b)); y++) for (const f of faixa) cavar(cx(a) + f, y);
+    }
+  }
+
+  const mapa = { tam, tiles, celulas: n, passo, tipos: null, inicio: null, porta: null, chaves: [], pilhas: [], celulaDoMonstro: 0 };
+  const centro = (c) => ({ x: cx(c) + 0.5, y: cy(c) + 0.5 });
+  const dist = labDistancias(mapa, cx(0), cy(0));
+  const distCel = (c) => dist[cy(c) * tam + cx(c)];
+
+  mapa.inicio = { x: cx(0) + 0.5, y: cy(0) + 0.5, angulo: 0 };
+
+  // Porta de saída: numa parede ao lado da célula mais distante (com um nicho de 1 bloco, se a célula for estreita)
+  const ordem = [];
+
+  for (let c = 1; c < n * n; c++) ordem.push(c);
+  ordem.sort((a, b) => distCel(b) - distCel(a));
+
+  const direcoes = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  let celulaDaPorta = -1;
+
+  for (const c of ordem) {
+    const livres = direcoes.filter(([dx, dy]) => tiles[(cy(c) + dy * 2) * tam + cx(c) + dx * 2] === 1);
+
+    if (!livres.length) continue;
+
+    const [dx, dy] = livres[Math.floor(rnd() * livres.length)];
+
+    cavar(cx(c) + dx, cy(c) + dy);
+    tiles[(cy(c) + dy * 2) * tam + cx(c) + dx * 2] = 2;
+    mapa.porta = { tx: cx(c) + dx * 2, ty: cy(c) + dy * 2, x: cx(c) + dx * 2 + 0.5, y: cy(c) + dy * 2 + 0.5 };
+    celulaDaPorta = c;
+    break;
+  }
+
+  // Tipos de parede: regiões de tijolo, pedra e pedra úmida; sangue raro, só onde se vê do chão
+  mapa.tipos = new Uint8Array(tam * tam);
+
+  for (let y = 0; y < tam; y++) {
+    for (let x = 0; x < tam; x++) {
+      const i = y * tam + x;
+
+      if (tiles[i] === 2) {
+        mapa.tipos[i] = 5;
+      } else if (tiles[i] === 1) {
+        let t = 1 + ((((x >> 2) * 7 + (y >> 2) * 13 + ((x + y) >> 4)) % 3 + 3) % 3);
+        const aberto = x > 0 && tiles[i - 1] === 0 || x < tam - 1 && tiles[i + 1] === 0 || y > 0 && tiles[i - tam] === 0 || y < tam - 1 && tiles[i + tam] === 0;
+
+        if (aberto && rnd() < 0.05) t = 4;
+
+        mapa.tipos[i] = t;
+      }
+    }
+  }
+
+  // Itens: as chaves ficam longe do começo, afastadas entre si e de preferência em becos sem saída
+  const candidatas = ordem.filter((c) => c !== celulaDaPorta && distCel(c) > distCel(ordem[0]) * 0.3);
+  const becos = candidatas.filter((c) => grau[c] === 1);
+  const preferidas = becos.concat(candidatas.filter((c) => grau[c] !== 1));
+  const escolhidas = [];
+  const longe = (a, b) => Math.abs((a % n) - (b % n)) + Math.abs(Math.floor(a / n) - Math.floor(b / n)) >= 3;
+
+  for (let tentativa = 0; tentativa < 3 && escolhidas.length < chavesPedidas; tentativa++) {
+    const lista = preferidas.slice().sort(() => rnd() - 0.5);
+
+    for (const c of lista) {
+      if (escolhidas.length >= chavesPedidas) break;
+      if (!escolhidas.includes(c) && escolhidas.every((o) => longe(c, o) || tentativa > 0)) escolhidas.push(c);
+    }
+  }
+
+  escolhidas.forEach((c) => mapa.chaves.push({ ...centro(c), pego: false }));
+
+  const resto = [];
+
+  for (let c = 1; c < n * n; c++) if (!escolhidas.includes(c)) resto.push(c);
+
+  resto.sort(() => rnd() - 0.5);
+  resto.slice(0, pilhasPedidas).forEach((c) => mapa.pilhas.push({ ...centro(c), pego: false }));
+
+  // A criatura nasce numa célula bem longe do começo
+  const longeDoInicio = ordem.filter((c) => distCel(c) > distCel(ordem[0]) * 0.55 && c !== celulaDaPorta);
+
+  mapa.celulaDoMonstro = longeDoInicio.length ? longeDoInicio[Math.floor(rnd() * longeDoInicio.length)] : ordem[0];
+  mapa.monstroInicio = centro(mapa.celulaDoMonstro);
+  mapa.maiorDistancia = distCel(ordem[0]);
+
+  // Móveis jogados nas salas largas: sempre nos cantos, nunca no meio (onde ficam chaves, pilhas e o caminho)
+  mapa.moveis = [];
+
+  const cantos = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+
+  for (let c = 1; c < n * n; c++) {
+    if (!larga[c] || c === celulaDaPorta || rnd() > 0.6) continue;
+
+    const quantos = rnd() < 0.35 ? 2 : 1;
+    const usados = cantos.slice().sort(() => rnd() - 0.5).slice(0, quantos);
+
+    for (const [dx, dy] of usados) {
+      mapa.moveis.push({
+        x: cx(c) + dx + 0.5 + (rnd() - 0.5) * 0.3,
+        y: cy(c) + dy + 0.5 + (rnd() - 0.5) * 0.3,
+        tipo: 0,
+        ang: rnd() * Math.PI * 2,   // giro fixo no mundo: o móvel não vira para quem olha
+      });
+      const mv = mapa.moveis[mapa.moveis.length - 1];
+
+      mv.tipo = Math.floor(rnd() * 8);
+      mv.r = LAB_RAIO_DOS_MOVEIS[mv.tipo];
+    }
+  }
+
+  // Esconderijos garantidos (4.39.0): se o sorteio deu poucos armários e camas, troca alguns móveis por eles
+  const ehEsconderijo = (mv) => LAB.esconderijo.tipos.includes(mv.tipo);
+  const minimo = Math.max(2, Math.floor(n * LAB.esconderijo.minimoPorNivel));
+  const candidatos = mapa.moveis.filter((mv) => !ehEsconderijo(mv)).sort(() => rnd() - 0.5);
+  let quantos = mapa.moveis.filter(ehEsconderijo).length;
+
+  while (quantos < minimo && candidatos.length) {
+    const mv = candidatos.pop();
+
+    mv.tipo = LAB.esconderijo.tipos[Math.floor(rnd() * LAB.esconderijo.tipos.length)];
+    mv.r = LAB_RAIO_DOS_MOVEIS[mv.tipo];
+    quantos++;
+  }
+
+  if (typeof labColocarQuadros === "function") labColocarQuadros(mapa, semente);
+
+  return mapa;
+}
+
+function labSolido(mapa, x, y) {
+  const tx = Math.floor(x);
+  const ty = Math.floor(y);
+
+  if (tx < 0 || ty < 0 || tx >= mapa.tam || ty >= mapa.tam) return true;
+
+  return mapa.tiles[ty * mapa.tam + tx] !== 0;
+}
+
+// Distância de caminho (em blocos) de um ponto a todos os blocos livres; -1 onde não chega
+function labDistancias(mapa, ox, oy) {
+  const tam = mapa.tam;
+  const dist = new Int32Array(tam * tam).fill(-1);
+  const fila = new Int32Array(tam * tam);
+  let ini = 0;
+  let fim = 0;
+  const o = oy * tam + ox;
+
+  if (mapa.tiles[o] !== 0) return dist;
+
+  dist[o] = 0;
+  fila[fim++] = o;
+
+  while (ini < fim) {
+    const i = fila[ini++];
+    const x = i % tam;
+    const y = (i - x) / tam;
+    const d = dist[i] + 1;
+
+    if (x > 0 && dist[i - 1] < 0 && mapa.tiles[i - 1] === 0) { dist[i - 1] = d; fila[fim++] = i - 1; }
+    if (x < tam - 1 && dist[i + 1] < 0 && mapa.tiles[i + 1] === 0) { dist[i + 1] = d; fila[fim++] = i + 1; }
+    if (y > 0 && dist[i - tam] < 0 && mapa.tiles[i - tam] === 0) { dist[i - tam] = d; fila[fim++] = i - tam; }
+    if (y < tam - 1 && dist[i + tam] < 0 && mapa.tiles[i + tam] === 0) { dist[i + tam] = d; fila[fim++] = i + tam; }
+  }
+
+  return dist;
+}
+
+// Há linha reta livre (sem paredes) entre dois pontos?
+function labLinhaLivre(mapa, x0, y0, x1, y1) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const passos = Math.ceil(Math.hypot(dx, dy) / 0.15);
+
+  for (let i = 1; i < passos; i++) {
+    if (labSolido(mapa, x0 + (dx * i) / passos, y0 + (dy * i) / passos)) return false;
+  }
+
+  return true;
+}
+//@@ARQUIVO js/labirinto/texturas/base.js
+/* js/labirinto/texturas/base.js
+   LABIRINTO: ferramentas das texturas: tamanho (128x128), ruído repetível, empacotar cor e criar uma textura a partir de uma função.
 */
 
-function ruaXDaPista(pista) {
-  return (pista - 1) * RUA.larguraPista;
+const LAB_TEX = 128;
+
+// Número pseudoaleatório fixo (0 a 1) para o ponto (x, y) e a semente s: o mesmo ponto sempre dá o mesmo valor
+function labHash(x, y, s) {
+  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1274126177)) | 0;
+
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-function ruaNovoEstado(semente = 4321) {
-  const e = {
-    rnd: ruaAleatorio(semente),
-    tempo: 0,
-    dist: 0,
-    vel: RUA.velocidadeInicial,
-    jogador: { x: 1, pista: 1, y: 0, vy: 0, noChao: true, morto: false, passo: 0, desliza: 0 },
-    obstaculos: [],
-    moedas: [],
-    itens: [],                    // habilidades espalhadas pela rua
-    efeitos: { escudo: 0, ima: 0, superpulo: 0, dobro: 0 },
-    bonusDobro: 0,
-    bonusFase: 0,
-    impacto: { tremor: 0, flash: 0, cor: "255,40,40", t: 0, lado: 1 },   // efeitos físicos de bater: tremor de tela, clarão e a queda do corredor
-    faseNum: 1,                   // fase atual (1, 2, 3...); o tipo de cenário é (faseNum - 1) % totalDeFases
-    faseAviso: 3.2,               // tempo restante do aviso de fase na tela
-    robo: { ativo: true, gap: RUA.robo.gapInicial, x: 0, tropeco: 0, fase: 0 },   // o robô do mal que persegue
-    fronteira: 28,                // até onde a rua já foi criada
-    livre: 1,                     // pista livre do último trecho
-    moedasColetadas: 0,
-    estado: "jogando",            // jogando | fim
-    batida: null,                 // o que bateu no jogador
-    eventos: [],
-    particulas: [],
+// Ruído de valor que se repete a cada 128 pixels (a textura emenda sem costura); "c" = tamanho da célula em pixels
+function labRuido(x, y, c, s) {
+  const n = LAB_TEX / c;
+  const gx = x / c;
+  const gy = y / c;
+  const ix = Math.floor(gx);
+  const iy = Math.floor(gy);
+  let fx = gx - ix;
+  let fy = gy - iy;
+
+  fx = fx * fx * (3 - 2 * fx);
+  fy = fy * fy * (3 - 2 * fy);
+
+  const x0 = ((ix % n) + n) % n;
+  const y0 = ((iy % n) + n) % n;
+  const x1 = (x0 + 1) % n;
+  const y1 = (y0 + 1) % n;
+  const a = labHash(x0, y0, s);
+  const b = labHash(x1, y0, s);
+  const d = labHash(x0, y1, s);
+  const e = labHash(x1, y1, s);
+
+  return a + (b - a) * fx + (d - a) * fy + (a - b - d + e) * fx * fy;
+}
+
+// Ruído em camadas (grande + médio + fino) que dá o aspecto de pedra, sujeira e manchas
+function labFbm(x, y, s) {
+  return labRuido(x, y, 32, s) * 0.45 + labRuido(x, y, 16, s + 1) * 0.3 + labRuido(x, y, 8, s + 2) * 0.17 + labRuido(x, y, 4, s + 3) * 0.08;
+}
+
+// Junta r, g, b (0 a 255) num único número de pixel, cortando os valores que passam do limite
+function labEmpacotar(r, g, b) {
+  r = r < 0 ? 0 : r > 255 ? 255 : r | 0;
+  g = g < 0 ? 0 : g > 255 ? 255 : g | 0;
+  b = b < 0 ? 0 : b > 255 ? 255 : b | 0;
+
+  return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
+}
+
+// Cria uma textura 128x128: chama "funcao(x, y)" para cada pixel e guarda a cor devolvida [r, g, b]
+function labFazerTextura(funcao) {
+  const t = new Uint32Array(LAB_TEX * LAB_TEX);
+
+  for (let y = 0; y < LAB_TEX; y++) {
+    for (let x = 0; x < LAB_TEX; x++) {
+      const c = funcao(x, y);
+
+      t[y * LAB_TEX + x] = labEmpacotar(c[0], c[1], c[2]);
+    }
+  }
+
+  return t;
+}
+//@@ARQUIVO js/labirinto/texturas/paredes.js
+/* js/labirinto/texturas/paredes.js
+   LABIRINTO: texturas das paredes de tijolo (com ou sem sangue) e de pedra (seca ou úmida).
+*/
+
+// Parede de tijolo; "sangue" liga as manchas vermelhas escorrendo
+function labTexTijolo(cor, semente, sangue) {
+  return labFazerTextura((x, y) => {
+    const linha = y >> 4;
+    const xx = (x + (linha & 1 ? 16 : 0)) % LAB_TEX;
+    const tijolo = (xx >> 5) + linha * 4;
+    const lx = xx & 31;
+    const ly = y & 15;
+    const grao = labFbm(x, y, semente);
+    let f;
+    let r;
+    let g;
+    let b;
+
+    if (lx < 2 || ly < 2) {
+      f = 0.55 + grao * 0.5;
+      r = 62 * f;
+      g = 58 * f;
+      b = 54 * f;
+    } else {
+      f = 0.72 + labHash(tijolo, 7, semente) * 0.5;
+      f *= 0.7 + grao * 0.6;
+
+      if (lx < 4 || ly < 4) f *= 0.86;
+      if (lx > 28 || ly > 13) f *= 0.9;
+
+      r = cor[0] * f;
+      g = cor[1] * f;
+      b = cor[2] * f;
+
+      if (labHash(x, y, semente + 9) > 0.96) {
+        r *= 0.7;
+        g *= 0.7;
+        b *= 0.7;
+      }
+    }
+
+    if (sangue) {
+      const comprimento = 20 + labHash(x >> 2, 3, semente) * 90;
+      const sk = labHash(x >> 2, 11, semente);
+
+      if (sk > 0.45 && y < comprimento) {
+        const forca = Math.min(1, (comprimento - y) / 30 + 0.3) * (0.7 + grao * 0.5);
+
+        r = r * (1 - forca) + 120 * forca;
+        g = g * (1 - forca) + 8 * forca;
+        b = b * (1 - forca) + 10 * forca;
+      }
+    }
+
+    return [r, g, b];
+  });
+}
+
+// Parede de pedra em blocos; "umida" deixa mais escura, com brilho e limo
+function labTexPedra(umida) {
+  return labFazerTextura((x, y) => {
+    const linha = y >> 5;
+    const xx = (x + (linha & 1 ? 32 : 0)) % LAB_TEX;
+    const bloco = (xx >> 6) + linha * 2;
+    const lx = xx & 63;
+    const ly = y & 31;
+    const grao = labFbm(x, y, 21);
+    let f = 0.62 + labHash(bloco, 5, 21) * 0.28;
+    let r;
+    let g;
+    let b;
+
+    f *= 0.6 + grao * 0.8;
+
+    if (lx < 2 || ly < 2) f *= 0.45;
+    else if (lx < 4 || ly < 4) f *= 0.8;
+
+    r = 104 * f;
+    g = 106 * f;
+    b = 112 * f;
+
+    if (umida) {
+      const veio = labRuido(x * 3, y, 32, 31);
+      const escorre = Math.max(0, veio - 0.42) * 2.4 * (0.4 + y / LAB_TEX);
+      const musgo = labFbm(x, y + 40, 41) > 0.58 ? 0.55 : 0;
+      const m = Math.min(1, escorre * 0.8 + musgo);
+
+      r = r * (1 - m * 0.5) - m * 12;
+      g = g * (1 - m * 0.2) + m * 10;
+      b = b * (1 - m * 0.45) - m * 8;
+      r *= 1 - escorre * 0.35;
+      g *= 1 - escorre * 0.25;
+      b *= 1 - escorre * 0.25;
+    }
+
+    return [r, g, b];
+  });
+}
+//@@ARQUIVO js/labirinto/texturas/porta.js
+/* js/labirinto/texturas/porta.js
+   LABIRINTO: textura da porta de saída (madeira com ferragens e fechadura).
+*/
+
+// Porta de madeira reforçada com tiras de ferro, usada como saída do nível
+function labTexPorta() {
+  return labFazerTextura((x, y) => {
+    const tabua = x >> 4;
+    const lx = x & 15;
+    const veio = labRuido(x * 4, y, 64, 51) * 0.6 + labRuido(x * 6, y * 0.4, 32, 52) * 0.4;
+    let f = 0.7 + labHash(tabua, 2, 50) * 0.4;
+    let r;
+    let g;
+    let b;
+
+    f *= 0.65 + veio * 0.7;
+
+    if (lx < 1 || lx > 14) f *= 0.4;
+
+    r = 112 * f;
+    g = 70 * f;
+    b = 38 * f;
+
+    // Faixas de ferro e rebites
+    const faixa = (y > 18 && y < 32) || (y > 96 && y < 110);
+
+    if (faixa) {
+      const brilho = 0.55 + labRuido(x, y, 8, 53) * 0.6;
+
+      r = 52 * brilho;
+      g = 54 * brilho;
+      b = 58 * brilho;
+
+      if ((x % 16 === 8) && (y === 25 || y === 103)) {
+        r = 130;
+        g = 130;
+        b = 135;
+      }
+    }
+
+    // Placa da fechadura com um brilho dourado
+    const dx = x - 64;
+    const dy = y - 64;
+    const d = Math.hypot(dx, dy);
+
+    if (d < 13) {
+      const brilho = 0.7 + (1 - d / 13) * 0.6;
+
+      r = 190 * brilho;
+      g = 150 * brilho;
+      b = 50 * brilho;
+
+      if (Math.hypot(dx, dy + 2) < 3.4 || (Math.abs(dx) < 1.8 && dy > 0 && dy < 9)) {
+        r = 8;
+        g = 6;
+        b = 6;
+      }
+    }
+
+    return [r, g, b];
+  });
+}
+//@@ARQUIVO js/labirinto/texturas/chao-teto.js
+/* js/labirinto/texturas/chao-teto.js
+   LABIRINTO: texturas do chão (lajota suja) e do teto (concreto manchado).
+*/
+
+// Chão de lajotas gastas e sujas
+function labTexChao() {
+  return labFazerTextura((x, y) => {
+    const lx = x & 31;
+    const ly = y & 31;
+    const ladrilho = (x >> 5) + (y >> 5) * 4;
+    const grao = labFbm(x, y, 61);
+    let f = 0.55 + labHash(ladrilho, 1, 61) * 0.35;
+
+    f *= 0.55 + grao * 0.9;
+
+    if (lx < 2 || ly < 2) f *= 0.4;
+    else if (lx > 29 || ly > 29) f *= 0.8;
+
+    // manchas escuras e poças
+    const mancha = labFbm(x * 0.7, y * 0.7, 66);
+
+    if (mancha > 0.62) f *= 0.55;
+
+    return [88 * f, 84 * f, 80 * f];
+  });
+}
+
+// Teto escuro e manchado
+function labTexTeto() {
+  return labFazerTextura((x, y) => {
+    const grao = labFbm(x, y, 71);
+    let f = 0.45 + grao * 0.8;
+    let r = 70 * f;
+    let g = 66 * f;
+    let b = 62 * f;
+
+    if ((y & 63) < 6) {
+      const madeira = 0.5 + labRuido(x * 3, y, 32, 72) * 0.6;
+
+      r = 70 * madeira;
+      g = 44 * madeira;
+      b = 26 * madeira;
+    }
+
+    if (labFbm(x * 0.8, y * 0.8, 74) > 0.64) {
+      r *= 0.6;
+      g *= 0.7;
+      b *= 0.6;
+    }
+
+    return [r, g, b];
+  });
+}
+//@@ARQUIVO js/labirinto/texturas/montagem.js
+/* js/labirinto/texturas/montagem.js
+   LABIRINTO: monta o conjunto de texturas e de figuras do jogo (paredes, chão, teto, quadros, móveis, criatura, chave e pilha) e converte um canvas em figura.
+*/
+
+// Cria todas as texturas do labirinto, uma única vez: paredes (índice = tipo da parede), chão, teto, quadros e madeiras dos móveis
+function labCriarTexturas() {
+  return {
+    paredes: [
+      null,
+      labTexTijolo([120, 62, 48], 11, false),
+      labTexPedra(false),
+      labTexPedra(true),
+      labTexTijolo([112, 62, 50], 13, true),
+      labTexPorta(),
+    ],
+    chao: labTexChao(),
+    teto: labTexTeto(),
+    quadros: typeof labCriarQuadros === "function" ? labCriarQuadros() : [],
+    madeiras: typeof labCriarTexturasDeMoveis === "function" ? labCriarTexturasDeMoveis() : [],
+  };
+}
+
+// ----- Figuras (sprites): desenhadas num canvas escondido e guardadas como pixels -----
+
+// Lê os pixels de um canvas e marca quais brilham no escuro (a função "ehLuminoso" decide por cor)
+function labCanvasParaSprite(canvas, ehLuminoso) {
+  const w = canvas.width;
+  const h = canvas.height;
+  const dados = canvas.getContext("2d").getImageData(0, 0, w, h).data;
+  const px = new Uint32Array(dados.buffer.slice(0));
+  const luz = new Uint8Array(w * h);
+
+  for (let i = 0; i < px.length; i++) {
+    const c = px[i];
+    const r = c & 255;
+    const g = (c >>> 8) & 255;
+    const b = (c >>> 16) & 255;
+
+    if (ehLuminoso(r, g, b)) luz[i] = 1;
+  }
+
+  return { w, h, px, luz };
+}
+
+// Cria todas as figuras do jogo (criatura, chave, pilha e rosto do susto), uma única vez
+function labCriarFiguras() {
+  return { criatura: labDesenharCriatura(), chave: labDesenharChave(), pilha: labDesenharPilha(), rosto: labDesenharRostoDoSusto() };
+}
+//@@ARQUIVO js/labirinto/texturas/criatura-corpo.js
+/* js/labirinto/texturas/criatura-corpo.js
+   LABIRINTO: figura da criatura (1/2): corpo, costelas, trapos e braços, cada parte numa função que desenha no canvas "g".
+*/
+
+// Corpo descarnado, cinza-pálido, com a silhueta das pernas
+function labCriaturaCorpo(g) {
+  // corpo descarnado, cinza-pálido, com costelas aparentes e trapos escuros
+  const corpo = g.createLinearGradient(0, 40, 0, 256);
+
+  corpo.addColorStop(0, "#9a9187");
+  corpo.addColorStop(0.45, "#6d655e");
+  corpo.addColorStop(1, "#2c2723");
+  g.fillStyle = corpo;
+
+  g.beginPath();
+  g.moveTo(64, 58);
+  g.bezierCurveTo(42, 66, 38, 96, 42, 130);
+  g.bezierCurveTo(34, 170, 40, 210, 32, 252);
+  g.lineTo(54, 252);
+  g.lineTo(59, 190);
+  g.lineTo(69, 190);
+  g.lineTo(74, 252);
+  g.lineTo(96, 252);
+  g.bezierCurveTo(88, 210, 94, 170, 86, 130);
+  g.bezierCurveTo(90, 96, 86, 66, 64, 58);
+  g.closePath();
+  g.fill();
+}
+
+// Costelas e veias vermelhas no tronco
+function labCriaturaCostelas(g) {
+  // costelas e veias
+  g.strokeStyle = "rgba(25,15,15,0.75)";
+  g.lineWidth = 2;
+
+  for (let i = 0; i < 6; i++) {
+    g.beginPath();
+    g.moveTo(64, 84 + i * 9);
+    g.quadraticCurveTo(50, 88 + i * 9, 44, 82 + i * 9);
+    g.moveTo(64, 84 + i * 9);
+    g.quadraticCurveTo(78, 88 + i * 9, 84, 82 + i * 9);
+    g.stroke();
+  }
+
+  g.strokeStyle = "rgba(120,20,25,0.6)";
+  g.lineWidth = 1.2;
+
+  for (let i = 0; i < 5; i++) {
+    g.beginPath();
+    g.moveTo(56 + i * 4, 66);
+    g.bezierCurveTo(50 + i * 6, 100, 66 - i * 3, 130, 58 + i * 3, 170);
+    g.stroke();
+  }
+}
+
+// Trapos escuros da cintura para baixo
+function labCriaturaTrapos(g) {
+  // trapos da cintura para baixo
+  g.fillStyle = "#17110f";
+  g.beginPath();
+  g.moveTo(38, 150);
+  g.lineTo(92, 150);
+  g.lineTo(96, 200);
+  g.lineTo(88, 188);
+  g.lineTo(82, 214);
+  g.lineTo(72, 190);
+  g.lineTo(62, 220);
+  g.lineTo(54, 190);
+  g.lineTo(44, 212);
+  g.lineTo(36, 190);
+  g.closePath();
+  g.fill();
+}
+
+// Braços longos até os joelhos, com dedos em garra
+function labCriaturaBracos(g) {
+  // braços longos até os joelhos, dedos em garra
+  g.lineCap = "round";
+
+  for (const lado of [-1, 1]) {
+    const x0 = 64 + lado * 26;
+
+    g.strokeStyle = "#7d746b";
+    g.lineWidth = 8;
+    g.beginPath();
+    g.moveTo(x0, 82);
+    g.bezierCurveTo(64 + lado * 54, 120, 64 + lado * 52, 170, 64 + lado * 46, 214);
+    g.stroke();
+
+    g.strokeStyle = "#a79d90";
+    g.lineWidth = 2.6;
+
+    for (let d = -1; d <= 1; d++) {
+      g.beginPath();
+      g.moveTo(64 + lado * 46, 214);
+      g.quadraticCurveTo(64 + lado * 46 + d * 6, 232, 64 + lado * 46 + d * 7 + lado * 2, 247);
+      g.stroke();
+    }
+  }
+}
+//@@ARQUIVO js/labirinto/texturas/criatura-rosto.js
+/* js/labirinto/texturas/criatura-rosto.js
+   LABIRINTO: figura da criatura (2/2): cabeça, órbitas, boca, olhos, granulado e a função que monta tudo.
+*/
+
+// Cabeça alongada, branca-doentia
+function labCriaturaCabeca(g) {
+  // cabeça alongada, branca-doentia
+  const rosto = g.createRadialGradient(64, 38, 3, 64, 40, 36);
+
+  rosto.addColorStop(0, "#e6e0d2");
+  rosto.addColorStop(0.65, "#b3aa9b");
+  rosto.addColorStop(1, "#5b524a");
+  g.fillStyle = rosto;
+  g.beginPath();
+  g.ellipse(64, 40, 21, 35, -0.06, 0, Math.PI * 2);
+  g.fill();
+}
+
+// Órbitas fundas dos olhos
+function labCriaturaOrbitas(g) {
+  // órbitas fundas
+  g.fillStyle = "#0b0304";
+  g.beginPath();
+  g.ellipse(54, 34, 7.5, 10, -0.28, 0, Math.PI * 2);
+  g.ellipse(74, 34, 7.5, 10, 0.28, 0, Math.PI * 2);
+  g.fill();
+}
+
+// Boca escancarada com dentes
+function labCriaturaBoca(g) {
+  // boca escancarada com dentes
+  g.fillStyle = "#1a0305";
+  g.beginPath();
+  g.moveTo(48, 54);
+  g.quadraticCurveTo(64, 92, 80, 54);
+  g.quadraticCurveTo(64, 62, 48, 54);
+  g.fill();
+  g.fillStyle = "#efe7d2";
+
+  for (let i = 0; i < 7; i++) {
+    const x = 50 + i * 4.6;
+
+    g.beginPath();
+    g.moveTo(x - 1.6, 56);
+    g.lineTo(x + 1.6, 56);
+    g.lineTo(x, 56 + 6 + (i % 2) * 3);
+    g.fill();
+  }
+}
+
+// Olhos acesos (vermelho vivo, marcados como luminosos) com brilho em volta
+function labCriaturaOlhos(g) {
+  // olhos acesos (vermelho vivo: marcados como luminosos) com brilho em volta
+  const halo = g.createRadialGradient(54, 34, 1, 54, 34, 10);
+
+  halo.addColorStop(0, "rgba(255,60,40,1)");
+  halo.addColorStop(1, "rgba(255,60,40,0)");
+  g.fillStyle = halo;
+  g.beginPath();
+  g.arc(54, 34, 10, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.arc(74, 34, 10, 0, Math.PI * 2);
+  g.fillStyle = (() => {
+    const h2 = g.createRadialGradient(74, 34, 1, 74, 34, 10);
+
+    h2.addColorStop(0, "rgba(255,60,40,1)");
+    h2.addColorStop(1, "rgba(255,60,40,0)");
+
+    return h2;
+  })();
+  g.fill();
+
+  g.fillStyle = "#ff2a1a";
+  g.beginPath();
+  g.ellipse(54, 34, 3.6, 2.8, -0.28, 0, Math.PI * 2);
+  g.ellipse(74, 34, 3.6, 2.8, 0.28, 0, Math.PI * 2);
+  g.fill();
+}
+
+// Granulado de pele e sujeira (muda um pouco o tom de cada pixel)
+function labCriaturaGranulado(g) {
+  // granulado de pele e sujeira
+  const img = g.getImageData(0, 0, 128, 256);
+  const d = img.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 8) continue;
+
+    const ruido = 0.82 + Math.random() * 0.36;
+
+    if (!(d[i] > 230 && d[i + 1] < 90)) {
+      d[i] = Math.min(255, d[i] * ruido);
+      d[i + 1] = Math.min(255, d[i + 1] * ruido);
+      d[i + 2] = Math.min(255, d[i + 2] * ruido);
+    }
+  }
+
+  g.putImageData(img, 0, 0);
+}
+
+// Desenha a criatura (128x256) num canvas escondido, parte por parte, e devolve a figura com os olhos luminosos
+function labDesenharCriatura() {
+  const c = document.createElement("canvas");
+
+  c.width = 128;
+  c.height = 256;
+
+  const g = c.getContext("2d");
+
+  labCriaturaCorpo(g);
+  labCriaturaCostelas(g);
+  labCriaturaTrapos(g);
+  labCriaturaBracos(g);
+  labCriaturaCabeca(g);
+  labCriaturaOrbitas(g);
+  labCriaturaBoca(g);
+  labCriaturaOlhos(g);
+  labCriaturaGranulado(g);
+
+  return labCanvasParaSprite(c, (r, gg, b) => r > 220 && gg < 90 && b < 70);
+}
+//@@ARQUIVO js/labirinto/texturas/susto.js
+/* js/labirinto/texturas/susto.js
+   LABIRINTO: rosto grande do susto (512x640): pele, rachaduras, órbitas, olhos em brasa, nariz, boca com dentes e granulado.
+*/
+
+// Pele pálida do rosto grande (oval com degradê)
+function labSustoPele(g) {
+  const pele = g.createRadialGradient(256, 280, 30, 256, 300, 330);
+
+  pele.addColorStop(0, "#f0eadb");
+  pele.addColorStop(0.6, "#bdb3a1");
+  pele.addColorStop(1, "#3b322b");
+  g.fillStyle = pele;
+  g.beginPath();
+  g.ellipse(256, 310, 190, 290, 0, 0, Math.PI * 2);
+  g.fill();
+}
+
+// Rachaduras e veias espalhadas
+function labSustoRachaduras(g) {
+  // rachaduras e veias
+  g.lineWidth = 2;
+
+  for (let i = 0; i < 26; i++) {
+    g.strokeStyle = i % 3 ? "rgba(40,10,12,0.55)" : "rgba(130,15,25,0.7)";
+    g.beginPath();
+
+    let x = 90 + Math.random() * 330;
+    let y = 40 + Math.random() * 520;
+
+    g.moveTo(x, y);
+
+    for (let k = 0; k < 6; k++) {
+      x += (Math.random() - 0.5) * 50;
+      y += 10 + Math.random() * 40;
+      g.lineTo(x, y);
+    }
+
+    g.stroke();
+  }
+}
+
+// Órbitas negras e fundas
+function labSustoOrbitas(g) {
+  // órbitas negras e fundas
+  g.fillStyle = "#050001";
+
+  for (const [x, rot] of [[170, -0.3], [342, 0.3]]) {
+    g.beginPath();
+    g.ellipse(x, 230, 62, 84, rot, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+// Olhos em brasa
+function labSustoOlhos(g) {
+  // olhos em brasa
+  for (const x of [170, 342]) {
+    const brilho = g.createRadialGradient(x, 235, 2, x, 235, 70);
+
+    brilho.addColorStop(0, "rgba(255,230,200,1)");
+    brilho.addColorStop(0.18, "rgba(255,60,30,1)");
+    brilho.addColorStop(1, "rgba(255,20,10,0)");
+    g.fillStyle = brilho;
+    g.beginPath();
+    g.arc(x, 235, 70, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+// Nariz: duas fendas
+function labSustoNariz(g) {
+  // nariz: duas fendas
+  g.fillStyle = "#1a0507";
+  g.beginPath();
+  g.ellipse(240, 345, 6, 16, 0.2, 0, Math.PI * 2);
+  g.ellipse(272, 345, 6, 16, -0.2, 0, Math.PI * 2);
+  g.fill();
+}
+
+// Boca escancarada, dentes tortos e baba
+function labSustoBoca(g) {
+  // boca escancarada, dentes tortos e baba
+  g.fillStyle = "#0f0204";
+  g.beginPath();
+  g.moveTo(130, 420);
+  g.quadraticCurveTo(256, 640, 382, 420);
+  g.quadraticCurveTo(256, 470, 130, 420);
+  g.fill();
+
+  const dente = (x, y, h, l) => {
+    g.fillStyle = "#f1e8cf";
+    g.beginPath();
+    g.moveTo(x - l, y);
+    g.lineTo(x + l, y);
+    g.lineTo(x + (Math.random() - 0.5) * 6, y + h);
+    g.closePath();
+    g.fill();
   };
 
-  ruaGerar(e);
+  for (let i = 0; i < 11; i++) {
+    const x = 146 + i * 22;
+    const y = 424 + Math.sin((i / 10) * Math.PI) * 22;
 
-  return e;
-}
-
-function ruaPontos(e) {
-  return Math.floor(e.dist) + e.moedasColetadas * RUA.moeda.pontos + (e.bonusDobro || 0) + (e.bonusFase || 0);
-}
-
-function ruaMudarPista(e, direcao) {
-  if (e.estado !== "jogando") return false;
-
-  const nova = Math.max(0, Math.min(RUA.pistas - 1, e.jogador.pista + direcao));
-
-  if (nova === e.jogador.pista) return false;
-
-  e.jogador.pista = nova;
-  e.eventos.push("troca");
-
-  return true;
-}
-
-function ruaPular(e) {
-  const j = e.jogador;
-
-  if (e.estado !== "jogando" || !j.noChao) return false;
-
-  j.vy = RUA.impulso * (e.efeitos.superpulo > 0 ? RUA.itens.superpulo.fator : 1);
-  j.noChao = false;
-  j.desliza = 0;
-  e.eventos.push("pulo");
-
-  return true;
-}
-
-// Para baixo: no ar, cai rápido; no chão, desliza e passa por baixo das barreiras suspensas
-function ruaAbaixar(e) {
-  const j = e.jogador;
-
-  if (e.estado !== "jogando") return false;
-
-  if (j.noChao) {
-    j.desliza = RUA.tempoDeslize;
-    e.eventos.push("desliza");
-
-    return true;
+    dente(x, y, 34 + Math.random() * 26, 8);
+    dente(x + 4, 560 - Math.sin((i / 10) * Math.PI) * 78, -(26 + Math.random() * 22), 7);
   }
 
-  j.vy = Math.min(j.vy, -RUA.quedaRapida);
+  g.strokeStyle = "rgba(220,230,210,0.55)";
+  g.lineWidth = 3;
 
-  return true;
+  for (let i = 0; i < 5; i++) {
+    g.beginPath();
+    g.moveTo(190 + i * 34, 470);
+    g.lineTo(190 + i * 34 + (Math.random() - 0.5) * 10, 530 + Math.random() * 60);
+    g.stroke();
+  }
 }
 
-function ruaAlturaDoCorpo(e) {
-  return e.jogador.desliza > 0 ? RUA.corpo.altDeslize : RUA.corpo.alt;
+// Granulado (muda um pouco o tom de cada pixel)
+function labSustoGranulado(g) {
+  // granulado
+  const img = g.getImageData(0, 0, 512, 640);
+  const d = img.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 8) continue;
+
+    const r = 0.85 + Math.random() * 0.3;
+
+    d[i] = Math.min(255, d[i] * r);
+    d[i + 1] = Math.min(255, d[i + 1] * r);
+    d[i + 2] = Math.min(255, d[i + 2] * r);
+  }
+
+  g.putImageData(img, 0, 0);
 }
 
-function ruaPoeObstaculo(e, tipo, pista, s) {
-  const m = RUA.obstaculos[tipo];
+// Rosto grande, só para o susto (desenhado uma vez e ampliado na tela)
+function labDesenharRostoDoSusto() {
+  const c = document.createElement("canvas");
 
-  e.obstaculos.push({ tipo, pista, s, prof: m.prof, larg: m.larg, alt: m.alt, piso: m.piso || 0, vrel: m.vrel, vivo: true, cor: Math.floor(e.rnd() * 6), fase: e.rnd() * 6.28 });
+  c.width = 512;
+  c.height = 640;
+
+
+  const g = c.getContext("2d");
+
+  labSustoPele(g);
+  labSustoRachaduras(g);
+  labSustoOrbitas(g);
+  labSustoOlhos(g);
+  labSustoNariz(g);
+  labSustoBoca(g);
+  labSustoGranulado(g);
+
+  return c;
+}
+//@@ARQUIVO js/labirinto/texturas/objetos.js
+/* js/labirinto/texturas/objetos.js
+   LABIRINTO: figuras da chave dourada e da pilha da lanterna.
+*/
+
+// Chave dourada (64x64)
+function labDesenharChave() {
+  const c = document.createElement("canvas");
+
+  c.width = 64;
+  c.height = 64;
+
+  const g = c.getContext("2d");
+  const ouro = g.createLinearGradient(10, 10, 54, 54);
+
+  ouro.addColorStop(0, "#fff3a6");
+  ouro.addColorStop(0.5, "#e2b43a");
+  ouro.addColorStop(1, "#8d6410");
+  g.strokeStyle = ouro;
+  g.fillStyle = ouro;
+  g.lineWidth = 6;
+  g.lineCap = "round";
+
+  g.beginPath();
+  g.arc(20, 22, 11, 0, Math.PI * 2);
+  g.stroke();
+
+  g.beginPath();
+  g.moveTo(28, 30);
+  g.lineTo(52, 54);
+  g.stroke();
+
+  g.lineWidth = 5;
+  g.beginPath();
+  g.moveTo(42, 44);
+  g.lineTo(50, 36);
+  g.moveTo(48, 50);
+  g.lineTo(56, 42);
+  g.stroke();
+
+  return labCanvasParaSprite(c, () => true);
 }
 
-function ruaPoeItem(e, tipo, pista, s) {
-  e.itens.push({ tipo, pista, s, y: 1.1, vivo: true });
+// Pilha da lanterna (64x64)
+function labDesenharPilha() {
+  const c = document.createElement("canvas");
+
+  c.width = 64;
+  c.height = 64;
+
+  const g = c.getContext("2d");
+
+  g.fillStyle = "#2c8f3f";
+  g.fillRect(20, 14, 24, 42);
+  g.fillStyle = "#e9e6dc";
+  g.fillRect(20, 14, 24, 10);
+  g.fillStyle = "#c9c4b4";
+  g.fillRect(28, 8, 8, 6);
+  g.fillStyle = "#101010";
+  g.fillRect(20, 34, 24, 5);
+  g.fillStyle = "#9dffb0";
+  g.fillRect(24, 28, 4, 24);
+
+  return labCanvasParaSprite(c, () => true);
+}
+//@@ARQUIVO js/labirinto/quadros/base.js
+/* js/labirinto/quadros/base.js
+   QUADROS NAS PAREDES: tamanhos, estado da animação (qAnim) e as ferramentas de pintura que os retratos e monstros usam
+   (sorteio com semente, cor, mancha macia, degradê, pinceladas, fundo). Os quadros são pintados por código, em estilo
+   de pintura a óleo, e entram no raycaster no lugar de um pedaço da parede (ver js/labirinto/motor.js).
+*/
+
+const LAB_QUADRO_W = 80;
+const LAB_QUADRO_H = 100;
+const LAB_QUADRO_X0 = 24;      // onde o quadro começa dentro da textura de parede de 128×128
+const LAB_QUADRO_Y0 = 14;
+const LAB_QUADROS_PESSOAS = 8;
+const LAB_QUADROS_MONSTROS = 8;
+const LAB_QUADROS_TOTAL = LAB_QUADROS_PESSOAS + LAB_QUADROS_MONSTROS;
+
+// estado da animação do quadro que está sendo pintado: para onde olha, boca aberta (0 a 1) e tremor da cabeça
+let qAnim = { olhar: 0, boca: 0, dx: 0, dy: 0, rot: 0 };
+
+// Sorteio com semente (xorshift): o mesmo quadro sai sempre igual.
+function qAleatorio(semente) {
+  let s = (Math.imul(semente + 1, 2654435761) >>> 0) || 1;
+
+  return () => {
+    s ^= s << 13; s >>>= 0;
+    s ^= s >>> 17;
+    s ^= s << 5; s >>>= 0;
+
+    return s / 4294967296;
+  };
 }
 
-function ruaPoeMoedas(e, pista, s0, n, alto = 0.9) {
-  for (let i = 0; i < n; i += 1) e.moedas.push({ pista, s: s0 + i * 1.6, y: alto, vivo: true });
+const qRgb = (c, k = 1, a = 1) => `rgba(${Math.min(255, Math.round(c[0] * k))},${Math.min(255, Math.round(c[1] * k))},${Math.min(255, Math.round(c[2] * k))},${a})`;
+
+// mancha macia (pincel sem borda): é o que dá volume ao rosto e às formas
+function qSuave(g, x, y, rx, ry, cor, a, rot = 0) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  g.scale(rx, ry);
+
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+
+  gr.addColorStop(0, `rgba(${cor},${a})`);
+  gr.addColorStop(0.55, `rgba(${cor},${a * 0.5})`);
+  gr.addColorStop(1, `rgba(${cor},0)`);
+  g.fillStyle = gr;
+  g.beginPath();
+  g.arc(0, 0, 1, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
 }
 
-// Cria "trechos" de rua à frente. Cada trecho deixa sempre ao menos uma pista passável perto da pista livre anterior
-function ruaGerar(e) {
-  while (e.fronteira < e.dist + RUA.visao) {
-    const s = e.fronteira;
-    const fase = Math.floor(s / RUA.faseMetros) % RUA.totalDeFases;        // 0 centro, 1 pôr do sol, 2 noite, 3 chuva, 4 neve
-    const volta = Math.floor(s / (RUA.faseMetros * RUA.totalDeFases));
-    const dificuldade = Math.min(1, e.dist / 1500 + volta * 0.15);
-    const maisMoto = fase === 2 ? 0.1 : 0;            // à noite vêm mais motos
-    const maisBuraco = fase === 3 ? 0.1 : 0;          // na chuva a rua tem mais buracos
-    const maisGente = fase === 1 ? 0.25 : 0;          // no fim da tarde a rua está cheia de gente
-    const vizinhas = [e.livre - 1, e.livre, e.livre + 1].filter((p) => p >= 0 && p < RUA.pistas);
-    const livre = vizinhas[Math.floor(e.rnd() * vizinhas.length)];
-    const bloqueadas = [0, 1, 2].filter((p) => p !== livre);
-    const sorteio = e.rnd();
-    let ocupou = 7;
+// Atalho para criar um degradê linear com várias paradas de cor.
+function qLinear(g, x0, y0, x1, y1, paradas) {
+  const gr = g.createLinearGradient(x0, y0, x1, y1);
 
-    const especial = e.rnd();
+  paradas.forEach(([p, c]) => gr.addColorStop(p, c));
 
-    if (s < 40) {
-      // começo calmo: só uma lixeira ou nada
-      if (sorteio < 0.6) ruaPoeObstaculo(e, "lixeira", bloqueadas[Math.floor(e.rnd() * 2)], s);
-    } else if (s > 120 && especial < 0.1 + dificuldade * 0.08) {
-      // túnel: barreira nas 3 pistas (deslize por baixo) e logo depois uma fileira de lixeiras (pule)
-      for (const p of [0, 1, 2]) ruaPoeObstaculo(e, "barreira", p, s);
+  return gr;
+}
 
-      for (const p of [0, 1, 2]) ruaPoeMoedas(e, p, s - 3, 3, 0.4);
+// pinceladas finas dentro de uma caixa (cabelo, pelo, tecido)
+function qFios(g, rnd, n, x0, y0, x1, y1, ang, abre, comp, tons, larg) {
+  for (let i = 0; i < n; i++) {
+    const x = x0 + rnd() * (x1 - x0);
+    const y = y0 + rnd() * (y1 - y0);
+    const a = ang + (rnd() - 0.5) * abre;
+    const l = comp * (0.5 + rnd());
 
-      for (const p of [0, 1, 2]) if (p !== livre || e.rnd() < 0.7) ruaPoeObstaculo(e, "lixeira", p, s + 9);
+    g.strokeStyle = tons[Math.floor(rnd() * tons.length)];
+    g.lineWidth = larg * (0.6 + rnd() * 0.8);
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + Math.cos(a + 0.4) * l * 0.5, y + Math.sin(a + 0.4) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l);
+    g.stroke();
+  }
+}
 
-      ocupou = 14;
-    } else if (s > 120 && especial < 0.2 + maisBuraco + dificuldade * 0.1) {
-      // buracos na rua: só pulando
-      for (const p of bloqueadas) if (e.rnd() < 0.8) ruaPoeObstaculo(e, "buraco", p, s);
+// Preenche uma forma com a cor base e cobre de pinceladas (cabelo, pelo, roupa).
+function qMassa(g, rnd, caminho, base, tons, ang, abre, n, comp, larg) {
+  g.save();
+  caminho();
+  g.fillStyle = base;
+  g.fill();
+  g.clip();
+  qFios(g, rnd, n, 0, 0, LAB_QUADRO_W, LAB_QUADRO_H, ang, abre, comp, tons, larg);
+  g.restore();
+}
 
-      ruaPoeMoedas(e, livre, s - 2, 4);
-      ruaPoeMoedas(e, bloqueadas[0], s - 1.2, 3, 1.5);
-      ocupou = 7;
-    } else if (s > 150 && especial < 0.28 + maisBuraco + maisMoto + dificuldade * 0.12) {
-      // moto vindo rápido na sua direção (duas, quando já está bem difícil)
-      const pistas = [0, 1, 2].sort(() => e.rnd() - 0.5);
+// Fundo do quadro: degradê escuro, luz difusa e cortina. Depois dele o tremor balança só o retratado.
+function qFundo(g, c1, c2, rnd) {
+  g.fillStyle = qLinear(g, 0, 0, 0, LAB_QUADRO_H, [[0, qRgb(c1)], [1, qRgb(c2)]]);
+  g.fillRect(0, 0, LAB_QUADRO_W, LAB_QUADRO_H);
+  qSuave(g, 30, 30, 34, 40, `${c1[0] + 20},${c1[1] + 18},${c1[2] + 12}`, 0.35);
 
-      ruaPoeObstaculo(e, "moto", pistas[0], s + 12);
+  // cortina ao fundo: faixas verticais muito suaves
+  for (let i = 0; i < 10; i++) {
+    g.fillStyle = `rgba(0,0,0,${0.05 + rnd() * 0.08})`;
+    g.fillRect(rnd() * LAB_QUADRO_W, 0, 2 + rnd() * 5, LAB_QUADRO_H);
+  }
 
-      if (dificuldade > 0.5) ruaPoeObstaculo(e, "moto", pistas[1], s + 18);
+  // daqui em diante tudo é o retratado: o tremor balança só ele (o fundo e a moldura ficam parados)
+  if (qAnim.rot || qAnim.dx || qAnim.dy) {
+    g.translate(40 + qAnim.dx, 84 + qAnim.dy);
+    g.rotate(qAnim.rot);
+    g.translate(-40, -84);
+  }
+}
+//@@ARQUIVO js/labirinto/quadros/retrato-corpo.js
+/* js/labirinto/quadros/retrato-corpo.js
+   QUADROS NAS PAREDES: retratos, parte 1: a ficha de cada uma das 8 pessoas (cor da pele, cabelo, roupa, idade) e o corpo: fundo,
+   cabelo de trás, ombros, pescoço e golas. As partes passam as variáveis umas às outras pelo objeto P.
+*/
 
-      ruaPoeMoedas(e, pistas[2], s, 4);
-      ocupou = dificuldade > 0.5 ? 24 : 18;      // espaço para a moto passar sem se misturar com o trecho seguinte
-    } else if (sorteio < 0.22) {
-      // fileira de lixeiras: dá para pular todas
-      for (const p of [0, 1, 2]) if (e.rnd() < 0.8 || p === livre) ruaPoeObstaculo(e, "lixeira", p, s);
+// ---------------------------------------------------------------- retratos
+const QUADROS_PESSOAS = [
+  { pele: [214, 162, 124], cab: [68, 42, 24], idade: 0.3, sexo: "m", estilo: "curto", barba: "bigode", olho: [70, 90, 105], roupa: [[48, 66, 104], [12, 16, 30]], gola: "camisa", fundo: [[70, 62, 42], [12, 10, 7]] },
+  { pele: [230, 186, 152], cab: [104, 52, 26], idade: 0.1, sexo: "f", estilo: "longo", barba: "", olho: [60, 100, 70], roupa: [[40, 96, 72], [8, 26, 20]], gola: "perolas", fundo: [[56, 50, 62], [9, 8, 12]] },
+  { pele: [205, 156, 120], cab: [226, 224, 216], idade: 1, sexo: "m", estilo: "calvo", barba: "barba", olho: [92, 80, 62], roupa: [[52, 50, 54], [10, 10, 12]], gola: "camisa", fundo: [[62, 50, 36], [10, 8, 6]] },
+  { pele: [222, 180, 150], cab: [214, 212, 206], idade: 0.9, sexo: "f", estilo: "preso", barba: "", olho: [90, 110, 130], roupa: [[92, 96, 108], [18, 20, 28]], gola: "renda", fundo: [[58, 62, 56], [8, 10, 9]] },
+  { pele: [200, 148, 112], cab: [44, 30, 20], idade: 0.4, sexo: "m", estilo: "quepe", barba: "", olho: [76, 72, 60], roupa: [[84, 92, 118], [16, 18, 30]], gola: "militar", fundo: [[48, 54, 62], [8, 9, 12]] },
+  { pele: [236, 194, 160], cab: [98, 64, 38], idade: 0, sexo: "m", estilo: "curto", barba: "", olho: [80, 100, 70], roupa: [[190, 184, 170], [48, 44, 40]], gola: "colete", fundo: [[66, 58, 40], [11, 9, 6]], crianca: true },
+  { pele: [232, 198, 170], cab: [230, 228, 222], idade: 0.4, sexo: "m", estilo: "peruca", barba: "", olho: [70, 100, 130], roupa: [[130, 34, 48], [30, 6, 12]], gola: "renda", fundo: [[58, 44, 56], [10, 7, 10]] },
+  { pele: [206, 160, 126], cab: [150, 146, 136], idade: 0.8, sexo: "m", estilo: "coroa", barba: "barba", olho: [88, 74, 56], roupa: [[150, 28, 36], [34, 4, 10]], gola: "arminho", fundo: [[70, 52, 34], [12, 8, 5]] },
+];
 
-      ruaPoeMoedas(e, livre, s - 3, 3, 1.6);
-    } else if (sorteio < 0.5) {
-      // duas pistas fechadas por carros ou postes
-      const sorte = dificuldade > 0.3 ? ["carro", "poste", "carro", "caminhao"] : ["carro", "poste"];
 
-      for (const p of bloqueadas) ruaPoeObstaculo(e, sorte[Math.floor(e.rnd() * sorte.length)], p, s);
+// Medidas do rosto, cores e fundo do retrato (a partir da ficha da pessoa em QUADROS_PESSOAS).
+function qRetratoPreparar(g, v, rnd, P) {
+  const c = QUADROS_PESSOAS[v];
+  const fx = 40;
+  const crianca = !!c.crianca;
+  const ry = crianca ? 16 : 19;
+  const rx = crianca ? 14 : 13.5;
+  const fy = crianca ? 49 : 44;
+  const ey = fy - ry * 0.14;
+  const ny = fy + ry * 0.27;
+  const my = fy + ry * 0.62;
+  const claro = (k) => qRgb(c.pele, k);
+  const sombra = "70,36,24";
+  const luz = "255,226,190";
 
-      ruaPoeMoedas(e, livre, s - 2, 5);
-      ocupou = 10;
-    } else if (sorteio < 0.72) {
-      // pedestres atravessando o caminho
-      for (const p of bloqueadas) if (e.rnd() < 0.5 + maisGente + dificuldade * 0.4) ruaPoeObstaculo(e, "pedestre", p, s + e.rnd() * 6);
+  qFundo(g, c.fundo[0], c.fundo[1], rnd);
 
-      ruaPoeMoedas(e, livre, s - 2, 4);
-    } else if (sorteio < 0.88 && dificuldade > 0.05) {
-      // caminhão comprido numa pista e moedas nas outras
-      ruaPoeObstaculo(e, "caminhao", bloqueadas[0], s + 4);
-      ruaPoeObstaculo(e, "lixeira", bloqueadas[1], s);
-      ruaPoeMoedas(e, livre, s - 2, 6);
-      ocupou = 14;
-    } else {
-      // só moedas, com um arco por cima de uma lixeira
-      ruaPoeObstaculo(e, "lixeira", livre, s + 3);
-      ruaPoeMoedas(e, livre, s, 3, 1.1);
-      ruaPoeMoedas(e, livre, s + 2.4, 1, 1.9);
-      ruaPoeMoedas(e, livre, s + 4, 3, 1.1);
-      ocupou = 8;
+  Object.assign(P, { c, fx, crianca, ry, rx, fy, ey, ny, my, claro, sombra, luz });
+}
+
+// Cabelo comprido, preso ou peruca que fica atrás da cabeça.
+function qRetratoCabeloDeTras(g, v, rnd, P) {
+  const { c, fx } = P;
+
+  // cabelo comprido ou volume atrás da cabeça
+  if (c.estilo === "longo") {
+    qMassa(g, rnd, () => { g.beginPath(); g.moveTo(22, 44); g.bezierCurveTo(18, 14, 62, 14, 58, 44); g.bezierCurveTo(62, 62, 64, 76, 66, 94); g.lineTo(14, 94); g.bezierCurveTo(18, 76, 22, 62, 22, 44); g.closePath(); }, qRgb(c.cab, 0.55), [qRgb(c.cab, 0.35), qRgb(c.cab, 0.8), qRgb(c.cab, 1.15)], Math.PI / 2, 0.5, 260, 16, 0.6);
+  } else if (c.estilo === "preso") {
+    qMassa(g, rnd, () => { g.beginPath(); g.ellipse(fx, 27, 16, 11, 0, 0, Math.PI * 2); g.closePath(); }, qRgb(c.cab, 0.75), [qRgb(c.cab, 0.55), qRgb(c.cab, 1)], 0.2, 1.6, 90, 8, 0.6);
+  } else if (c.estilo === "peruca") {
+    for (const dx of [-1, 1]) {
+      for (let k = 0; k < 4; k++) {
+        qSuave(g, fx + dx * (17 + (k % 2) * 2), 42 + k * 6.5, 6, 4.5, "232,230,224", 0.95);
+        qSuave(g, fx + dx * (18 + (k % 2) * 2) + 1.5, 43 + k * 6.5, 5, 3, "120,118,112", 0.35);
+      }
+    }
+  }
+}
+
+// Ombros e roupa, com pregas e luz do lado esquerdo.
+function qRetratoOmbros(g, v, rnd, P) {
+  const { c, luz } = P;
+
+  // ombros e roupa
+  g.save();
+  g.beginPath();
+  g.moveTo(4, 100); g.bezierCurveTo(6, 80, 20, 70, 32, 67); g.lineTo(48, 67); g.bezierCurveTo(60, 70, 74, 80, 76, 100); g.closePath();
+  g.fillStyle = qLinear(g, 8, 70, 70, 100, [[0, qRgb(c.roupa[0])], [1, qRgb(c.roupa[1])]]);
+  g.fill();
+  g.clip();
+  qFios(g, rnd, 70, 4, 66, 76, 100, 1.4, 1.0, 20, [qRgb(c.roupa[0], 1.3, 0.35), qRgb(c.roupa[1], 0.5, 0.5)], 1.1);
+  qSuave(g, 14, 82, 12, 10, luz, 0.14);
+  g.restore();
+}
+
+// Pescoço, com a sombra do queixo.
+function qRetratoPescoco(g, v, rnd, P) {
+  const { fx, ry, fy, claro, sombra } = P;
+
+  // pescoço, com a sombra do queixo
+  g.beginPath();
+  g.moveTo(33, 54); g.lineTo(32, 70); g.bezierCurveTo(38, 74, 42, 74, 48, 70); g.lineTo(47, 54); g.closePath();
+  g.fillStyle = claro(0.86);
+  g.fill();
+  qSuave(g, fx, fy + ry + 1, 11, 6, sombra, 0.75);
+  qSuave(g, 46, 66, 5, 8, sombra, 0.4);
+}
+
+// Golas e colares: camisa, renda, arminho, pérolas ou farda.
+function qRetratoGola(g, v, rnd, P) {
+  const { c } = P;
+
+  // golas e colares
+  if (c.gola === "camisa" || c.gola === "colete") {
+    g.fillStyle = qLinear(g, 30, 66, 50, 78, [[0, "rgb(236,232,220)"], [1, "rgb(150,144,134)"]]);
+    g.beginPath(); g.moveTo(32, 66); g.lineTo(40, 82); g.lineTo(48, 66); g.lineTo(44, 64); g.lineTo(40, 70); g.lineTo(36, 64); g.closePath(); g.fill();
+    if (c.gola === "colete") { g.fillStyle = "rgba(60,44,30,0.9)"; g.beginPath(); g.moveTo(24, 100); g.lineTo(32, 78); g.lineTo(40, 88); g.lineTo(48, 78); g.lineTo(56, 100); g.closePath(); g.fill(); }
+  } else if (c.gola === "renda" || c.gola === "arminho") {
+    const tom = c.gola === "arminho" ? "238,236,230" : "226,222,212";
+
+    for (let k = 0; k < 13; k++) {
+      qSuave(g, 22 + k * 3.1, 70 + Math.abs(6 - k) * 0.9, 3.4, 3, tom, 0.95);
     }
 
-    // de vez em quando deixa uma habilidade na pista livre, um pouco antes do trecho
-    if (s > 60 && e.rnd() < 0.2) {
-      const tipos = ["escudo", "ima", "superpulo", "dobro"];
+    qSuave(g, 40, 74, 18, 5, "90,86,80", 0.25);
 
-      ruaPoeItem(e, tipos[Math.floor(e.rnd() * tipos.length)], livre, s - 5);
+    if (c.gola === "arminho") for (let k = 0; k < 9; k++) { g.fillStyle = "rgba(20,16,14,0.8)"; g.fillRect(24 + k * 4.2, 70 + (k % 3) * 2, 0.9, 2.4); }
+  } else if (c.gola === "perolas") {
+    for (let k = 0; k < 11; k++) {
+      const t = k / 10;
+      const px = 28 + t * 24;
+      const py = 64 + Math.sin(t * Math.PI) * 8;
+
+      qSuave(g, px, py, 1.9, 1.9, "238,234,226", 1);
+      qSuave(g, px - 0.5, py - 0.5, 0.8, 0.8, "255,255,255", 0.9);
+    }
+  } else if (c.gola === "militar") {
+    g.fillStyle = "rgb(30,34,48)"; g.fillRect(31, 62, 18, 9);
+    qSuave(g, 40, 66, 9, 3, "0,0,0", 0.5);
+
+    for (let k = 0; k < 3; k++) { qSuave(g, 40, 76 + k * 7, 1.8, 1.8, "224,184,70", 1); qSuave(g, 39.5, 75.5 + k * 7, 0.7, 0.7, "255,244,190", 0.9); }
+
+    g.fillStyle = qLinear(g, 8, 72, 22, 80, [[0, "rgb(214,176,70)"], [1, "rgb(120,90,26)"]]);
+    g.beginPath(); g.moveTo(8, 76); g.lineTo(24, 70); g.lineTo(26, 76); g.lineTo(10, 82); g.closePath(); g.fill();
+  }
+}
+//@@ARQUIVO js/labirinto/quadros/retrato-rosto.js
+/* js/labirinto/quadros/retrato-rosto.js
+   QUADROS NAS PAREDES: retratos, parte 2: a cabeça e o rosto (cabeça, barba, olhos, nariz, bigode e boca). Lê as variáveis do objeto P.
+*/
+
+// Cabeça: base de cor, luz, sombra, bochechas e as rugas da idade.
+function qRetratoCabeca(g, v, rnd, P) {
+  const { c, fx, crianca, ry, rx, fy, ey, ny, my, claro, sombra, luz } = P;
+
+  // cabeça: base, luz e sombra
+  g.beginPath(); g.ellipse(fx, fy, rx, ry, 0, 0, Math.PI * 2);
+  g.fillStyle = qLinear(g, fx - rx, fy - ry, fx + rx, fy + ry, [[0, claro(1.08)], [0.55, claro(0.92)], [1, claro(0.6)]]);
+  g.fill();
+  g.beginPath(); g.ellipse(fx - rx + 0.8, fy + 2, 2.2, 3.6, 0, 0, Math.PI * 2); g.fillStyle = claro(0.85); g.fill();
+  g.beginPath(); g.ellipse(fx + rx - 0.8, fy + 2, 2.2, 3.6, 0, 0, Math.PI * 2); g.fillStyle = claro(0.62); g.fill();
+  g.save();
+  g.beginPath(); g.ellipse(fx, fy, rx, ry, 0, 0, Math.PI * 2); g.clip();
+  qSuave(g, fx - 5, fy - 7, 9, 11, luz, 0.38);
+  qSuave(g, fx + 12, fy + 2, 7, 19, sombra, 0.55);
+  qSuave(g, fx - 8, fy + 6, 4, 3.5, "196,92,84", c.sexo === "f" || crianca ? 0.3 : 0.15);
+  qSuave(g, fx + 8, fy + 6, 4, 3.5, "196,92,84", 0.12);
+  qSuave(g, fx, fy - ry + 1, 14, 5, sombra, 0.35);
+
+  // rugas e marcas da idade
+  if (c.idade > 0.25) {
+    g.strokeStyle = `rgba(${sombra},${0.18 + c.idade * 0.25})`;
+    g.lineWidth = 0.6;
+
+    for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(fx - 8, ey - 8 + k * 2.1); g.quadraticCurveTo(fx, ey - 9.4 + k * 2.1, fx + 8, ey - 8 + k * 2.1); g.stroke(); }
+
+    for (const dx of [-1, 1]) {
+      g.beginPath(); g.moveTo(fx + dx * 5, ny - 1); g.quadraticCurveTo(fx + dx * 8.5, ny + 4, fx + dx * 7.5, my + 1); g.stroke();
+      g.beginPath(); g.moveTo(fx + dx * 10, ey); g.lineTo(fx + dx * 13, ey - 1.5); g.moveTo(fx + dx * 10, ey + 1); g.lineTo(fx + dx * 13, ey + 1.5); g.stroke();
+      qSuave(g, fx + dx * 5.5, ey + 3.4, 4, 1.4, sombra, 0.2 + c.idade * 0.25);
+    }
+  }
+
+  g.restore();
+}
+
+// Barba cheia.
+function qRetratoBarba(g, v, rnd, P) {
+  const { c, fx, ry, fy, my } = P;
+
+  // barba
+  if (c.barba === "barba") {
+    qMassa(g, rnd, () => { g.beginPath(); g.moveTo(fx - 13.8, fy + 1); g.bezierCurveTo(fx - 14, fy + ry + 2, fx - 6, fy + ry + 10, fx, fy + ry + 10); g.bezierCurveTo(fx + 6, fy + ry + 10, fx + 14, fy + ry + 2, fx + 13.8, fy + 1); g.bezierCurveTo(fx + 12, my - 4, fx + 7, my - 4.5, fx, my - 3.5); g.bezierCurveTo(fx - 7, my - 4.5, fx - 12, my - 4, fx - 13.8, fy + 1); g.closePath(); }, qRgb(c.cab, 0.78), [qRgb(c.cab, 0.55), qRgb(c.cab, 1), qRgb(c.cab, 0.9)], Math.PI / 2, 0.7, 150, 7, 0.55);
+    qSuave(g, fx + 8, fy + ry, 8, 9, "20,14,10", 0.35);
+  }
+}
+
+// Olhos: sombra da órbita, olho, íris que acompanha o olhar, pupila, brilho e sobrancelha.
+function qRetratoOlhos(g, v, rnd, P) {
+  const { c, fx, ey, sombra } = P;
+
+  // olhos
+  for (const dx of [-1, 1]) {
+    const ex = fx + dx * 5.6;
+
+    qSuave(g, ex, ey, 4.6, 2.9, sombra, 0.5);
+    g.save();
+    g.beginPath(); g.moveTo(ex - 3.1, ey + 0.2); g.quadraticCurveTo(ex, ey - 2.3, ex + 3.1, ey + 0.1); g.quadraticCurveTo(ex, ey + 1.6, ex - 3.1, ey + 0.2); g.closePath();
+    g.fillStyle = "rgb(214,206,190)"; g.fill();
+    g.clip();
+    qSuave(g, ex, ey - 1.4, 3.4, 1.1, "30,16,10", 0.55);
+    g.beginPath(); g.arc(ex + dx * -0.2 + qAnim.olhar * 1.2, ey - 0.1, 1.45, 0, Math.PI * 2);
+    g.fillStyle = qLinear(g, ex, ey - 1.5, ex, ey + 1.5, [[0, qRgb(c.olho, 0.45)], [1, qRgb(c.olho, 1.1)]]); g.fill();
+    g.beginPath(); g.arc(ex - dx * 0.2 + qAnim.olhar * 1.4, ey - 0.1, 0.7, 0, Math.PI * 2); g.fillStyle = "rgb(8,6,6)"; g.fill();
+    g.restore();
+    qSuave(g, ex - 0.6, ey - 0.7, 0.55, 0.55, "255,255,255", 0.85);
+    g.strokeStyle = "rgba(34,18,12,0.8)"; g.lineWidth = 0.55;
+    g.beginPath(); g.moveTo(ex - 3.1, ey + 0.2); g.quadraticCurveTo(ex, ey - 2.4, ex + 3.1, ey + 0.1); g.stroke();
+    g.strokeStyle = `rgba(${sombra},0.35)`; g.beginPath(); g.moveTo(ex - 2.6, ey + 1.1); g.quadraticCurveTo(ex, ey + 1.9, ex + 2.6, ey + 1); g.stroke();
+
+    // sobrancelha
+    g.strokeStyle = qRgb(c.cab, c.cab[0] > 150 ? 0.7 : 0.8, c.sexo === "f" ? 0.75 : 0.9);
+    g.lineWidth = c.sexo === "f" ? 0.8 : 1.3;
+    g.beginPath(); g.moveTo(ex - 3.8 * dx * -1 * -1, ey - 4.2); g.quadraticCurveTo(ex, ey - 6 - (dx > 0 ? 0.4 : 0), ex + dx * 4.4, ey - 4.4 + 0.8); g.stroke();
+  }
+}
+
+// Nariz: ponte, ponta com luz, narinas e sombra embaixo.
+function qRetratoNariz(g, v, rnd, P) {
+  const { fx, ey, ny, sombra, luz } = P;
+
+  // nariz
+  g.strokeStyle = `rgba(${sombra},0.28)`; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(fx + 1.8, ey + 1); g.quadraticCurveTo(fx + 2.6, ny - 3, fx + 2.8, ny); g.stroke();
+  qSuave(g, fx - 1, ny - 2, 1.2, 4, luz, 0.3);
+  qSuave(g, fx, ny + 0.6, 3.2, 2, luz, 0.3);
+  qSuave(g, fx + 1, ny + 2.3, 4.2, 1.5, sombra, 0.5);
+  qSuave(g, fx - 1.7, ny + 1.8, 1, 0.8, "20,8,6", 0.75);
+  qSuave(g, fx + 1.9, ny + 1.8, 1, 0.8, "20,8,6", 0.75);
+}
+
+// Bigode.
+function qRetratoBigode(g, v, rnd, P) {
+  const { c, fx, my } = P;
+
+  // bigode
+  if (c.barba === "bigode") {
+    for (const dx of [-1, 1]) {
+      qMassa(g, rnd, () => { g.beginPath(); g.moveTo(fx, my - 3.4); g.bezierCurveTo(fx + dx * 4, my - 5.4, fx + dx * 8, my - 3.6, fx + dx * 9.4, my - 0.4); g.bezierCurveTo(fx + dx * 6, my - 2, fx + dx * 3, my - 2.2, fx, my - 2.2); g.closePath(); }, qRgb(c.cab, 0.8), [qRgb(c.cab, 0.5), qRgb(c.cab, 1.1)], dx > 0 ? 0.2 : Math.PI - 0.2, 0.5, 30, 5, 0.4);
+    }
+  }
+}
+
+// Boca: lábios, a abertura escura e os dentes quando a boca está aberta, e a linha da boca.
+function qRetratoBoca(g, v, rnd, P) {
+  const { c, fx, crianca, my, sombra } = P;
+
+  // boca
+  const labio = c.sexo === "f" ? [176, 74, 80] : crianca ? [198, 104, 100] : [158, 90, 82];
+
+  const ab = qAnim.boca;
+  const dj = ab * 2.6;
+
+  qSuave(g, fx, my + 2.6 + dj, 4.5, 1.6, sombra, 0.4);
+
+  if (ab > 0) {
+    g.beginPath(); g.ellipse(fx, my + 0.6 + ab * 1.3, 4.2, 0.5 + ab * 2.2, 0, 0, Math.PI * 2); g.fillStyle = "rgb(34,6,8)"; g.fill();
+    g.fillStyle = "rgb(226,218,200)"; g.fillRect(fx - 3, my - 0.4, 6, 0.9);
+  }
+
+  g.beginPath(); g.moveTo(fx - 4.8, my); g.quadraticCurveTo(fx - 2, my - 1.9, fx, my - 1.4); g.quadraticCurveTo(fx + 2, my - 1.9, fx + 4.8, my); g.quadraticCurveTo(fx, my + 0.5, fx - 4.8, my); g.closePath();
+  g.fillStyle = qRgb(labio, 0.8); g.fill();
+  g.beginPath(); g.moveTo(fx - 4.3, my + 0.1 + dj * 0.5); g.quadraticCurveTo(fx, my + 3.1 + dj, fx + 4.3, my + 0.1 + dj * 0.5); g.quadraticCurveTo(fx, my + 0.9 + dj, fx - 4.3, my + 0.1 + dj * 0.5);
+  g.fillStyle = qRgb(labio, 1.15); g.fill();
+  qSuave(g, fx - 0.6, my + 1.5 + dj, 1.8, 0.6, "255,214,200", 0.4);
+  g.strokeStyle = "rgba(44,18,14,0.85)"; g.lineWidth = 0.55;
+  g.beginPath(); g.moveTo(fx - 5, my - 0.2); g.quadraticCurveTo(fx, my + 0.9 + (c.idade > 0.7 ? -0.3 : 0), fx + 5, my - 0.2); g.stroke();
+}
+//@@ARQUIVO js/labirinto/quadros/retrato-cabelo.js
+/* js/labirinto/quadros/retrato-cabelo.js
+   QUADROS NAS PAREDES: retratos, parte 3: cabelo da frente, chapéus e coroa, e a função que pinta o retrato inteiro chamando as partes
+   de retrato-corpo.js e retrato-rosto.js na ordem.
+*/
+
+// Cabelo da frente, chapéus e coroa.
+function qRetratoCabeloDaFrente(g, v, rnd, P) {
+  const { c, fx, crianca, ry, rx, fy } = P;
+
+  // cabelo da frente, chapéus e coroa
+  const tomCab = [qRgb(c.cab, 0.55), qRgb(c.cab, 0.85), qRgb(c.cab, 1.25), qRgb(c.cab, 0.7)];
+
+  if (c.estilo === "curto" || c.estilo === "longo") {
+    qMassa(g, rnd, () => { g.beginPath(); g.moveTo(fx - rx - 1, fy + 1); g.bezierCurveTo(fx - rx - 3, fy - ry - 1, fx - 6, fy - ry - 7, fx + 2, fy - ry - 6); g.bezierCurveTo(fx + 12, fy - ry - 6, fx + rx + 3, fy - ry + 1, fx + rx + 1, fy + 1); g.bezierCurveTo(fx + rx - 1, fy - 9, fx + 8, fy - ry + 1, fx + 1, fy - ry + 2); g.bezierCurveTo(fx - 5, fy - ry + 3, fx - rx + 2, fy - 8, fx - rx - 1, fy + 1); g.closePath(); }, qRgb(c.cab, 0.8), tomCab, -0.6, 1.2, crianca ? 140 : 110, 9, 0.5);
+    qSuave(g, fx - 6, fy - ry - 2, 8, 3, "255,235,200", 0.18);
+  } else if (c.estilo === "calvo") {
+    for (const dx of [-1, 1]) {
+      qMassa(g, rnd, () => { g.beginPath(); g.moveTo(fx + dx * (rx + 0.5), fy - 9); g.bezierCurveTo(fx + dx * (rx + 4), fy - 4, fx + dx * (rx + 3), fy + 6, fx + dx * (rx - 1), fy + 9); g.bezierCurveTo(fx + dx * (rx + 0.5), fy + 2, fx + dx * (rx - 0.5), fy - 4, fx + dx * (rx - 3), fy - 11); g.closePath(); }, qRgb(c.cab, 0.8), tomCab, Math.PI / 2, 0.6, 30, 5, 0.5);
     }
 
-    e.livre = livre;
-    e.fronteira += ocupou + 6 + e.rnd() * 5 + Math.max(0, 8 - dificuldade * 8);
+    qSuave(g, fx - 4, fy - ry + 5, 7, 5, "255,236,210", 0.4);
+  } else if (c.estilo === "preso") {
+    qMassa(g, rnd, () => { g.beginPath(); g.moveTo(fx - rx, fy - 2); g.bezierCurveTo(fx - rx - 1, fy - ry - 3, fx + rx + 1, fy - ry - 3, fx + rx, fy - 2); g.bezierCurveTo(fx + rx - 3, fy - 10, fx + 4, fy - ry + 2, fx, fy - ry + 3); g.bezierCurveTo(fx - 4, fy - ry + 2, fx - rx + 3, fy - 10, fx - rx, fy - 2); g.closePath(); }, qRgb(c.cab, 0.85), tomCab, -1.3, 1.6, 70, 7, 0.5);
+    g.fillStyle = qLinear(g, 20, 12, 60, 28, [[0, "rgb(238,236,228)"], [1, "rgb(150,146,136)"]]);
+    g.beginPath(); g.ellipse(fx, 21, 17, 6.5, 0, Math.PI, Math.PI * 2); g.fill();
+    qSuave(g, fx, 22, 17, 3, "70,66,60", 0.3);
+  } else if (c.estilo === "peruca") {
+    qMassa(g, rnd, () => { g.beginPath(); g.moveTo(fx - rx - 3, fy + 4); g.bezierCurveTo(fx - rx - 8, fy - ry - 6, fx + rx + 8, fy - ry - 6, fx + rx + 3, fy + 4); g.bezierCurveTo(fx + rx - 2, fy - 6, fx + 6, fy - ry + 2, fx, fy - ry + 3); g.bezierCurveTo(fx - 6, fy - ry + 2, fx - rx + 2, fy - 6, fx - rx - 3, fy + 4); g.closePath(); }, "rgb(214,212,206)", ["rgb(150,148,142)", "rgb(250,248,242)", "rgb(190,188,182)"], -1.2, 2, 120, 8, 0.6);
+    qSuave(g, fx - 5, fy - ry - 1, 9, 3, "255,255,255", 0.3);
+  } else if (c.estilo === "quepe") {
+    g.fillStyle = qLinear(g, 20, 14, 60, 30, [[0, "rgb(76,86,112)"], [1, "rgb(18,22,36)"]]);
+    g.beginPath(); g.moveTo(fx - rx - 2, fy - 12); g.bezierCurveTo(fx - rx, fy - ry - 10, fx + rx, fy - ry - 10, fx + rx + 2, fy - 12); g.lineTo(fx + rx + 3, fy - 9); g.lineTo(fx - rx - 3, fy - 9); g.closePath(); g.fill();
+    g.fillStyle = "rgb(18,18,24)"; g.beginPath(); g.ellipse(fx, fy - 9, rx + 5, 2.4, 0, 0, Math.PI); g.fill();
+    g.fillStyle = qLinear(g, 30, 0, 50, 0, [[0, "rgb(240,208,100)"], [1, "rgb(130,96,28)"]]); g.beginPath(); g.arc(fx, fy - 15, 2.6, 0, Math.PI * 2); g.fill();
+    qSuave(g, fx, fy - 8, rx, 3, "0,0,0", 0.55);
+  } else if (c.estilo === "coroa") {
+    qMassa(g, rnd, () => { g.beginPath(); g.moveTo(fx - rx - 1, fy - 4); g.bezierCurveTo(fx - rx, fy - ry - 4, fx + rx, fy - ry - 4, fx + rx + 1, fy - 4); g.lineTo(fx + rx - 1, fy - 12); g.lineTo(fx - rx + 1, fy - 12); g.closePath(); }, qRgb(c.cab, 0.7), tomCab, -1.4, 1.2, 40, 5, 0.5);
+    g.fillStyle = qLinear(g, 24, 0, 56, 0, [[0, "rgb(255,222,110)"], [0.5, "rgb(196,148,44)"], [1, "rgb(110,78,20)"]]);
+    g.beginPath(); g.moveTo(fx - 14, fy - 14); g.lineTo(fx - 15, fy - 26); g.lineTo(fx - 8, fy - 20); g.lineTo(fx - 4, fy - 29); g.lineTo(fx, fy - 21); g.lineTo(fx + 4, fy - 29); g.lineTo(fx + 8, fy - 20); g.lineTo(fx + 15, fy - 26); g.lineTo(fx + 14, fy - 14); g.closePath(); g.fill();
+    qSuave(g, fx, fy - 14, 15, 2, "60,36,6", 0.6);
+
+    for (const [gx, gy, cor] of [[fx, fy - 17, "200,20,40"], [fx - 7, fy - 16, "30,70,200"], [fx + 7, fy - 16, "30,150,70"]]) { qSuave(g, gx, gy, 1.7, 1.7, cor, 1); qSuave(g, gx - 0.5, gy - 0.5, 0.6, 0.6, "255,255,255", 0.8); }
+  }
+
+  if (c.estilo === "curto" && crianca) qSuave(g, fx - 4, fy - ry, 7, 3, "255,235,200", 0.2);
+}
+
+// Pinta o retrato inteiro da pessoa v (0 a 7), de trás para a frente.
+function qPintarPessoa(g, v, rnd) {
+  const P = {};
+
+  qRetratoPreparar(g, v, rnd, P);
+  qRetratoCabeloDeTras(g, v, rnd, P);
+  qRetratoOmbros(g, v, rnd, P);
+  qRetratoPescoco(g, v, rnd, P);
+  qRetratoGola(g, v, rnd, P);
+  qRetratoCabeca(g, v, rnd, P);
+  qRetratoBarba(g, v, rnd, P);
+  qRetratoOlhos(g, v, rnd, P);
+  qRetratoNariz(g, v, rnd, P);
+  qRetratoBigode(g, v, rnd, P);
+  qRetratoBoca(g, v, rnd, P);
+  qRetratoCabeloDaFrente(g, v, rnd, P);
+}
+//@@ARQUIVO js/labirinto/quadros/monstros-base.js
+/* js/labirinto/quadros/monstros-base.js
+   QUADROS NAS PAREDES: peças dos monstros: o olho vermelho (que brilha no escuro) e a fileira de dentes.
+*/
+
+// Olho vermelho de monstro: halo, fenda e pupila; os pixels vivos brilham no escuro.
+function qOlhoVermelho(g, x, y, r, fenda = 0.7, inclina = 0) {
+  x += qAnim.olhar * 0.8;
+  qSuave(g, x, y, r * 3.4, r * 2.8, "200,20,10", 0.38);
+  g.save();
+  g.translate(x, y);
+  g.rotate(inclina);
+  g.beginPath(); g.ellipse(0, 0, r * 1.15, r * fenda, 0, 0, Math.PI * 2); g.fillStyle = "rgb(255,34,18)"; g.fill();
+  g.beginPath(); g.ellipse(0, 0, r * 0.28, r * fenda * 0.9, 0, 0, Math.PI * 2); g.fillStyle = "rgb(30,0,0)"; g.fill();
+  g.restore();
+}
+
+// Fileira de dentes pontudos (altura negativa = dentes para cima).
+function qDentes(g, x0, x1, y, n, h, cor, rnd) {
+  for (let k = 0; k < n; k++) {
+    const x = x0 + ((x1 - x0) * (k + 0.5)) / n + (rnd() - 0.5) * 0.8;
+    const hh = h * (0.7 + rnd() * 0.5);
+    const larg = ((x1 - x0) / n) * 0.42;
+
+    g.fillStyle = qLinear(g, x, y, x, y + hh, [[0, qRgb(cor, 0.95)], [1, qRgb(cor, h > 0 ? 0.45 : 1.1)]]);
+    g.beginPath(); g.moveTo(x - larg, y); g.lineTo(x + (rnd() - 0.5) * 0.6, y + hh); g.lineTo(x + larg, y); g.closePath(); g.fill();
+  }
+}
+//@@ARQUIVO js/labirinto/quadros/monstros-a.js
+/* js/labirinto/quadros/monstros-a.js
+   QUADROS NAS PAREDES: os quatro primeiros monstros (carniçal, demônio, caveira e espectro). Cada função recebe o contexto de desenho
+   (g) e o sorteio com semente (rnd).
+*/
+
+// Carniçal: pele cinza esticada sobre os ossos, olhos fundos, boca cheia de dentes finos.
+function qMonstroCarnical(g, rnd) {
+  // carniçal: pele cinza esticada sobre os ossos
+  qMassa(g, rnd, () => { g.beginPath(); g.moveTo(24, 96); g.bezierCurveTo(22, 80, 30, 70, 34, 64); g.lineTo(46, 64); g.bezierCurveTo(50, 70, 58, 80, 56, 96); g.closePath(); }, "rgb(26,26,24)", ["rgba(80,80,74,0.5)", "rgba(10,10,10,0.7)"], 1.5, 0.5, 40, 12, 1);
+  g.beginPath(); g.ellipse(40, 42, 15.5, 21, 0, 0, Math.PI * 2);
+  g.fillStyle = qLinear(g, 24, 20, 58, 64, [[0, "rgb(150,160,138)"], [0.55, "rgb(100,110,92)"], [1, "rgb(58,68,54)"]]); g.fill();
+  g.save(); g.beginPath(); g.ellipse(40, 42, 15.5, 21, 0, 0, Math.PI * 2); g.clip();
+  qSuave(g, 27, 52, 6, 9, "10,14,10", 0.65); qSuave(g, 53, 52, 6, 9, "10,14,10", 0.65);
+  qSuave(g, 33, 39, 6.5, 5, "4,6,4", 0.95); qSuave(g, 47, 39, 6.5, 5, "4,6,4", 0.95);
+  qSuave(g, 36, 28, 9, 7, "230,236,214", 0.25);
+  qFios(g, rnd, 60, 24, 22, 58, 64, 1.5, 1.2, 7, ["rgba(24,34,22,0.5)", "rgba(170,182,150,0.18)"], 0.5);
+  g.restore();
+  qOlhoVermelho(g, 33, 40, 1.9, 0.55, 0.25); qOlhoVermelho(g, 47, 40, 1.9, 0.55, -0.25);
+  g.fillStyle = "rgba(6,8,6,0.9)"; g.beginPath(); g.moveTo(39, 47); g.lineTo(37.6, 54); g.lineTo(40, 53); g.lineTo(42.4, 54); g.lineTo(41, 47); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(28, 53); g.quadraticCurveTo(40, 68, 52, 53); g.quadraticCurveTo(40, 56, 28, 53); g.fillStyle = "rgb(8,2,2)"; g.fill();
+  qDentes(g, 30, 50, 54, 9, 5, [226, 216, 180], rnd);
+  qDentes(g, 31, 49, 60.6, 7, -3.8, [214, 204, 170], rnd);
+  g.strokeStyle = "rgba(20,26,18,0.8)"; g.lineWidth = 0.6;
+
+  for (let k = 0; k < 8; k++) { const x = 28 + rnd() * 24; g.beginPath(); g.moveTo(x, 24 + rnd() * 6); g.quadraticCurveTo(x + (rnd() - 0.5) * 6, 16, x + (rnd() - 0.5) * 14, 12 + rnd() * 6); g.stroke(); }
+}
+
+// Demônio de pele vermelha escura, chifres, sobrancelha pesada e presas.
+function qMonstroDemonio(g, rnd) {
+  // demônio de pele vermelha escura e chifres
+  for (const dx of [-1, 1]) {
+    g.beginPath(); g.moveTo(40 + dx * 11, 32); g.bezierCurveTo(40 + dx * 22, 30, 40 + dx * 26, 14, 40 + dx * 20, 6); g.bezierCurveTo(40 + dx * 19, 16, 40 + dx * 14, 22, 40 + dx * 7, 25); g.closePath();
+    g.fillStyle = qLinear(g, 40 - dx * 8, 30, 40 + dx * 26, 6, [[0, "rgb(120,92,64)"], [0.5, "rgb(206,184,146)"], [1, "rgb(60,48,34)"]]); g.fill();
+  }
+
+  g.beginPath(); g.ellipse(40, 46, 17, 21, 0, 0, Math.PI * 2);
+  g.fillStyle = qLinear(g, 24, 26, 56, 68, [[0, "rgb(168,52,38)"], [0.5, "rgb(124,32,26)"], [1, "rgb(70,16,14)"]]); g.fill();
+  g.save(); g.beginPath(); g.ellipse(40, 46, 17, 21, 0, 0, Math.PI * 2); g.clip();
+  qSuave(g, 33, 34, 9, 8, "255,150,110", 0.22); qSuave(g, 54, 50, 8, 20, "0,0,0", 0.5);
+  qFios(g, rnd, 90, 24, 26, 58, 68, 0.6, 3, 5, ["rgba(20,0,0,0.35)", "rgba(220,90,60,0.16)"], 0.5);
+  g.fillStyle = "rgba(24,2,2,0.8)"; g.beginPath(); g.moveTo(22, 36); g.quadraticCurveTo(40, 32, 58, 36); g.lineTo(58, 40); g.quadraticCurveTo(40, 38, 22, 40); g.closePath(); g.fill();
+  g.restore();
+  qOlhoVermelho(g, 32, 42, 2, 0.5, 0.35); qOlhoVermelho(g, 48, 42, 2, 0.5, -0.35);
+  qSuave(g, 38.6, 52, 1, 1, "0,0,0", 0.8); qSuave(g, 41.4, 52, 1, 1, "0,0,0", 0.8);
+  g.beginPath(); g.moveTo(29, 56); g.quadraticCurveTo(40, 68, 51, 56); g.quadraticCurveTo(40, 59, 29, 56); g.fillStyle = "rgb(12,0,0)"; g.fill();
+  qDentes(g, 31, 49, 57, 6, 5.5, [232, 222, 190], rnd);
+  qDentes(g, 33, 47, 62.4, 4, -4, [220, 208, 176], rnd);
+}
+
+// Caveira envolta num capuz escuro, com o brilho vermelho nas órbitas.
+function qMonstroCaveira(g, rnd) {
+  // caveira envolta num capuz
+  g.beginPath(); g.moveTo(8, 100); g.bezierCurveTo(10, 60, 14, 28, 40, 10); g.bezierCurveTo(66, 28, 70, 60, 72, 100); g.closePath();
+  g.fillStyle = qLinear(g, 8, 10, 72, 100, [[0, "rgb(52,54,64)"], [1, "rgb(6,6,10)"]]); g.fill();
+  qFios(g, rnd, 50, 8, 20, 72, 100, 1.5, 0.5, 26, ["rgba(110,112,126,0.22)", "rgba(0,0,0,0.5)"], 1.2);
+  g.beginPath(); g.ellipse(40, 46, 19, 25, 0, 0, Math.PI * 2); g.fillStyle = "rgb(3,3,6)"; g.fill();
+  g.beginPath(); g.ellipse(40, 43, 12.5, 15, 0, 0, Math.PI * 2);
+  g.fillStyle = qLinear(g, 28, 28, 52, 58, [[0, "rgb(226,216,184)"], [0.6, "rgb(142,128,98)"], [1, "rgb(44,38,28)"]]); g.fill();
+  g.fillStyle = qLinear(g, 32, 54, 48, 66, [[0, "rgb(190,178,146)"], [1, "rgb(60,52,38)"]]); g.fillRect(31, 54, 18, 11);
+  qSuave(g, 28, 50, 4, 6, "30,24,16", 0.5); qSuave(g, 52, 50, 4, 6, "30,24,16", 0.5);
+  g.fillStyle = "rgb(4,2,2)";
+  g.beginPath(); g.ellipse(34, 42, 5, 5.8, -0.15, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(46, 42, 5, 5.8, 0.15, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.moveTo(40, 49); g.lineTo(37.4, 56); g.lineTo(42.6, 56); g.closePath(); g.fill();
+  qOlhoVermelho(g, 34, 43, 1.8, 0.8); qOlhoVermelho(g, 46, 43, 1.8, 0.8);
+  g.fillStyle = "rgb(24,18,12)"; g.fillRect(31, 59, 18, 1.2);
+
+  for (let k = 0; k < 8; k++) { g.fillStyle = "rgb(16,12,8)"; g.fillRect(32.2 + k * 2.2, 59, 0.5, 6); }
+
+  g.strokeStyle = "rgba(30,24,14,0.7)"; g.lineWidth = 0.5; g.beginPath(); g.moveTo(44, 30); g.lineTo(41, 36); g.lineTo(43.5, 40); g.stroke();
+}
+
+// Espectro: só o capuz e dois olhos vermelhos na escuridão, com névoa embaixo.
+function qMonstroEspectro(g, rnd) {
+  // espectro: só o capuz e dois olhos na escuridão
+  g.beginPath(); g.moveTo(12, 100); g.bezierCurveTo(10, 56, 18, 20, 40, 12); g.bezierCurveTo(62, 20, 70, 56, 68, 100); g.closePath();
+  g.fillStyle = qLinear(g, 10, 10, 70, 100, [[0, "rgb(46,50,60)"], [0.6, "rgb(14,16,22)"], [1, "rgb(2,2,4)"]]); g.fill();
+  qFios(g, rnd, 70, 10, 14, 70, 100, 1.45, 0.4, 30, ["rgba(130,136,150,0.2)", "rgba(0,0,0,0.6)"], 1.4);
+  g.beginPath(); g.ellipse(40, 44, 14, 20, 0, 0, Math.PI * 2); g.fillStyle = "rgb(1,1,2)"; g.fill();
+  qSuave(g, 40, 44, 16, 22, "0,0,0", 0.9);
+  qOlhoVermelho(g, 34, 42, 2.1, 0.38, 0.3); qOlhoVermelho(g, 46, 42, 2.1, 0.38, -0.3);
+  qSuave(g, 40, 90, 34, 12, "150,160,176", 0.22); qSuave(g, 22, 80, 12, 6, "150,160,176", 0.12);
+}
+//@@ARQUIVO js/labirinto/quadros/monstros-b.js
+/* js/labirinto/quadros/monstros-b.js
+   QUADROS NAS PAREDES: os quatro últimos monstros (aranha, lobisomem, tentáculos e morto-vivo). Mesmos parâmetros de monstros-a.js.
+*/
+
+// Aranha enorme: pernas peludas, abdômen, oito olhos e as presas.
+function qMonstroAranha(g, rnd) {
+  // aranha enorme
+  g.strokeStyle = "rgba(210,210,216,0.18)"; g.lineWidth = 0.4;
+
+  for (let k = 0; k < 7; k++) { g.beginPath(); g.moveTo(0, 0); g.lineTo(34 + k * 6, 100); g.stroke(); }
+
+  for (const dx of [-1, 1]) {
+    for (let k = 0; k < 4; k++) {
+      const y0 = 40 + k * 4;
+      const jx = 40 + dx * (22 + k * 2);
+      const jy = 14 + k * 8;
+
+      g.lineCap = "round";
+      g.strokeStyle = "rgb(18,12,10)"; g.lineWidth = 3.2;
+      g.beginPath(); g.moveTo(40 + dx * 7, y0); g.quadraticCurveTo(40 + dx * 14, jy - 6, jx, jy); g.lineTo(40 + dx * 36, 70 + k * 6); g.stroke();
+      g.strokeStyle = "rgba(190,150,110,0.35)"; g.lineWidth = 0.8;
+      g.beginPath(); g.moveTo(40 + dx * 7 - 1, y0 - 1); g.quadraticCurveTo(40 + dx * 14 - 1, jy - 7, jx - 1, jy - 1); g.stroke();
+    }
+  }
+
+  g.beginPath(); g.ellipse(40, 70, 18, 22, 0, 0, Math.PI * 2);
+  g.fillStyle = qLinear(g, 22, 50, 58, 92, [[0, "rgb(98,70,50)"], [0.5, "rgb(46,30,22)"], [1, "rgb(8,5,4)"]]); g.fill();
+  g.save(); g.beginPath(); g.ellipse(40, 70, 18, 22, 0, 0, Math.PI * 2); g.clip();
+  qFios(g, rnd, 160, 20, 48, 60, 94, 1.6, 2.4, 5, ["rgba(190,150,100,0.35)", "rgba(10,6,4,0.6)"], 0.5);
+  qSuave(g, 36, 62, 6, 8, "255,190,120", 0.18);
+  g.restore();
+  g.beginPath(); g.ellipse(40, 42, 12.5, 11, 0, 0, Math.PI * 2);
+  g.fillStyle = qLinear(g, 28, 30, 52, 54, [[0, "rgb(112,82,58)"], [1, "rgb(16,10,8)"]]); g.fill();
+  qFios(g, rnd, 60, 28, 32, 52, 53, 1.57, 1.8, 4, ["rgba(210,170,120,0.35)", "rgba(10,6,4,0.6)"], 0.5);
+  qOlhoVermelho(g, 34.5, 39, 2.5, 0.85); qOlhoVermelho(g, 45.5, 39, 2.5, 0.85);
+  qOlhoVermelho(g, 29.5, 42.5, 1.5, 0.85); qOlhoVermelho(g, 50.5, 42.5, 1.5, 0.85);
+
+  for (const dx of [-1, 1]) { qOlhoVermelho(g, 38 + dx * 2, 44.4, 0.9, 0.85); qOlhoVermelho(g, 40 + dx * 7, 35.6, 0.9, 0.85); }
+
+  for (const dx of [-1, 1]) {
+    g.beginPath(); g.moveTo(40 + dx * 3, 48); g.quadraticCurveTo(40 + dx * 8, 54, 40 + dx * 4, 59); g.quadraticCurveTo(40 + dx * 4.6, 54, 40 + dx * 1, 49); g.closePath();
+    g.fillStyle = qLinear(g, 40, 48, 40, 59, [[0, "rgb(70,44,30)"], [1, "rgb(224,208,170)"]]); g.fill();
   }
 }
 
-function ruaParticula(e, x, y, cor, n = 6, forca = 1, tam = 6) {
-  for (let i = 0; i < n; i += 1) {
-    const a = e.rnd() * Math.PI * 2;
-    const vida = 0.5 + (forca - 1) * 0.35;
+// Lobisomem: pelagem em pinceladas, focinho claro, orelhas pontudas e dentes.
+function qMonstroLobisomem(g, rnd) {
+  // lobisomem
+  for (const dx of [-1, 1]) {
+    g.beginPath(); g.moveTo(40 + dx * 10, 30); g.lineTo(40 + dx * 17, 8); g.lineTo(40 + dx * 21, 36); g.closePath();
+    g.fillStyle = qRgb([66, 46, 30]); g.fill();
+    g.beginPath(); g.moveTo(40 + dx * 12, 30); g.lineTo(40 + dx * 17, 14); g.lineTo(40 + dx * 19, 33); g.closePath(); g.fillStyle = "rgba(24,10,8,0.8)"; g.fill();
+  }
 
-    e.particulas.push({ x, y, vx: Math.cos(a) * 2 * forca * e.rnd(), vy: 1 + Math.abs(Math.sin(a)) * 3 * forca * e.rnd(), vida, total: vida, cor, tam });
+  qMassa(g, rnd, () => { g.beginPath(); g.moveTo(12, 100); g.bezierCurveTo(14, 76, 24, 66, 32, 62); g.lineTo(48, 62); g.bezierCurveTo(56, 66, 66, 76, 68, 100); g.closePath(); }, "rgb(52,38,26)", ["rgba(120,92,62,0.6)", "rgba(10,6,4,0.7)"], 1.4, 0.8, 160, 9, 0.7);
+  qMassa(g, rnd, () => { g.beginPath(); g.ellipse(40, 42, 17.5, 21, 0, 0, Math.PI * 2); }, "rgb(92,68,46)", ["rgba(160,124,86,0.7)", "rgba(30,20,12,0.8)", "rgba(70,50,34,0.8)"], 1.57, 3.4, 420, 7, 0.55);
+  qSuave(g, 54, 46, 9, 22, "0,0,0", 0.5);
+  qSuave(g, 40, 56, 9, 10, "168,138,100", 0.9);
+  qFios(g, rnd, 80, 32, 48, 48, 64, 1.57, 1.4, 5, ["rgba(210,180,140,0.5)", "rgba(80,56,36,0.7)"], 0.5);
+  g.fillStyle = "rgb(8,6,6)"; g.beginPath(); g.ellipse(40, 50, 3.6, 2.4, 0, 0, Math.PI * 2); g.fill(); qSuave(g, 39, 49.4, 1.2, 0.7, "255,255,255", 0.4);
+  g.beginPath(); g.moveTo(31, 57); g.quadraticCurveTo(40, 68, 49, 57); g.quadraticCurveTo(40, 60, 31, 57); g.fillStyle = "rgb(30,4,4)"; g.fill();
+  qDentes(g, 32.5, 47.5, 58, 6, 5, [236,226,196], rnd);
+  qDentes(g, 34, 46, 63, 4, -3.6, [226,214,184], rnd);
+  qSuave(g, 31, 38, 6, 3.5, "10,6,4", 0.8, 0.3); qSuave(g, 49, 38, 6, 3.5, "10,6,4", 0.8, -0.3);
+  qOlhoVermelho(g, 32, 40, 1.7, 0.6, 0.3); qOlhoVermelho(g, 48, 40, 1.7, 0.6, -0.3);
+}
+
+// Horror de tentáculos com a cabeça cheia de olhos e uma boca em círculo de dentes.
+function qMonstroTentaculos(g, rnd) {
+  // horror de tentáculos e muitos olhos
+  for (let k = 0; k < 7; k++) {
+    const x0 = 24 + k * 5.4;
+    const x1 = 6 + k * 11 + (rnd() - 0.5) * 6;
+
+    g.lineCap = "round";
+    g.strokeStyle = qLinear(g, x0, 56, x1, 100, [[0, "rgb(92,60,110)"], [1, "rgb(14,8,20)"]]); g.lineWidth = 5.4 - (k % 3) * 0.8;
+    g.beginPath(); g.moveTo(x0, 56); g.bezierCurveTo(x0 + (k % 2 ? 14 : -14), 68, x1 - (k % 2 ? 12 : -12), 80, x1, 100); g.stroke();
+    g.strokeStyle = "rgba(210,170,230,0.28)"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x0 - 1, 57); g.bezierCurveTo(x0 + (k % 2 ? 14 : -14) - 1, 68, x1 - (k % 2 ? 12 : -12) - 1, 80, x1 - 1, 100); g.stroke();
+  }
+
+  g.beginPath(); g.ellipse(40, 38, 19, 19, 0, 0, Math.PI * 2);
+  g.fillStyle = qLinear(g, 24, 20, 58, 58, [[0, "rgb(142,98,160)"], [0.5, "rgb(84,50,100)"], [1, "rgb(18,8,26)"]]); g.fill();
+  g.save(); g.beginPath(); g.ellipse(40, 38, 19, 19, 0, 0, Math.PI * 2); g.clip();
+  qFios(g, rnd, 60, 22, 20, 58, 58, 0.5, 3, 5, ["rgba(30,10,40,0.35)", "rgba(210,170,230,0.16)"], 0.6);
+  qSuave(g, 32, 26, 8, 5, "255,235,255", 0.35, -0.4); qSuave(g, 54, 46, 9, 20, "0,0,0", 0.5);
+  g.restore();
+  qOlhoVermelho(g, 40, 32, 3.4, 0.9); qOlhoVermelho(g, 29, 38, 1.8, 0.9); qOlhoVermelho(g, 51, 38, 1.8, 0.9);
+  qOlhoVermelho(g, 33, 24, 1.2, 0.9); qOlhoVermelho(g, 47, 24, 1.2, 0.9); qOlhoVermelho(g, 34, 46, 1.4, 0.9); qOlhoVermelho(g, 46, 46, 1.4, 0.9);
+  g.beginPath(); g.ellipse(40, 54, 8, 3, 0, 0, Math.PI * 2); g.fillStyle = "rgb(16,2,10)"; g.fill();
+  qDentes(g, 33, 47, 52.8, 10, 3, [220, 210, 196], rnd);
+  qDentes(g, 33, 47, 55.4, 10, -2.4, [220, 210, 196], rnd);
+}
+
+// Morto-vivo apodrecido: pele manchada, bochecha rasgada mostrando a mandíbula, um olho vermelho.
+function qMonstroMortoVivo(g, rnd) {
+  // morto-vivo apodrecido
+  qMassa(g, rnd, () => { g.beginPath(); g.moveTo(14, 100); g.bezierCurveTo(16, 80, 26, 70, 33, 65); g.lineTo(47, 65); g.bezierCurveTo(54, 70, 64, 80, 66, 100); g.closePath(); }, "rgb(40,38,30)", ["rgba(104,98,76,0.4)", "rgba(8,8,6,0.7)"], 1.2, 1.2, 60, 14, 1);
+  g.fillStyle = "rgba(16,16,12,0.9)"; g.beginPath(); g.moveTo(30, 66); g.lineTo(34, 76); g.lineTo(38, 68); g.lineTo(40, 80); g.lineTo(44, 67); g.lineTo(50, 74); g.lineTo(50, 66); g.closePath(); g.fill();
+  g.beginPath(); g.ellipse(40, 44, 14.5, 19.5, 0, 0, Math.PI * 2);
+  g.fillStyle = qLinear(g, 26, 24, 54, 64, [[0, "rgb(146,150,118)"], [0.55, "rgb(108,112,86)"], [1, "rgb(64,68,50)"]]); g.fill();
+  g.save(); g.beginPath(); g.ellipse(40, 44, 14.5, 19.5, 0, 0, Math.PI * 2); g.clip();
+  qSuave(g, 36, 30, 9, 9, "230,230,190", 0.22); qSuave(g, 53, 48, 7, 20, "0,0,0", 0.5);
+  qSuave(g, 30, 54, 5, 6, "70,74,40", 0.5); qSuave(g, 48, 32, 4, 5, "92,40,34", 0.55); qSuave(g, 44, 58, 6, 4, "50,20,16", 0.5);
+  qFios(g, rnd, 70, 26, 24, 54, 64, 1.4, 2.4, 5, ["rgba(40,46,30,0.4)", "rgba(190,190,150,0.15)", "rgba(80,16,12,0.35)"], 0.5);
+  // bochecha rasgada mostrando a mandíbula
+  g.fillStyle = "rgb(18,4,4)"; g.beginPath(); g.moveTo(26, 52); g.lineTo(34, 54); g.lineTo(34, 62); g.lineTo(27, 60); g.closePath(); g.fill();
+  g.restore();
+  g.fillStyle = "rgb(214,204,170)"; for (let k = 0; k < 4; k++) g.fillRect(27.4 + k * 1.7, 55 + (k % 2) * 0.4, 1.1, 4.4);
+  qSuave(g, 33, 40, 5.6, 4.4, "2,2,2", 0.95); qSuave(g, 47, 40, 5, 4, "6,4,2", 0.8);
+  qOlhoVermelho(g, 47, 40, 1.6, 0.7);
+  g.fillStyle = "rgba(8,6,6,0.9)"; g.beginPath(); g.moveTo(40, 46); g.lineTo(38.2, 53); g.lineTo(40, 52); g.lineTo(41.8, 53); g.closePath(); g.fill();
+  g.strokeStyle = "rgba(14,6,4,0.9)"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(34, 60); g.quadraticCurveTo(41, 62.5, 48, 59.5); g.stroke();
+  g.strokeStyle = "rgba(90,8,8,0.55)"; g.lineWidth = 1;
+
+  for (let k = 0; k < 4; k++) { const x = 34 + k * 4; g.beginPath(); g.moveTo(x, 60); g.lineTo(x + (rnd() - 0.5) * 2, 66 + rnd() * 8); g.stroke(); }
+
+  g.strokeStyle = "rgba(26,22,16,0.8)"; g.lineWidth = 0.6;
+
+  for (let k = 0; k < 9; k++) { const x = 27 + rnd() * 26; g.beginPath(); g.moveTo(x, 26 + rnd() * 3); g.quadraticCurveTo(x + (rnd() - 0.5) * 8, 20, x + (rnd() - 0.5) * 12, 14 + rnd() * 8); g.stroke(); }
+}
+//@@ARQUIVO js/labirinto/quadros/monstros.js
+/* js/labirinto/quadros/monstros.js
+   QUADROS NAS PAREDES: pinta um monstro: o fundo, o desenho do monstro e, quando a boca da animação está aberta, o escuro por dentro e a mandíbula.
+*/
+
+// Monstro v (0 a 7) -> função que o pinta
+const QUADROS_MONSTRO_PINTORES = [qMonstroCarnical, qMonstroDemonio, qMonstroCaveira, qMonstroEspectro, qMonstroAranha, qMonstroLobisomem, qMonstroTentaculos, qMonstroMortoVivo];
+
+// Pinta o monstro v (0 a 7): fundo, desenho e a boca abrindo (animação dos quadros vivos).
+function qPintarMonstro(g, v, rnd) {
+  const fundos = [[[32, 40, 34], [4, 6, 5]], [[56, 20, 16], [8, 2, 2]], [[34, 36, 44], [5, 5, 9]], [[26, 30, 38], [3, 4, 7]], [[40, 32, 28], [6, 4, 3]], [[42, 32, 22], [7, 5, 3]], [[40, 26, 50], [5, 3, 9]], [[34, 38, 26], [5, 6, 3]]];
+
+  qFundo(g, fundos[v][0], fundos[v][1], rnd);
+
+  QUADROS_MONSTRO_PINTORES[v](g, rnd);
+  // boca abrindo: o escuro por dentro aparece e a mandíbula desce
+  const boca = [[40, 55, 16], [40, 57, 14], [40, 60, 12], null, null, [40, 58, 12], [40, 54, 12], [40, 60, 10]][v];
+
+  if (boca && qAnim.boca > 0) {
+    const [bx, by, bl] = boca;
+    const d = qAnim.boca;
+    const r2 = qAleatorio(v + 5);
+
+    g.beginPath(); g.ellipse(bx, by + 2 + d * 2.4, bl * 0.42, d * 3.6, 0, 0, Math.PI * 2); g.fillStyle = "rgb(10,0,0)"; g.fill();
+    qDentes(g, bx - bl * 0.3, bx + bl * 0.3, by, 6, 4.5, [228, 218, 186], r2);
+    qDentes(g, bx - bl * 0.28, bx + bl * 0.28, by + 2 + d * 6, 5, -3.2, [214, 204, 172], r2);
   }
 }
+//@@ARQUIVO js/labirinto/quadros/acabamento.js
+/* js/labirinto/quadros/acabamento.js
+   QUADROS NAS PAREDES: o acabamento de todo quadro: verniz, grão, rachaduras, moldura de madeira e dourado, e os olhos que brilham.
+*/
 
-// Bateu: tremor de tela, clarão colorido (a duração é em segundos)
-function ruaImpacto(e, forca, cor) {
-  e.impacto.tremor = forca;
-  e.impacto.tremorTotal = forca;
-  e.impacto.flash = Math.min(1, 0.5 + forca * 0.5);
-  e.impacto.cor = cor;
+// ---------------------------------------------------------------- acabamento
+function qAcabamento(g, rnd, monstro) {
+  // verniz amarelado e escuro
+  g.fillStyle = monstro ? "rgba(20,10,0,0.16)" : "rgba(60,34,8,0.2)";
+  g.fillRect(0, 0, LAB_QUADRO_W, LAB_QUADRO_H);
+
+  // grão da tela
+  for (let k = 0; k < 1500; k++) {
+    g.fillStyle = rnd() < 0.5 ? "rgba(0,0,0,0.07)" : "rgba(255,240,210,0.05)";
+    g.fillRect(rnd() * LAB_QUADRO_W, rnd() * LAB_QUADRO_H, 0.8, 0.8);
+  }
+
+  // rachaduras do verniz
+  for (let k = 0; k < 9; k++) {
+    let x = 6 + rnd() * 68;
+    let y = 6 + rnd() * 88;
+
+    g.strokeStyle = "rgba(0,0,0,0.28)"; g.lineWidth = 0.35;
+    g.beginPath(); g.moveTo(x, y);
+
+    for (let s = 0; s < 5; s++) { x += (rnd() - 0.5) * 7; y += rnd() * 5; g.lineTo(x, y); }
+
+    g.stroke();
+  }
+
+  // manchas de umidade e poeira nos cantos
+  qSuave(g, 6, 94, 24, 14, "20,14,6", 0.5);
+  qSuave(g, 76, 8, 22, 14, "20,14,6", 0.4);
+  qSuave(g, 60 + rnd() * 10, 80, 10, 7, "60,70,40", 0.12);
+  qSuave(g, 40, 50, 60, 70, "0,0,0", 0);
+
+  const vinheta = g.createRadialGradient(40, 46, 22, 40, 50, 62);
+
+  vinheta.addColorStop(0, "rgba(0,0,0,0)");
+  vinheta.addColorStop(1, "rgba(0,0,0,0.6)");
+  g.fillStyle = vinheta;
+  g.fillRect(0, 0, LAB_QUADRO_W, LAB_QUADRO_H);
 }
 
-function ruaFacilita(x) {
-  return 1 - (1 - x) * (1 - x);
+// Moldura de madeira entalhada com filete dourado e rosetas nos cantos.
+function qMoldura(g, rnd, monstro) {
+  const W = LAB_QUADRO_W;
+  const H = LAB_QUADRO_H;
+  const m = 7;
+
+  // madeira escura entalhada
+  g.beginPath(); g.rect(0, 0, W, H); g.rect(m, m, W - 2 * m, H - 2 * m);
+  g.fillStyle = qLinear(g, 0, 0, W, H, monstro ? [[0, "rgb(86,62,40)"], [0.5, "rgb(46,30,18)"], [1, "rgb(26,16,10)"]] : [[0, "rgb(196,152,66)"], [0.45, "rgb(120,82,30)"], [1, "rgb(52,32,12)"]]);
+  g.fill("evenodd");
+  g.save(); g.beginPath(); g.rect(0, 0, W, H); g.rect(m, m, W - 2 * m, H - 2 * m); g.clip("evenodd");
+
+  for (let k = 0; k < 120; k++) {
+    g.strokeStyle = rnd() < 0.5 ? "rgba(255,226,150,0.14)" : "rgba(0,0,0,0.2)"; g.lineWidth = 0.4;
+    const y = rnd() * H;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(W, y + (rnd() - 0.5) * 3); g.stroke();
+  }
+
+  g.restore();
+
+  // relevo: luz no alto e à esquerda, sombra embaixo e à direita
+  g.strokeStyle = "rgba(255,236,170,0.6)"; g.lineWidth = 0.8;
+  g.beginPath(); g.moveTo(0.5, H - 0.5); g.lineTo(0.5, 0.5); g.lineTo(W - 0.5, 0.5); g.stroke();
+  g.strokeStyle = "rgba(0,0,0,0.6)";
+  g.beginPath(); g.moveTo(W - 0.5, 0.5); g.lineTo(W - 0.5, H - 0.5); g.lineTo(0.5, H - 0.5); g.stroke();
+
+  // filete dourado junto à pintura
+  g.strokeStyle = qLinear(g, 0, 0, W, H, [[0, "rgb(246,214,120)"], [0.5, "rgb(170,124,40)"], [1, "rgb(96,66,18)"]]); g.lineWidth = 1.6;
+  g.strokeRect(m - 1, m - 1, W - 2 * m + 2, H - 2 * m + 2);
+  g.strokeStyle = "rgba(0,0,0,0.65)"; g.lineWidth = 1.2;
+  g.strokeRect(m + 0.8, m + 0.8, W - 2 * m - 1.6, H - 2 * m - 1.6);
+  g.strokeStyle = "rgba(0,0,0,0.5)"; g.lineWidth = 0.8;
+  g.strokeRect(3, 3, W - 6, H - 6);
+
+  // rosetas nos cantos
+  for (const [x, y] of [[3.6, 3.6], [W - 3.6, 3.6], [3.6, H - 3.6], [W - 3.6, H - 3.6]]) {
+    qSuave(g, x, y, 3, 3, "230,190,90", monstro ? 0.55 : 0.9);
+    qSuave(g, x - 0.5, y - 0.5, 1, 1, "255,246,200", 0.7);
+  }
+
+  // sujeira antiga na madeira
+  qSuave(g, 10, H - 2, 20, 4, "0,0,0", 0.4);
 }
 
-// Posição do corredor derrubado em cada instante da cena de batida: é jogado para trás, gira no ar, quica e fica caído de lado
-function ruaQueda(e) {
-  const tt = e.impacto.t;
-  const lado = e.impacto.lado;
-  const voo = tt < 0.8 ? Math.max(0, 2.6 * tt * (0.8 - tt) * 2.2) : Math.max(0, 0.45 * Math.sin((tt - 0.8) * 10) * Math.exp(-(tt - 0.8) * 4));
+// Marca os pixels de vermelho vivo dos monstros como luminosos (alfa 254).
+function qFinalizar(px, monstro) {
+  // olhos que brilham: pixels de vermelho vivo ganham alfa 254 (o motor desenha sem aplicar a luz)
+  if (!monstro) return;
+
+  for (let k = 0; k < px.length; k++) {
+    const cor = px[k];
+    const r = cor & 255;
+    const gr = (cor >>> 8) & 255;
+    const b = (cor >>> 16) & 255;
+
+    if (r > 215 && gr < 95 && b < 85) px[k] = ((254 << 24) | (cor & 0xffffff)) >>> 0;
+  }
+}
+//@@ARQUIVO js/labirinto/quadros/pintura.js
+/* js/labirinto/quadros/pintura.js
+   QUADROS NAS PAREDES: pintar um quadro inteiro (retrato ou monstro, parado ou com a pose da animação) e criar os 16 quadros parados.
+*/
+
+let qCanvasGrande = null;
+
+// pinta o quadro n (com ou sem animação) e devolve os pixels
+function labPintarQuadro(i, anim) {
+  const S = 2;
+
+  if (!qCanvasGrande) {
+    qCanvasGrande = document.createElement("canvas");
+    qCanvasGrande.width = LAB_QUADRO_W * S;
+    qCanvasGrande.height = LAB_QUADRO_H * S;
+  }
+
+  qAnim = anim || { olhar: 0, boca: 0, dx: 0, dy: 0, rot: 0 };
+
+  const monstro = i >= LAB_QUADROS_PESSOAS;
+  const rnd = qAleatorio(i * 977 + 31);
+  const g = qCanvasGrande.getContext("2d");
+
+  g.setTransform(S, 0, 0, S, 0, 0);
+  g.clearRect(0, 0, LAB_QUADRO_W, LAB_QUADRO_H);
+  g.save();
+  g.beginPath();
+  g.rect(7, 7, LAB_QUADRO_W - 14, LAB_QUADRO_H - 14);
+  g.clip();
+
+  if (monstro) qPintarMonstro(g, i - LAB_QUADROS_PESSOAS, rnd);
+  else qPintarPessoa(g, i, rnd);
+
+  g.restore();
+  g.save();
+  g.beginPath();
+  g.rect(7, 7, LAB_QUADRO_W - 14, LAB_QUADRO_H - 14);
+  g.clip();
+  qAcabamento(g, rnd, monstro);
+  g.restore();
+  qMoldura(g, rnd, monstro);
+
+  // reduz para o tamanho final (a redução suaviza as bordas)
+  const c = document.createElement("canvas");
+
+  c.width = LAB_QUADRO_W;
+  c.height = LAB_QUADRO_H;
+
+  const h = c.getContext("2d");
+
+  h.imageSmoothingEnabled = true;
+  h.imageSmoothingQuality = "high";
+  h.drawImage(qCanvasGrande, 0, 0, LAB_QUADRO_W, LAB_QUADRO_H);
+
+  const px = labCanvasParaSprite(c, () => false).px;
+
+  qFinalizar(px, monstro);
+  qAnim = { olhar: 0, boca: 0, dx: 0, dy: 0, rot: 0 };
+
+  return px;
+}
+
+// Pinta os 16 quadros parados (8 retratos e 8 monstros).
+function labCriarQuadros() {
+  const quadros = [];
+
+  for (let i = 0; i < LAB_QUADROS_TOTAL; i++) quadros.push(labPintarQuadro(i, null));
+
+  return quadros;
+}
+
+// quais quadros podem ganhar vida: 3 retratos (mulher, velho, nobre) e todos os monstros
+//@@ARQUIVO js/labirinto/quadros/animacao.js
+/* js/labirinto/quadros/animacao.js
+   QUADROS NAS PAREDES: quadros vivos: quais podem ter vida, os 6 passos da animação (cabeça balança e boca abre) e a escolha da pose
+   conforme a distância e o lado do jogador. As poses são pintadas na hora, uma por imagem, e guardadas.
+*/
+
+// Quais quadros podem ganhar vida: 3 retratos (mulher, velho, nobre) e todos os monstros.
+function labQuadroPodeSerVivo(tipo) {
+  return tipo === 1 || tipo === 2 || tipo === 6 || tipo >= LAB_QUADROS_PESSOAS;
+}
+
+// os 6 passos do "tremor" (o 0 é a pose calma): cabeça balança, boca abre e fecha
+const LAB_QUADRO_PASSOS = [
+  { boca: 0, dx: 0, dy: 0, rot: 0 },
+  { boca: 0.55, dx: -0.9, dy: 0.4, rot: -0.035 },
+  { boca: 1, dx: 0.8, dy: -0.3, rot: 0.03 },
+  { boca: 0.35, dx: -0.7, dy: 0.5, rot: -0.04 },
+  { boca: 0.9, dx: 1, dy: -0.4, rot: 0.035 },
+  { boca: 0.2, dx: -0.5, dy: 0.2, rot: -0.025 },
+];
+
+const labQuadroAnimado = { quadrosPorCena: new Map(), tempo: -1, mapa: null, novosNestaCena: 0 };
+
+// Pixels do quadro que está na face `qi` da parede, com os olhos virados para o jogador e, de perto, boca e cabeça mexendo.
+// Os quadros vivos são pintados sob demanda (no máximo 1 nova pose por imagem) e guardados.
+function labQuadroDaParede(mapa, tex, tipo, qi, p) {
+  const parado = tex.quadros[tipo];
+
+  if (!mapa.quadrosVivos || !mapa.quadrosVivos[qi] || p.tempo === undefined) return parado;
+
+  const c = labQuadroAnimado;
+
+  if (c.tempo !== p.tempo || c.mapa !== mapa) {
+    c.tempo = p.tempo;
+    c.mapa = mapa;
+    c.quadrosPorCena.clear();
+    c.novosNestaCena = 0;
+  }
+
+  if (c.quadrosPorCena.has(qi)) return c.quadrosPorCena.get(qi);
+
+  const tam = mapa.tam;
+  const face = qi % 4;
+  const cel = (qi - face) / 4;
+  const cx = (cel % tam) + 0.5 + (face === 0 ? -0.5 : face === 1 ? 0.5 : 0);
+  const cy = ((cel / tam) | 0) + 0.5 + (face === 2 ? -0.5 : face === 3 ? 0.5 : 0);
+  const dx = p.x - cx;
+  const dy = p.y - cy;
+  const dist = Math.hypot(dx, dy);
+  let r = parado;
+
+  if (dist < 9) {
+    // eixo da largura do quadro, visto de frente (o mesmo sentido em que a textura é lida)
+    const u = face === 0 ? -dy : face === 1 ? dy : face === 2 ? dx : -dx;
+    const olhar = u / (dist || 1) > 0.3 ? 1 : u / (dist || 1) < -0.3 ? -1 : 0;
+    const passo = dist < 6 ? 1 + (Math.floor(p.tempo * 9 + cel * 0.37) % 5) : 0;
+    const chave = `${tipo}|${olhar}|${passo}`;
+    const cache = tex.quadrosVivos || (tex.quadrosVivos = new Map());
+
+    r = cache.get(chave);
+
+    if (!r && c.novosNestaCena < 1) {
+      c.novosNestaCena++;
+      r = labPintarQuadro(tipo, { olhar, ...LAB_QUADRO_PASSOS[passo] });
+      cache.set(chave, r);
+    }
+
+    if (!r) r = cache.get(`${tipo}|${olhar}|0`) || parado;
+  }
+
+  c.quadrosPorCena.set(qi, r);
+
+  return r;
+}
+
+// Escolhe onde pendurar os quadros: paredes que dão para um corredor ou sala, longe do início e dos móveis
+//@@ARQUIVO js/labirinto/quadros/colocar.js
+/* js/labirinto/quadros/colocar.js
+   QUADROS NAS PAREDES: onde pendurar os quadros em cada mapa (e quais deles ganham vida).
+*/
+
+// Escolhe onde pendurar os quadros: paredes que dão para um corredor ou sala, longe do início e dos móveis.
+function labColocarQuadros(mapa, semente) {
+  const rnd = labAleatorio((semente * 7919 + 4242) >>> 0);
+  const tam = mapa.tam;
+  const q = new Int16Array(tam * tam * 4);
+  const vivos = new Uint8Array(tam * tam * 4);
+  const feitos = [];
+  const dirs = [[-1, 0, 0], [1, 0, 1], [0, -1, 2], [0, 1, 3]];     // face 0: aberta para oeste (-x) ... 3: aberta para sul (+y)
+
+  for (let y = 1; y < tam - 1; y++) {
+    for (let x = 1; x < tam - 1; x++) {
+      const i = y * tam + x;
+
+      if (mapa.tiles[i] !== 1 || !mapa.tipos[i] || mapa.tipos[i] === 5) continue;
+
+      for (const [dx, dy, face] of dirs) {
+        const nx = x + dx;
+        const ny = y + dy;
+
+        if (mapa.tiles[ny * tam + nx] !== 0) continue;
+        if (rnd() > 0.13) continue;
+        if (Math.abs(nx + 0.5 - mapa.inicio.x) + Math.abs(ny + 0.5 - mapa.inicio.y) < 4) continue;
+        if (feitos.some(([fx, fy]) => Math.abs(fx - x) + Math.abs(fy - y) < 4)) continue;
+
+        // não pendura onde há móvel encostado
+        const cx = x + 0.5 + dx * 0.5;
+        const cy = y + 0.5 + dy * 0.5;
+
+        if (mapa.moveis.some((mv) => Math.hypot(mv.x - cx, mv.y - cy) < 1.1)) continue;
+
+        const monstro = rnd() < 0.45;
+        const tipo = monstro ? LAB_QUADROS_PESSOAS + Math.floor(rnd() * LAB_QUADROS_MONSTROS) : Math.floor(rnd() * LAB_QUADROS_PESSOAS);
+
+        q[i * 4 + face] = tipo + 1;
+        if (labQuadroPodeSerVivo(tipo) && rnd() < 0.55) vivos[i * 4 + face] = 1;
+        feitos.push([x, y]);
+        break;
+      }
+    }
+  }
+
+  mapa.quadros = q;
+  mapa.quadrosVivos = vivos;
+  mapa.totalDeQuadros = feitos.length;
+}
+//@@ARQUIVO js/labirinto/moveis/modelos.js
+/* js/labirinto/moveis/modelos.js
+   MODELOS 3D DOS MÓVEIS. Cada móvel é um conjunto de caixas (e, no barril, um cilindro) em unidades do mundo
+   (a parede tem altura 1). Ficam parados no chão com um giro fixo: quem anda em volta vê os lados de verdade,
+   não uma figura que gira junto com a câmera. O desenho é feito por moveis/desenho.js.
+   Tipos: 0 cadeira · 1 cadeira caída · 2 mesa quebrada · 3 caixa · 4 barril · 5 estante caída · 6 armário sem porta · 7 cama.
+   Caixa: { x0, x1, y0, y1, z0, z1, tex, tom }   (tex: 0 madeira clara, 1 madeira escura, 2 caixote, 3 barril, 4 couro vermelho, 5 couro verde, 6 tecido manchado)
+*/
+
+const LAB_ESCALA_DOS_MOVEIS = 1.3;
+const LAB_RAIO_DOS_MOVEIS = [0.26, 0.32, 0.42, 0.26, 0.18, 0.46, 0.34, 0.48];
+
+// Caixa por centro (cx, cy), base (z0) e tamanho (sx, sy, sz), já com a escala dos móveis
+function labCaixaDeMovel(cx, cy, z0, sx, sy, sz, tex, tom) {
+  const e = LAB_ESCALA_DOS_MOVEIS;
 
   return {
-    t: tt,
-    y: voo,
-    z: -0.9 * ruaFacilita(Math.min(1, tt / 0.7)),
-    rot: lado * (Math.PI / 2 + Math.PI * 2 * (1 - ruaFacilita(Math.min(1, tt / 0.9)))),
-    lado,
+    x0: (cx - sx / 2) * e, x1: (cx + sx / 2) * e,
+    y0: (cy - sy / 2) * e, y1: (cy + sy / 2) * e,
+    z0: z0 * e, z1: (z0 + sz) * e,
+    tex: tex || 0, tom: tom || 1,
   };
 }
 
-// Anima a cena depois da batida (o jogo já acabou, mas a tela só vira "fim" depois de mostrar a queda em câmera lenta)
-function ruaAnimaFim(e, dt) {
-  const im = e.impacto;
-  const lento = im.t < 0.5 ? 0.35 : 0.7;
-  const d = dt * lento;
+function labCaixasDaCadeira() {
+  const b = labCaixaDeMovel;
+  const L = 0.025;
+  const c = [];
 
-  im.t += dt;
-  im.tremor = Math.max(0, im.tremor - dt);
-  im.flash = Math.max(0, im.flash - dt * 1.6);
-  e.tempo += d;
-  e.dist += (e.velFim || 0) * Math.pow(Math.max(0, 1 - im.t / 0.3), 2) * d;
+  // pernas da frente (a da direita quebrou) e traseiras, que seguem até o alto do encosto
+  c.push(b(-0.095, 0.095, 0, L, L, 0.2, 0, 0.95));
+  c.push(b(0.095, 0.095, 0, L, L, 0.11, 0, 0.95));
+  c.push(b(0.098, 0.097, 0.11, 0.013, 0.013, 0.03, 0, 1.3));
+  c.push(b(-0.095, -0.095, 0, L, L, 0.43, 1, 0.9));
+  c.push(b(0.095, -0.095, 0, L, L, 0.43, 1, 0.9));
 
-  if (e.batida === "robo") e.robo.gap = Math.max(0.7, e.robo.gap - 7 * dt);
+  // assento, travessas das pernas, travessa de cima e ripas do encosto
+  c.push(b(0, 0, 0.2, 0.23, 0.23, 0.025, 0, 1.05));
+  c.push(b(0, 0.095, 0.07, 0.19, 0.013, 0.016, 1, 0.85));
+  c.push(b(-0.095, 0, 0.07, 0.013, 0.19, 0.016, 1, 0.85));
+  c.push(b(0.095, 0, 0.07, 0.013, 0.19, 0.016, 1, 0.85));
+  c.push(b(0, -0.095, 0.385, 0.23, 0.022, 0.045, 0, 1));
 
-  for (const q of e.particulas) {
-    q.x += q.vx * d;
-    q.y = Math.max(0, q.y + q.vy * d);
-    q.vy -= 9 * d;
-    q.vida -= d;
-  }
+  for (const x of [-0.055, 0, 0.055]) c.push(b(x, -0.095, 0.25, 0.02, 0.014, 0.13, 0, 0.95));
 
-  e.particulas = e.particulas.filter((q) => q.vida > 0);
-
-  return im.t >= RUA.cenaDeBatida;
+  return c;
 }
 
-function ruaPasso(e, dt) {
-  if (e.estado !== "jogando") return;
+// Cadeira tombada de costas: gira a cadeira em pé 90° em torno do eixo x
+function labCaixasDaCadeiraCaida() {
+  const e = LAB_ESCALA_DOS_MOVEIS;
+  const folga = 0.1075 * e;
 
-  const j = e.jogador;
+  return labCaixasDaCadeira().map((k) => ({
+    x0: k.x0, x1: k.x1,
+    y0: -k.z1, y1: -k.z0,
+    z0: k.y0 + folga, z1: k.y1 + folga,
+    tex: k.tex, tom: k.tom,
+  }));
+}
 
-  e.tempo += dt;
-  e.vel = Math.min(RUA.velocidadeMaxima, RUA.velocidadeInicial + e.dist * RUA.ganhoDeVelocidade);
-  e.dist += e.vel * dt;
-  j.passo += e.vel * dt * 0.55;
-  j.desliza = Math.max(0, j.desliza - dt);
-  j.sacode = Math.max(0, (j.sacode || 0) - dt);
-  e.impacto.tremor = Math.max(0, e.impacto.tremor - dt);
-  e.impacto.flash = Math.max(0, e.impacto.flash - dt * 2.2);
-  e.faseAviso = Math.max(0, e.faseAviso - dt);
+function labCaixasDaMesa() {
+  const b = labCaixaDeMovel;
+  const c = [];
 
-  // mudou de fase: prêmio em pontos, aviso na tela e um escudo de presente logo à frente
-  const faseAgora = Math.floor(e.dist / RUA.faseMetros) + 1;
+  // tampo em duas partes: a da direita afundou e deixou uma fresta
+  c.push(b(-0.15, 0, 0.325, 0.29, 0.36, 0.025, 0, 1.05));
+  c.push(b(0.155, 0, 0.312, 0.29, 0.36, 0.025, 0, 1));
 
-  if (faseAgora > e.faseNum) {
-    e.faseNum = faseAgora;
-    e.faseAviso = 3.2;
-    e.bonusFase += RUA.faseBonus;
-    e.eventos.push("fase");
-    ruaPoeItem(e, "escudo", 1, e.dist + 28);
+  // pernas (a da frente à direita quebrou) e travessas
+  for (const [x, y, h] of [[-0.26, 0.15, 0.325], [-0.26, -0.15, 0.325], [0.26, -0.15, 0.325], [0.26, 0.15, 0.15]]) c.push(b(x, y, 0, 0.035, 0.035, h, 1, 0.95));
+
+  c.push(b(0.262, 0.152, 0.15, 0.018, 0.018, 0.05, 0, 1.3));
+  c.push(b(0, 0.15, 0.27, 0.5, 0.014, 0.05, 1, 0.85));
+  c.push(b(0, -0.15, 0.27, 0.5, 0.014, 0.05, 1, 0.85));
+  c.push(b(-0.26, 0, 0.27, 0.014, 0.3, 0.05, 1, 0.85));
+
+  return c;
+}
+
+function labCaixasDaCaixa() {
+  const b = labCaixaDeMovel;
+
+  return [b(0, 0, 0, 0.26, 0.26, 0.26, 2, 1), b(0, 0, 0.26, 0.275, 0.275, 0.014, 2, 1.05)];
+}
+
+
+// Estante tombada de costas, aberta para cima, com livros nas divisões e alguns caídos no chão
+function labCaixasDaEstante() {
+  const b = labCaixaDeMovel;
+  const c = [];
+
+  c.push(b(0, 0, 0, 0.6, 0.38, 0.012, 1, 0.8));            // fundo (agora no chão)
+  c.push(b(0, 0.19, 0, 0.6, 0.025, 0.12, 0, 0.95));        // laterais
+  c.push(b(0, -0.19, 0, 0.6, 0.025, 0.12, 0, 0.95));
+  c.push(b(0.3, 0, 0, 0.025, 0.38, 0.12, 0, 1));           // topo e base da estante
+  c.push(b(-0.3, 0, 0, 0.025, 0.38, 0.12, 0, 1));
+
+  for (const x of [-0.1, 0.1]) c.push(b(x, 0, 0.012, 0.02, 0.35, 0.1, 1, 0.9));   // prateleiras
+
+  const livros = [
+    [-0.23, -0.1, 0.03, 0.15, 0.085, 4], [-0.19, 0.05, 0.034, 0.16, 0.07, 5], [-0.22, 0.12, 0.03, 0.14, 0.09, 1],
+    [0.0, -0.12, 0.03, 0.16, 0.08, 5], [0.03, 0.0, 0.034, 0.15, 0.1, 4], [0.0, 0.11, 0.03, 0.15, 0.075, 1],
+    [0.2, -0.05, 0.03, 0.17, 0.09, 4], [0.22, 0.1, 0.03, 0.14, 0.08, 5],
+  ];
+
+  for (const [x, y, l, h, alt, tex] of livros) c.push(b(x, y, 0.012, l, h, alt, tex, 0.9));
+
+  // livros e uma tábua soltos no chão, fora da estante
+  c.push(b(0.38, -0.06, 0, 0.1, 0.14, 0.025, 4, 0.95));
+  c.push(b(0.45, 0.1, 0, 0.13, 0.09, 0.022, 5, 0.9));
+  c.push(b(-0.4, 0.16, 0, 0.16, 0.05, 0.015, 0, 0.9));
+
+  return c;
+}
+
+// Armário em pé com a porta da direita arrancada; dá para ver a prateleira por dentro
+function labCaixasDoArmario() {
+  const b = labCaixaDeMovel;
+  const c = [];
+
+  c.push(b(0, 0, 0, 0.385, 0.22, 0.03, 1, 0.85));         // base
+  c.push(b(0, 0, 0.665, 0.4, 0.23, 0.025, 0, 1));         // topo, um pouco saliente
+  c.push(b(-0.18, 0, 0.03, 0.025, 0.22, 0.635, 0, 0.95));  // laterais
+  c.push(b(0.18, 0, 0.03, 0.025, 0.22, 0.635, 0, 0.95));
+  c.push(b(0, -0.1, 0.03, 0.34, 0.012, 0.635, 1, 0.8));    // fundo
+  c.push(b(0, 0, 0.34, 0.335, 0.2, 0.015, 1, 0.9));        // prateleira
+  c.push(b(-0.092, 0.105, 0.03, 0.17, 0.014, 0.635, 0, 1.05)); // porta que sobrou
+  c.push(b(-0.03, 0.12, 0.34, 0.012, 0.03, 0.04, 1, 1.3));   // maçaneta
+  c.push(b(0.06, 0.04, 0.355, 0.08, 0.12, 0.03, 6, 0.9));    // pano esquecido na prateleira
+
+  return c;
+}
+
+function labCaixasDaCama() {
+  const b = labCaixaDeMovel;
+  const c = [];
+
+  for (const [x, y] of [[-0.15, -0.28], [0.15, -0.28], [-0.15, 0.28], [0.15, 0.28]]) c.push(b(x, y, 0, 0.035, 0.035, 0.06, 1, 0.9));
+
+  c.push(b(0, 0, 0.06, 0.34, 0.62, 0.04, 1, 0.95));        // estrado
+  c.push(b(0, -0.3, 0.06, 0.36, 0.025, 0.26, 0, 0.95));    // cabeceira
+  c.push(b(0, 0.3, 0.06, 0.36, 0.025, 0.12, 0, 0.95));     // pé da cama
+  c.push(b(0, 0.02, 0.1, 0.31, 0.52, 0.07, 6, 1));         // colchão manchado
+  c.push(b(0, -0.21, 0.17, 0.2, 0.12, 0.045, 6, 1.15));    // travesseiro
+  c.push(b(0.015, 0.12, 0.17, 0.31, 0.3, 0.014, 5, 0.85)); // cobertor amassado
+  c.push(b(0.17, 0.2, 0.1, 0.03, 0.2, 0.05, 5, 0.8));      // ponta do cobertor caída
+
+  return c;
+}
+
+// Cada modelo: caixas, cilindro (só o barril), limites do volume e raio de colisão
+function labMontarModelo(caixas, cilindro, tipo) {
+  const m = { caixas, cilindro: cilindro || null, raio: LAB_RAIO_DOS_MOVEIS[tipo], x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z1: 0 };
+
+  for (const k of caixas) {
+    m.x0 = Math.min(m.x0, k.x0);
+    m.x1 = Math.max(m.x1, k.x1);
+    m.y0 = Math.min(m.y0, k.y0);
+    m.y1 = Math.max(m.y1, k.y1);
+    m.z1 = Math.max(m.z1, k.z1);
   }
 
-  // Pista (movimento suave) e pulo
-  // fase de neve (5ª): o chão é escorregadio e a troca de pista fica mais lenta
-  const gelo = (e.faseNum - 1) % RUA.totalDeFases === 4 ? 0.62 : 1;
+  if (cilindro) {
+    m.x0 = -cilindro.r;
+    m.x1 = cilindro.r;
+    m.y0 = -cilindro.r;
+    m.y1 = cilindro.r;
+    m.z1 = cilindro.h;
+  }
 
-  j.x += (j.pista - j.x) * Math.min(1, dt * RUA.trocaDePista * gelo);
+  return m;
+}
 
-  if (!j.noChao) {
-    j.vy -= RUA.gravidade * dt;
-    j.y += j.vy * dt;
+function labCriarModelosDeMoveis() {
+  const e = LAB_ESCALA_DOS_MOVEIS;
 
-    if (j.y <= 0) {
-      j.y = 0;
-      j.vy = 0;
-      j.noChao = true;
+  return [
+    labMontarModelo(labCaixasDaCadeira(), null, 0),
+    labMontarModelo(labCaixasDaCadeiraCaida(), null, 1),
+    labMontarModelo(labCaixasDaMesa(), null, 2),
+    labMontarModelo(labCaixasDaCaixa(), null, 3),
+    labMontarModelo([], { r: 0.095 * e, h: 0.3 * e }, 4),
+    labMontarModelo(labCaixasDaEstante(), null, 5),
+    labMontarModelo(labCaixasDoArmario(), null, 6),
+    labMontarModelo(labCaixasDaCama(), null, 7),
+  ];
+}
+//@@ARQUIVO js/labirinto/moveis/madeira.js
+/* js/labirinto/moveis/madeira.js
+   TEXTURAS DOS MÓVEIS (128×128, desenhadas por código): madeira clara, madeira escura, caixote de tábuas com
+   diagonal e pregos, e as tábuas do barril. Usam o mesmo ruído do resto do labirinto (labRuido, em texturas.js).
+*/
+
+function labTexMadeira(base, semente) {
+  return labFazerTextura((x, y) => {
+    const veio = labRuido(x * 5, y, 64, semente) * 0.55 + labRuido(x * 11, y * 0.7, 32, semente + 1) * 0.45;
+    const fio = labHash(x, y >> 3, semente + 2) > 0.93 ? 0.7 : 1;
+    const f = (0.55 + veio * 0.9) * fio;
+
+    return [base[0] * f, base[1] * f, base[2] * f];
+  });
+}
+
+function labTexCaixote() {
+  return labFazerTextura((x, y) => {
+    const tabua = y >> 5;
+    const ly = y & 31;
+    const veio = labRuido(x * 2, y * 3, 64, 91) * 0.6 + labRuido(x * 6, y, 16, 92) * 0.4;
+    let f = (0.55 + veio * 0.8) * (0.85 + labHash(tabua, 3, 90) * 0.3);
+
+    if (ly < 2) f *= 0.3;
+    else if (ly < 4) f *= 0.7;
+
+    let r = 112 * f;
+    let g = 76 * f;
+    let b = 44 * f;
+
+    // moldura e diagonal em tábuas mais escuras
+    const borda = x < 9 || x > 118 || y < 9 || y > 118;
+    const diagonal = Math.abs(x - y) < 8 || Math.abs(x + y - 127) < 8;
+
+    if (borda || diagonal) {
+      r *= 0.62;
+      g *= 0.6;
+      b *= 0.6;
+
+      if (borda && (Math.abs(x - 4) < 2 || Math.abs(x - 123) < 2) && (Math.abs(y - 4) < 2 || Math.abs(y - 123) < 2 || Math.abs(y - 64) < 2)) {
+        r = 170;
+        g = 170;
+        b = 175;
+      }
+    }
+
+    return [r, g, b];
+  });
+}
+
+function labTexBarril() {
+  return labFazerTextura((x, y) => {
+    const dogas = x % 16;
+    const veio = labRuido(x, y * 0.5, 64, 95) * 0.6 + labRuido(x * 3, y * 0.4, 32, 96) * 0.4;
+    let f = (0.5 + veio * 0.9) * (0.8 + labHash(x >> 4, 5, 94) * 0.4);
+
+    if (dogas < 1 || dogas > 14) f *= 0.35;
+
+    return [104 * f, 68 * f, 38 * f];
+  });
+}
+
+function labTexCouro(base, semente) {
+  return labFazerTextura((x, y) => {
+    const f = 0.55 + labFbm(x, y, semente) * 0.9;
+    const risco = labHash(x >> 1, y >> 4, semente) > 0.96 ? 0.7 : 1;
+
+    return [base[0] * f * risco, base[1] * f * risco, base[2] * f * risco];
+  });
+}
+
+// Tecido velho, bege e manchado (colchão e travesseiro)
+function labTexTecido() {
+  return labFazerTextura((x, y) => {
+    const trama = ((x + y) & 3) === 0 ? 0.92 : 1;
+    const mancha = labFbm(x * 0.8, y * 0.8, 97);
+    const f = (0.6 + labFbm(x, y, 98) * 0.7) * trama * (mancha > 0.6 ? 0.55 : 1);
+
+    return [150 * f, 138 * f, 112 * f];
+  });
+}
+
+function labCriarTexturasDeMoveis() {
+  return [labTexMadeira([118, 80, 48], 81), labTexMadeira([80, 52, 30], 83), labTexCaixote(), labTexBarril(), labTexCouro([110, 26, 26], 85), labTexCouro([36, 78, 48], 86), labTexTecido()];
+}
+//@@ARQUIVO js/labirinto/moveis/desenho.js
+/* js/labirinto/moveis/desenho.js
+   DESENHO DOS MÓVEIS EM 3D: para cada pixel da área do móvel na tela, um raio sai da câmera e é cortado contra as
+   caixas (e o cilindro do barril) do modelo, que ficam presas ao mundo com posição e giro fixos. Assim a cadeira
+   não "vira" para quem olha: ela é um objeto parado, visto de qualquer lado. A luz é a mesma das paredes
+   (penumbra azulada + cone da lanterna com queda por distância), com sombreado pelo ângulo da face.
+   Chamado por motor.js depois de paredes e chão e antes das figuras; guarda a profundidade por pixel em m.zmov
+   para que a criatura, as chaves e as pilhas fiquem atrás dos móveis quando for o caso.
+*/
+
+const labCorte = { t: 0, eixo: 0, sinal: 1 };
+
+// Corta o raio contra uma caixa; devolve true e preenche labCorte se acertar (a frente da caixa)
+function labCortarCaixa(k, ox, oy, oz, dx, dy, dz) {
+  let tn = 0;
+  let tf = 1e9;
+  let eixo = -1;
+  let sinal = 1;
+
+  // x
+  if (Math.abs(dx) < 1e-9) {
+    if (ox < k.x0 || ox > k.x1) return false;
+  } else {
+    let t1 = (k.x0 - ox) / dx;
+    let t2 = (k.x1 - ox) / dx;
+    let s = -1;
+
+    if (t1 > t2) { const a = t1; t1 = t2; t2 = a; s = 1; }
+    if (t1 > tn) { tn = t1; eixo = 0; sinal = s; }
+    if (t2 < tf) tf = t2;
+    if (tn > tf) return false;
+  }
+
+  // y
+  if (Math.abs(dy) < 1e-9) {
+    if (oy < k.y0 || oy > k.y1) return false;
+  } else {
+    let t1 = (k.y0 - oy) / dy;
+    let t2 = (k.y1 - oy) / dy;
+    let s = -1;
+
+    if (t1 > t2) { const a = t1; t1 = t2; t2 = a; s = 1; }
+    if (t1 > tn) { tn = t1; eixo = 1; sinal = s; }
+    if (t2 < tf) tf = t2;
+    if (tn > tf) return false;
+  }
+
+  // z
+  if (Math.abs(dz) < 1e-9) {
+    if (oz < k.z0 || oz > k.z1) return false;
+  } else {
+    let t1 = (k.z0 - oz) / dz;
+    let t2 = (k.z1 - oz) / dz;
+    let s = -1;
+
+    if (t1 > t2) { const a = t1; t1 = t2; t2 = a; s = 1; }
+    if (t1 > tn) { tn = t1; eixo = 2; sinal = s; }
+    if (t2 < tf) tf = t2;
+    if (tn > tf) return false;
+  }
+
+  if (eixo < 0 || tn <= 0.02) return false;
+
+  labCorte.t = tn;
+  labCorte.eixo = eixo;
+  labCorte.sinal = sinal;
+
+  return true;
+}
+
+// Intervalo [labCorte.a, labCorte.b] em que o raio, visto de cima, está dentro do retângulo x0..x1 / y0..y1
+function labIntervaloXY(x0, x1, y0, y1, ox, oy, dx, dy) {
+  let tn = 0.02;
+  let tf = 1e9;
+
+  if (Math.abs(dx) < 1e-9) {
+    if (ox < x0 || ox > x1) return false;
+  } else {
+    let t1 = (x0 - ox) / dx;
+    let t2 = (x1 - ox) / dx;
+
+    if (t1 > t2) { const a = t1; t1 = t2; t2 = a; }
+    if (t1 > tn) tn = t1;
+    if (t2 < tf) tf = t2;
+    if (tn > tf) return false;
+  }
+
+  if (Math.abs(dy) < 1e-9) {
+    if (oy < y0 || oy > y1) return false;
+  } else {
+    let t1 = (y0 - oy) / dy;
+    let t2 = (y1 - oy) / dy;
+
+    if (t1 > t2) { const a = t1; t1 = t2; t2 = a; }
+    if (t1 > tn) tn = t1;
+    if (t2 < tf) tf = t2;
+    if (tn > tf) return false;
+  }
+
+  labCorte.a = tn;
+  labCorte.b = tf;
+
+  return true;
+}
+
+// Cilindro em pé (barril): lado e tampa de cima. eixo 0/1 = lado, 2 = tampa
+function labCortarCilindro(cil, ox, oy, oz, dx, dy, dz) {
+  let melhor = 1e9;
+  let eixo = -1;
+  const a = dx * dx + dy * dy;
+  const b = ox * dx + oy * dy;
+  const c = ox * ox + oy * oy - cil.r * cil.r;
+  const disc = b * b - a * c;
+
+  if (a > 1e-12 && disc > 0) {
+    const t = (-b - Math.sqrt(disc)) / a;
+    const z = oz + t * dz;
+
+    if (t > 0.02 && z >= 0 && z <= cil.h) {
+      melhor = t;
+      eixo = 0;
     }
   }
 
-  // Obstáculos: os pedestres vêm andando na sua direção
-  const xj = (j.x - 1) * RUA.larguraPista;
+  if (dz < -1e-9) {
+    const t = (cil.h - oz) / dz;
 
-  for (const o of e.obstaculos) {
-    if (!o.vivo) continue;
+    if (t > 0.02 && t < melhor) {
+      const x = ox + t * dx;
+      const y = oy + t * dy;
 
-    o.s -= o.vrel * dt;
+      if (x * x + y * y <= cil.r * cil.r) {
+        melhor = t;
+        eixo = 2;
+      }
+    }
+  }
 
-    const dentroDaRua = o.s - o.prof / 2 < e.dist + RUA.corpo.prof / 2 && o.s + o.prof / 2 > e.dist - RUA.corpo.prof / 2;
-    const lateral = Math.abs(xj - ruaXDaPista(o.pista)) < (o.larg + RUA.corpo.larg) / 2 - 0.22;
+  if (eixo < 0) return false;
 
-    if (dentroDaRua && lateral && j.y < o.alt - 0.12 && j.y + ruaAlturaDoCorpo(e) > o.piso + 0.1) {
-      if (e.efeitos.escudo > 0) {
-        // o escudo aguenta uma batida: estoura e leva o obstáculo junto
-        e.efeitos.escudo = 0;
-        o.vivo = false;
-        e.eventos.push("escudo");
-        ruaParticula(e, xj, j.y + 1, "#5ec8ff", 16);
+  labCorte.t = melhor;
+  labCorte.eixo = eixo;
+  labCorte.sinal = 1;
 
-        continue;
+  return true;
+}
+
+// Retângulo da tela que cobre o volume do móvel (null se estiver fora de vista)
+function labAreaDoMovel(c, mv, mod) {
+  const m = c.m;
+  const w = m.w;
+  const h = m.h;
+  const ca = mv.cosA;
+  const sa = mv.senA;
+  let xMin = 1e9;
+  let xMax = -1e9;
+  let yMin = 1e9;
+  let yMax = -1e9;
+  let perto = false;
+
+  for (const lx of [mod.x0, mod.x1]) {
+    for (const ly of [mod.y0, mod.y1]) {
+      for (const z of [0, mod.z1]) {
+        const rx = mv.x + ca * lx - sa * ly - c.p.x;
+        const ry = mv.y + sa * lx + ca * ly - c.p.y;
+        let D = rx * c.dirX + ry * c.dirY;
+
+        if (D < 0.05) {
+          perto = true;
+          D = 0.05;
+        }
+
+        const lat = (-rx * c.dirY + ry * c.dirX) / (D * c.fov);
+        const sx = ((lat + 1) / 2) * w;
+        const sy = c.hz + (c.olho - z) * (h / D);
+
+        xMin = Math.min(xMin, sx);
+        xMax = Math.max(xMax, sx);
+        yMin = Math.min(yMin, sy);
+        yMax = Math.max(yMax, sy);
+      }
+    }
+  }
+
+  if (perto) {
+    xMin = 0;
+    xMax = w;
+    yMin = 0;
+    yMax = h;
+  }
+
+  const x0 = Math.max(0, Math.floor(xMin) - 1);
+  const x1 = Math.min(w, Math.ceil(xMax) + 1);
+  const y0 = Math.max(0, Math.floor(yMin) - 1);
+  const y1 = Math.min(h, Math.ceil(yMax) + 1);
+
+  if (x1 <= x0 || y1 <= y0) return null;
+
+  return { x0, x1, y0, y1 };
+}
+
+// c: { m (motor), p (parâmetros do quadro), dirX, dirY, planoX, planoY, fov, hz, luz: {...}, tex }
+function labDesenharMoveis(c) {
+  const m = c.m;
+  const p = c.p;
+
+  if (!p.moveis || !p.moveis.length || !p.modelosDeMoveis) return;
+
+  const w = m.w;
+  const h = m.h;
+  const buf = m.buf;
+  const zmov = m.zmov;
+  const cone = m.cone;
+  const L = c.luz;
+  const madeiras = p.tex.madeiras;
+  const cand = [];
+
+  for (const mv of p.moveis) {
+    const mod = p.modelosDeMoveis[mv.tipo];
+    const dx0 = mv.x - p.x;
+    const dy0 = mv.y - p.y;
+    const prof = dx0 * c.dirX + dy0 * c.dirY;
+
+    if (prof < -0.9 || prof > 16) continue;
+
+    if (mv.cosA === undefined) {
+      mv.cosA = Math.cos(mv.ang);
+      mv.senA = Math.sin(mv.ang);
+    }
+
+    const area = labAreaDoMovel(c, mv, mod);
+
+    if (!area) continue;
+
+    const ca = mv.cosA;
+    const sa = mv.senA;
+    // origem da câmera no referencial do móvel (girado -ang)
+    const ox = ca * -dx0 + sa * -dy0;
+    const oy = -sa * -dx0 + ca * -dy0;
+    const oz = c.olho;
+    const util = [];
+
+    for (let x = area.x0; x < area.x1; x++) {
+      const camX = (2 * x) / w - 1;
+      const rdx = c.dirX + c.planoX * camX;
+      const rdy = c.dirY + c.planoY * camX;
+      const ldx = ca * rdx + sa * rdy;
+      const ldy = -sa * rdx + ca * rdy;
+      const parede = m.zbuf[x];
+
+      // só as caixas que o raio cruza, vistas de cima; isso também limita as linhas da tela a percorrer
+      let nC = 0;
+      let tnMin = 1e9;
+      let tfMax = 0;
+
+      for (let i = 0; i < mod.caixas.length; i++) {
+        const k = mod.caixas[i];
+
+        if (labIntervaloXY(k.x0, k.x1, k.y0, k.y1, ox, oy, ldx, ldy)) {
+          cand[nC++] = k;
+          if (labCorte.a < tnMin) tnMin = labCorte.a;
+          if (labCorte.b > tfMax) tfMax = labCorte.b;
+        }
       }
 
-      if (e.robo.tropeco > 0) continue;          // acabou de tropeçar: ainda está se levantando
+      if (mod.cilindro) {
+        const r = mod.cilindro.r;
 
-      if (e.robo.ativo && e.robo.gap > RUA.robo.gapPerigo) {
-        // primeira batida: tropeça, o robô chega bem perto e o jogador fica um instante invulnerável
-        e.robo.gap = RUA.robo.gapTropeco;
-        e.robo.tropeco = RUA.robo.invulneravel;
-        e.eventos.push("tropeco");
-        ruaParticula(e, xj, j.y + 1, "#ff9a3c", 14, 1.6, 7);
-        ruaParticula(e, xj, j.y + 0.6, "#ffffff", 8, 1.2, 5);
-        ruaParticula(e, xj, j.y + 0.4, "#8d93a3", 10, 1.8, 8);
-        ruaImpacto(e, 0.5, "255,150,60");
-        j.sacode = 0.6;
-
-        continue;
+        if (labIntervaloXY(-r, r, -r, r, ox, oy, ldx, ldy)) {
+          if (labCorte.a < tnMin) tnMin = labCorte.a;
+          if (labCorte.b > tfMax) tfMax = labCorte.b;
+          nC = nC || 0;
+        } else if (nC === 0) {
+          continue;
+        }
       }
 
-      e.batida = e.robo.ativo ? "robo" : o.tipo;
-      e.estado = "fim";
-      j.morto = true;
-      e.eventos.push("batida");
-      ruaParticula(e, xj, j.y + 1, "#ff5470", 18, 1.8, 7);
-      ruaParticula(e, xj, j.y + 0.8, "#ffd23f", 14, 2.2, 6);
-      ruaParticula(e, xj, j.y + 0.4, "#8d93a3", 16, 2.4, 9);
-      ruaImpacto(e, 1, "255,30,30");
-      e.impacto.lado = xj < 0 ? -1 : xj > 0 ? 1 : (e.rnd() < 0.5 ? -1 : 1);
-      e.velFim = e.vel;
+      if (nC === 0 && !mod.cilindro) continue;
+      if (tnMin >= parede) continue;
+
+      // linhas da tela em que o raio, entre tnMin e tfMax, passa pela altura do móvel (0 a z1)
+      const dzMax = Math.max((mod.z1 - c.olho) / tnMin, (mod.z1 - c.olho) / tfMax);
+      const dzMin = -c.olho / tnMin;
+      const yIni = Math.max(area.y0, Math.floor(c.hz - dzMax * h) - 1);
+      const yFim = Math.min(area.y1, Math.ceil(c.hz - dzMin * h) + 1);
+
+      for (let y = yIni; y < yFim; y++) {
+        const dz = (c.hz - y) / h;
+        let achou = false;
+        let tex = 0;
+        let tom = 1;
+        let caixa = null;
+
+        labCorte.t = 1e9;
+
+        let melhorT = 1e9;
+        let melhorEixo = 0;
+        let melhorSinal = 1;
+
+        for (let i = 0; i < nC; i++) {
+          const k = cand[i];
+
+          if (labCortarCaixa(k, ox, oy, oz, ldx, ldy, dz) && labCorte.t < melhorT) {
+            melhorT = labCorte.t;
+            melhorEixo = labCorte.eixo;
+            melhorSinal = labCorte.sinal;
+            caixa = k;
+            achou = true;
+          }
+        }
+
+        let ehCilindro = false;
+
+        if (mod.cilindro && labCortarCilindro(mod.cilindro, ox, oy, oz, ldx, ldy, dz) && labCorte.t < melhorT) {
+          melhorT = labCorte.t;
+          melhorEixo = labCorte.eixo;
+          melhorSinal = 1;
+          ehCilindro = true;
+          achou = true;
+        }
+
+        if (!achou || melhorT >= parede) continue;
+
+        const pi = y * w + x;
+
+        if (zmov[pi] !== 0 && zmov[pi] < melhorT) continue;
+
+        const hx = ox + melhorT * ldx;
+        const hy = oy + melhorT * ldy;
+        const hz = oz + melhorT * dz;
+        let r;
+        let g;
+        let b;
+        let nx;
+        let ny;
+        let nz;
+
+        if (ehCilindro) {
+          const cil = mod.cilindro;
+
+          if (melhorEixo === 2) {
+            const raio = Math.sqrt(hx * hx + hy * hy);
+
+            nx = 0;
+            ny = 0;
+            nz = 1;
+
+            if (raio < cil.r * 0.8) {
+              r = 40;
+              g = 24;
+              b = 11;
+            } else {
+              const t = madeiras[1][(((hy * 700) & 127) << 7) | ((hx * 700) & 127)];
+
+              r = t & 255;
+              g = (t >>> 8) & 255;
+              b = (t >>> 16) & 255;
+            }
+          } else {
+            nx = hx / cil.r;
+            ny = hy / cil.r;
+            nz = 0;
+
+            const rel = hz / cil.h;
+
+            if ((rel > 0.1 && rel < 0.17) || (rel > 0.4 && rel < 0.47) || (rel > 0.66 && rel < 0.73) || (rel > 0.9 && rel < 0.96)) {
+              r = 78;
+              g = 80;
+              b = 86;
+            } else {
+              const ang = Math.atan2(hy, hx);
+              const t = madeiras[3][(((hz / cil.h) * 127) & 127) * LAB_TEX + (((ang / Math.PI) * 64 + 64) & 127)];
+
+              r = t & 255;
+              g = (t >>> 8) & 255;
+              b = (t >>> 16) & 255;
+            }
+          }
+        } else {
+          nx = melhorEixo === 0 ? melhorSinal : 0;
+          ny = melhorEixo === 1 ? melhorSinal : 0;
+          nz = melhorEixo === 2 ? melhorSinal : 0;
+
+          let u;
+          let v;
+          let su;
+          let sv;
+          let u0;
+
+          if (melhorEixo === 0) {
+            u = hy; v = hz; su = caixa.y1 - caixa.y0; sv = caixa.z1 - caixa.z0; u0 = caixa.y0;
+          } else if (melhorEixo === 1) {
+            u = hx; v = hz; su = caixa.x1 - caixa.x0; sv = caixa.z1 - caixa.z0; u0 = caixa.x0;
+          } else {
+            u = hx; v = hy; su = caixa.x1 - caixa.x0; sv = caixa.y1 - caixa.y0; u0 = caixa.x0;
+          }
+
+          tom = caixa.tom;
+          tex = caixa.tex;
+
+          let tx;
+          let ty;
+
+          if (tex === 2) {
+            // caixote: a textura cobre a face inteira
+            const vv = melhorEixo === 2 ? hy - caixa.y0 : hz - caixa.z0;
+
+            tx = (((u - u0) / Math.max(0.001, su)) * 127) & 127;
+            ty = ((vv / Math.max(0.001, sv)) * 127) & 127;
+          } else if (su >= sv) {
+            tx = (v * 760) & 127;
+            ty = (u * 760) & 127;
+          } else {
+            tx = (u * 760) & 127;
+            ty = (v * 760) & 127;
+          }
+
+          const t = madeiras[tex][(ty << 7) | tx];
+
+          r = (t & 255) * tom;
+          g = ((t >>> 8) & 255) * tom;
+          b = ((t >>> 16) & 255) * tom;
+        }
+
+        // normal no mundo (gira pelo ângulo do móvel) e ângulo com o raio: faces de frente ficam mais claras
+        const nwx = ca * nx - sa * ny;
+        const nwy = sa * nx + ca * ny;
+        const rl = Math.sqrt(rdx * rdx + rdy * rdy + dz * dz) || 1;
+        let lam = -(nwx * rdx + nwy * rdy + nz * dz) / rl;
+
+        lam = lam < 0 ? -lam : lam;
+
+        const dono = 0.5 + 0.5 * lam + (nz > 0.5 ? 0.12 : 0);
+        const chao = 0.55 + 0.45 * Math.min(1, hz / 0.06);
+        const sombra = dono * chao;
+        const aF = 1 / (1 + L.kF * melhorT * melhorT);
+        const aA = 1 / (1 + L.kA * melhorT * melhorT);
+        const k = cone[pi];
+
+        r *= (L.AR * aA + L.FR * aF * k) * sombra;
+        g *= (L.AG * aA + L.FG * aF * k) * sombra;
+        b *= (L.AB * aA + L.FB * aF * k) * sombra;
+
+        if (r > 255) r = 255;
+        if (g > 255) g = 255;
+        if (b > 255) b = 255;
+
+        buf[pi] = 0xff000000 | (b << 16) | (g << 8) | r;
+        zmov[pi] = melhorT;
+        util.push(pi);
+      }
+    }
+
+    // guarda os pixels escritos para limpar a profundidade ao fim do quadro
+    if (util.length) m.sujos.push(util.splice(0));
+  }
+}
+
+function labLimparProfundidadeDosMoveis(m) {
+  for (const lista of m.sujos) for (let i = 0; i < lista.length; i++) m.zmov[lista[i]] = 0;
+
+  m.sujos.length = 0;
+}
+//@@ARQUIVO js/labirinto/motor.js
+/* js/labirinto/motor.js
+   MOTOR 3D DO LABIRINTO: raycaster por software, pixel a pixel, num ImageData.
+   Paredes, chão e teto texturizados, iluminação por pixel (luz ambiente azulada + cone da lanterna quente com queda
+   por distância e piscadas), figuras (criatura, chave, pilha) ordenadas e recortadas pela profundidade das paredes.
+   A resolução interna acompanha o tamanho da tela e baixa sozinha se o aparelho não der conta (ver jogo.js).
+*/
+
+const labMotor = { zmov: null, sujos: [], canvas: null, ctx: null, img: null, buf: null, zbuf: null, topo: null, base: null, cone: null, w: 0, h: 0 };
+
+const LAB_LUZ = {
+  ambiente: [0.2, 0.225, 0.3],   // luz fraquinha e azulada do corredor
+  lanterna: [1.9, 1.64, 1.2],     // luz quente da lanterna
+  quedaLanterna: 0.032,
+  quedaAmbiente: 0.28,
+  raioDoCone: 0.82,                // em alturas da tela
+};
+
+function labMotorPreparar(canvas, w, h) {
+  const m = labMotor;
+
+  if (m.canvas === canvas && m.w === w && m.h === h) return;
+
+  canvas.width = w;
+  canvas.height = h;
+  m.canvas = canvas;
+  m.w = w;
+  m.h = h;
+  m.ctx = canvas.getContext("2d", { alpha: false });
+  m.img = m.ctx.createImageData(w, h);
+  m.buf = new Uint32Array(m.img.data.buffer);
+  m.zbuf = new Float32Array(w);
+  m.topo = new Int32Array(w);
+  m.base = new Int32Array(w);
+  m.cone = new Float32Array(w * h);
+  m.zmov = new Float32Array(w * h);
+  m.sujos = [];
+
+  const cx = w * 0.5;
+  const cy = h * 0.56;
+  const R = LAB_LUZ.raioDoCone;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const dx = (x - cx) / h;
+      const dy = (y - cy) / h;
+      let t = 1 - Math.sqrt(dx * dx * 0.85 + dy * dy * 1.25) / R;
+
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      m.cone[y * w + x] = t * t * (3 - 2 * t);
+    }
+  }
+}
+
+// p: { mapa, x, y, ang, balanco (-1..1), olho (altura da câmera, 0.5 em pé), lanterna (0..1+), tempo, figuras: [{x,y,fig,alt,z}], tex }
+function labRenderizar(p) {
+  const m = labMotor;
+  const w = m.w;
+  const h = m.h;
+  const buf = m.buf;
+  const mapa = p.mapa;
+  const tam = mapa.tam;
+  const tiles = mapa.tiles;
+  const tipos = mapa.tipos;
+  const tex = p.tex;
+  const px = p.x;
+  const py = p.y;
+  const dirX = Math.cos(p.ang);
+  const dirY = Math.sin(p.ang);
+  const fov = LAB.tela.campoDeVisao;
+  const planoX = -dirY * fov;
+  const planoY = dirX * fov;
+  const hz = Math.round(h * 0.5 + p.balanco * h * 0.012);
+  const olho = p.olho || 0.5;              // altura da câmera (0.5 = em pé; sobe ao pular)
+  const AR = LAB_LUZ.ambiente[0];
+  const AG = LAB_LUZ.ambiente[1];
+  const AB = LAB_LUZ.ambiente[2];
+  const FR = LAB_LUZ.lanterna[0] * p.lanterna;
+  const FG = LAB_LUZ.lanterna[1] * p.lanterna;
+  const FB = LAB_LUZ.lanterna[2] * p.lanterna;
+  const cone = m.cone;
+  const kF = LAB_LUZ.quedaLanterna;
+  const kA = LAB_LUZ.quedaAmbiente;
+
+  // ---- Paredes (uma coluna de cada vez) ----
+  for (let x = 0; x < w; x++) {
+    const camX = (2 * x) / w - 1;
+    const rdx = dirX + planoX * camX;
+    const rdy = dirY + planoY * camX;
+    let mx = px | 0;
+    let my = py | 0;
+    const ddx = rdx === 0 ? 1e30 : Math.abs(1 / rdx);
+    const ddy = rdy === 0 ? 1e30 : Math.abs(1 / rdy);
+    let sdx;
+    let sdy;
+    let passoX;
+    let passoY;
+
+    if (rdx < 0) { passoX = -1; sdx = (px - mx) * ddx; } else { passoX = 1; sdx = (mx + 1 - px) * ddx; }
+    if (rdy < 0) { passoY = -1; sdy = (py - my) * ddy; } else { passoY = 1; sdy = (my + 1 - py) * ddy; }
+
+    let lado = 0;
+    let tipo = 1;
+
+    for (let i = 0; i < 80; i++) {
+      if (sdx < sdy) { sdx += ddx; mx += passoX; lado = 0; } else { sdy += ddy; my += passoY; lado = 1; }
+
+      if (mx < 0 || my < 0 || mx >= tam || my >= tam) break;
+
+      const idx = my * tam + mx;
+
+      if (tiles[idx] !== 0) {
+        tipo = tipos[idx] || 1;
+        break;
+      }
+    }
+
+    // quadro pendurado nesta face da parede? (a face é a do lado em que o raio bateu)
+    let quadro = null;
+
+    if (mapa.quadros && tex.quadros && mx >= 0 && my >= 0 && mx < tam && my < tam) {
+      const face = lado === 0 ? (rdx > 0 ? 0 : 1) : (rdy > 0 ? 2 : 3);
+      const qi = (my * tam + mx) * 4 + face;
+      const qv = mapa.quadros[qi];
+
+      if (qv) quadro = labQuadroDaParede(mapa, tex, qv - 1, qi, p);
+    }
+
+    let perp = lado === 0 ? sdx - ddx : sdy - ddy;
+
+    if (perp < 0.02) perp = 0.02;
+
+    m.zbuf[x] = perp;
+
+    let wallX = lado === 0 ? py + perp * rdy : px + perp * rdx;
+
+    wallX -= Math.floor(wallX);
+
+    let tx = (wallX * LAB_TEX) | 0;
+
+    if ((lado === 0 && rdx > 0) || (lado === 1 && rdy < 0)) tx = LAB_TEX - 1 - tx;
+
+    const altura = h / perp;
+    let ini = hz - altura * (1 - olho);
+    const passoTex = LAB_TEX / altura;
+    let texPos = 0;
+
+    if (ini < 0) {
+      texPos = -ini * passoTex;
+      ini = 0;
+    }
+
+    let fim = hz + altura * olho;
+
+    if (fim > h) fim = h;
+
+    const y0 = ini | 0;
+    const y1 = fim | 0;
+
+    m.topo[x] = y0;
+    m.base[x] = y1;
+
+    const t = tex.paredes[tipo];
+    const lado_ = lado === 1 ? 0.78 : 1;
+    const aF = (1 / (1 + kF * perp * perp)) * lado_;
+    const aA = (1 / (1 + kA * perp * perp)) * lado_;
+    const ar = AR * aA;
+    const ag = AG * aA;
+    const ab = AB * aA;
+    const fr = FR * aF;
+    const fg = FG * aF;
+    const fb = FB * aF;
+
+    for (let y = y0; y < y1; y++) {
+      const vy = (texPos | 0) & 127;
+      let c = t[vy * LAB_TEX + tx];
+      const k = cone[y * w + x];
+      let brilha = false;
+
+      if (quadro !== null && tx >= 24 && tx < 104 && vy >= 14 && vy < 114) {
+        c = quadro[(vy - 14) * 80 + (tx - 24)];
+        brilha = c >>> 24 === 254;
+      }
+
+      let r = (c & 255) * (ar + fr * k);
+      let g = ((c >>> 8) & 255) * (ag + fg * k);
+      let b = ((c >>> 16) & 255) * (ab + fb * k);
+
+      texPos += passoTex;
+
+      if (brilha) {
+        // olhos brilhantes dos monstros pintados: aparecem no escuro, só um pouco mais fracos de longe
+        const f = 1 / (1 + 0.012 * perp * perp);
+
+        r = (c & 255) * (0.55 + 0.45 * f);
+        g = ((c >>> 8) & 255) * (0.55 + 0.45 * f);
+        b = ((c >>> 16) & 255) * (0.55 + 0.45 * f);
+      }
+
+      if (r > 255) r = 255;
+      if (g > 255) g = 255;
+      if (b > 255) b = 255;
+
+      buf[y * w + x] = 0xff000000 | (b << 16) | (g << 8) | r;
+    }
+  }
+
+  // ---- Chão e teto (uma linha de cada vez) ----
+  const rx0 = dirX - planoX;
+  const ry0 = dirY - planoY;
+  const rx1 = dirX + planoX;
+  const ry1 = dirY + planoY;
+
+  for (let y = 0; y < h; y++) {
+    const ehChao = y > hz;
+    const dist = ehChao ? y - hz : hz - y;
+
+    if (dist <= 0) {
+      for (let x = 0; x < w; x++) if (y >= m.base[x] || y < m.topo[x]) buf[y * w + x] = 0xff000000;
+
+      continue;
+    }
+
+    const linhaDist = ((ehChao ? olho : 1 - olho) * h) / dist;
+    const aF = 1 / (1 + kF * linhaDist * linhaDist);
+    const aA = 1 / (1 + kA * linhaDist * linhaDist);
+    const ar = AR * aA;
+    const ag = AG * aA;
+    const ab = AB * aA;
+    const fr = FR * aF;
+    const fg = FG * aF;
+    const fb = FB * aF;
+    const t = ehChao ? tex.chao : tex.teto;
+    const passoX = (linhaDist * (rx1 - rx0)) / w;
+    const passoY = (linhaDist * (ry1 - ry0)) / w;
+    let fx = px + linhaDist * rx0;
+    let fy = py + linhaDist * ry0;
+
+    for (let x = 0; x < w; x++, fx += passoX, fy += passoY) {
+      if (ehChao ? y < m.base[x] : y >= m.topo[x]) continue;
+
+      const c = t[((fy * LAB_TEX) & 127) * LAB_TEX + ((fx * LAB_TEX) & 127)];
+      const k = cone[y * w + x];
+      let r = (c & 255) * (ar + fr * k);
+      let g = ((c >>> 8) & 255) * (ag + fg * k);
+      let b = ((c >>> 16) & 255) * (ab + fb * k);
+
+      if (r > 255) r = 255;
+      if (g > 255) g = 255;
+      if (b > 255) b = 255;
+
+      buf[y * w + x] = 0xff000000 | (b << 16) | (g << 8) | r;
+    }
+  }
+
+  // ---- Móveis (objetos 3D fixos no mundo; ver moveis/desenho.js) ----
+  if (typeof labDesenharMoveis === "function") {
+    labDesenharMoveis({
+      m, p, dirX, dirY, planoX, planoY, fov, hz, olho,
+      luz: { AR, AG, AB, FR, FG, FB, kF, kA },
+    });
+  }
+
+  // ---- Figuras (da mais longe para a mais perto) ----
+  const lista = p.figuras
+    .map((f) => ({ f, d: (f.x - px) * (f.x - px) + (f.y - py) * (f.y - py) }))
+    .sort((a, b) => b.d - a.d);
+  const det = 1 / (planoX * dirY - dirX * planoY);
+
+  for (const { f } of lista) {
+    const sx = f.x - px;
+    const sy = f.y - py;
+    const tX = det * (dirY * sx - dirX * sy);
+    const tY = det * (-planoY * sx + planoX * sy);
+
+    if (tY < 0.12) continue;
+
+    const fig = f.fig;
+    const escala = h / tY;
+    const altSprite = escala * f.alt;
+    const largSprite = altSprite * (fig.w / fig.h);
+    const telaX = (w / 2) * (1 + tX / tY);
+    const base = hz + (olho - f.z) * escala;
+    const topoY = base - altSprite;
+    const x0 = Math.max(0, Math.floor(telaX - largSprite / 2));
+    const x1 = Math.min(w, Math.ceil(telaX + largSprite / 2));
+    const y0 = Math.max(0, Math.floor(topoY));
+    const y1 = Math.min(h, Math.ceil(base));
+    const aF = 1 / (1 + kF * tY * tY);
+    const aA = 1 / (1 + kA * tY * tY);
+    const brilho = f.brilho || 0;
+    const claridade = f.claridade || 0;
+
+    for (let x = x0; x < x1; x++) {
+      if (tY >= m.zbuf[x]) continue;
+
+      const colunaTemMovel = m.sujos.length > 0;
+
+      const u = (((x - (telaX - largSprite / 2)) / largSprite) * fig.w) | 0;
+
+      if (u < 0 || u >= fig.w) continue;
+
+      for (let y = y0; y < y1; y++) {
+        const v = (((y - topoY) / altSprite) * fig.h) | 0;
+
+        if (v < 0 || v >= fig.h) continue;
+
+        const i = v * fig.w + u;
+        const c = fig.px[i];
+
+        if ((c >>> 24) < 120) continue;
+
+        if (colunaTemMovel) {
+          const zp = m.zmov[y * w + x];
+
+          if (zp !== 0 && zp < tY) continue;
+        }
+
+        let r;
+        let g;
+        let b;
+
+        if (fig.luz[i] && f.luminoso !== false) {
+          r = (c & 255) * (0.7 + brilho);
+          g = ((c >>> 8) & 255) * (0.7 + brilho);
+          b = ((c >>> 16) & 255) * (0.7 + brilho);
+        } else {
+          const k = cone[y * w + x];
+
+          r = (c & 255) * (AR * aA + FR * aF * k + claridade);
+          g = ((c >>> 8) & 255) * (AG * aA + FG * aF * k + claridade);
+          b = ((c >>> 16) & 255) * (AB * aA + FB * aF * k + claridade);
+        }
+
+        if (r > 255) r = 255;
+        if (g > 255) g = 255;
+        if (b > 255) b = 255;
+
+        buf[y * w + x] = 0xff000000 | (b << 16) | (g << 8) | r;
+      }
+    }
+  }
+
+  if (typeof labLimparProfundidadeDosMoveis === "function") labLimparProfundidadeDosMoveis(m);
+
+  m.ctx.putImageData(m.img, 0, 0);
+}
+//@@ARQUIVO js/labirinto/monstro.js
+/* js/labirinto/monstro.js
+   A CRIATURA: patrulha o labirinto, ouve passos (mais longe quando o jogador corre) e enxerga o jogador de
+   longe se ele estiver com a lanterna ligada. Ao sentir o jogador, caça; se perder o rastro por alguns segundos,
+   volta a patrulhar. Anda seguindo o mapa de distâncias (busca em largura), então contorna paredes sem travar.
+*/
+
+function labNovoMonstro(mapa, fator, rnd) {
+  return {
+    x: mapa.monstroInicio.x,
+    y: mapa.monstroInicio.y,
+    estado: "patrulha",
+    fator,
+    rnd,
+    alvo: null,
+    campoAlvo: null,
+    campoJogador: null,
+    tempoCampo: 0,
+    semRastro: 0,
+    rosnou: false,
+    distanciaDeCaminho: 999,
+    paradoPor: 0,
+    ultimaPos: null,       // onde sentiu o jogador pela última vez
+    campoUltima: null,
+    vendo: false,          // tem o jogador à vista neste quadro
+    iscaAte: 0,            // > 0 enquanto está indo conferir uma isca
+    sabe: false,           // true: viu o jogador entrar no esconderijo (ou o achou farejando)
+    procuraResta: 0,
+    fareja: 0,
+  };
+}
+
+function labEscolherAlvoDePatrulha(m, mapa, jogador) {
+  const tam = mapa.tam;
+  const campo = labDistancias(mapa, Math.floor(m.x), Math.floor(m.y));
+
+  // um bloco livre e distante da posição atual; de vez em quando, perto do jogador (a criatura "rodeia")
+  for (let t = 0; t < 40; t++) {
+    const i = Math.floor(m.rnd() * tam * tam);
+
+    if (campo[i] > 14) {
+      const x = i % tam;
+      const y = (i - x) / tam;
+
+      if (m.rnd() < 0.3) {
+        const dj = Math.abs(x - jogador.x) + Math.abs(y - jogador.y);
+
+        if (dj > 24) continue;
+      }
+
+      m.alvo = { x, y };
+      m.campoAlvo = labDistancias(mapa, x, y);
 
       return;
     }
   }
 
-  // o robô do mal: segue o jogador de lado a lado, recua aos poucos e faz barulho de passos quando está perto
-  const robo = e.robo;
-  const antes = Math.floor(robo.fase / Math.PI);
+  m.alvo = { x: Math.floor(jogador.x), y: Math.floor(jogador.y) };
+  m.campoAlvo = labDistancias(mapa, m.alvo.x, m.alvo.y);
+}
 
-  robo.tropeco = Math.max(0, robo.tropeco - dt);
-  robo.gap = Math.min(RUA.robo.gapInicial, robo.gap + RUA.robo.recuo * dt);
-  robo.x += (xj - robo.x) * Math.min(1, dt * 3.2);
-  robo.fase += dt * e.vel * 0.5;
+// Passo ao longo do campo de distâncias: vai para o vizinho mais perto do alvo
+function labMonstroAndarPeloCampo(m, mapa, campo, passo) {
+  const tam = mapa.tam;
+  const tx = Math.floor(m.x);
+  const ty = Math.floor(m.y);
+  const atual = campo[ty * tam + tx];
 
-  if (robo.ativo && robo.gap < 5.5 && Math.floor(robo.fase / Math.PI) !== antes) e.eventos.push("pisada");
+  if (atual < 0) return;
 
-  // efeitos das habilidades: contam o tempo; o ímã puxa as moedas que estão logo à frente
-  for (const k of Object.keys(e.efeitos)) e.efeitos[k] = Math.max(0, e.efeitos[k] - dt);
+  let melhor = null;
+  let menor = atual;
 
-  for (const m of e.moedas) {
-    if (!m.vivo) continue;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const nx = tx + dx;
+    const ny = ty + dy;
 
-    if (e.efeitos.ima > 0 && m.s - e.dist > -1 && m.s - e.dist < 11) m.atraida = true;
+    if (nx < 0 || ny < 0 || nx >= tam || ny >= tam) continue;
 
-    if (m.atraida) {
-      const k = Math.min(1, dt * 9);
+    const d = campo[ny * tam + nx];
 
-      if (m.x === undefined) m.x = ruaXDaPista(m.pista);
-
-      m.s += (e.dist + 0.2 - m.s) * k;
-      m.x += (xj - m.x) * k;
-      m.y += (j.y + 0.9 - m.y) * k;
-    }
-
-    const cx = m.x === undefined ? ruaXDaPista(m.pista) : m.x;
-
-    if (Math.abs(m.s - e.dist) < 0.8 && Math.abs(xj - cx) < RUA.larguraPista * 0.45 && m.y >= j.y - 0.3 && m.y <= j.y + RUA.corpo.alt + 0.2) {
-      m.vivo = false;
-      e.moedasColetadas += 1;
-
-      if (e.efeitos.dobro > 0) e.bonusDobro += RUA.moeda.pontos;
-
-      e.eventos.push("moeda");
-      ruaParticula(e, cx, m.y, e.efeitos.dobro > 0 ? "#ffffff" : "#ffd23f", 4);
+    if (d >= 0 && d < menor) {
+      menor = d;
+      melhor = { x: nx + 0.5, y: ny + 0.5 };
     }
   }
 
-  for (const it of e.itens) {
-    if (!it.vivo) continue;
+  if (!melhor) return;
 
-    if (Math.abs(it.s - e.dist) < 0.9 && Math.abs(xj - ruaXDaPista(it.pista)) < RUA.larguraPista * 0.5 && it.y >= j.y - 0.4 && it.y <= j.y + RUA.corpo.alt + 0.4) {
-      it.vivo = false;
-      e.efeitos[it.tipo] = RUA.itens[it.tipo].tempo;
-      e.eventos.push("item");
-      ruaParticula(e, ruaXDaPista(it.pista), it.y, "#ffffff", 10);
+  const dx = melhor.x - m.x;
+  const dy = melhor.y - m.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  const anda = Math.min(passo, dist);
+
+  m.x += (dx / dist) * anda;
+  m.y += (dy / dist) * anda;
+}
+
+// Escolhe um ponto para procurar: perto (em caminho) do último lugar em que sentiu o jogador
+function labEscolherPontoDeProcura(m, mapa) {
+  const base = m.ultimaPos || { x: m.x, y: m.y };
+  const campo = labDistancias(mapa, Math.floor(base.x), Math.floor(base.y));
+  const tam = mapa.tam;
+
+  for (let t = 0; t < 40; t++) {
+    const i = Math.floor(m.rnd() * tam * tam);
+
+    if (campo[i] >= 2 && campo[i] <= 10) {
+      const x = i % tam;
+
+      m.alvo = { x, y: (i - x) / tam };
+      m.campoAlvo = labDistancias(mapa, m.alvo.x, m.alvo.y);
+
+      return;
     }
   }
 
-  ruaGerar(e);
+  m.alvo = { x: Math.floor(base.x), y: Math.floor(base.y) };
+  m.campoAlvo = labDistancias(mapa, m.alvo.x, m.alvo.y);
+}
 
-  e.obstaculos = e.obstaculos.filter((o) => o.vivo && o.s + o.prof / 2 > e.dist - 6);
-  e.moedas = e.moedas.filter((m) => m.vivo && m.s > e.dist - 4);
-  e.itens = e.itens.filter((it) => it.vivo && it.s > e.dist - 4);
+// A isca caiu em (x, y): se a criatura não está vendo o jogador e ouve o barulho, vai conferir e depois procura por perto.
+// Devolve true se ela se distraiu.
+function labMonstroOuvirIsca(m, mapa, x, y) {
+  if (m.vendo) return false;                                       // te vendo, ela não liga para o barulho
 
-  for (const q of e.particulas) {
-    q.x += q.vx * dt;
-    q.y += q.vy * dt;
-    q.vy -= 9 * dt;
-    q.vida -= dt;
+  const campo = labDistancias(mapa, Math.floor(x), Math.floor(y));
+  const d = campo[Math.floor(m.y) * mapa.tam + Math.floor(m.x)];
+
+  if (d < 0 || d > LAB.isca.ouvidoAlcance) return false;
+
+  m.estado = "procurando";
+  m.procuraResta = LAB.monstro.procuraTempo;
+  m.ultimaPos = { x, y };
+  m.alvo = { x: Math.floor(x), y: Math.floor(y) };
+  m.campoAlvo = campo;
+  m.paradoPor = 0;
+  m.sabe = false;
+  m.iscaAte = LAB.monstro.procuraTempo;                            // enquanto durar, vai mais depressa ao ponto do barulho
+  m.semRastro = 0;
+
+  return true;
+}
+
+// Devolve eventos: "comecouCaca", "perdeu" (começou a procurar), "desistiu" (voltou a patrulhar), "descoberto" (achou o esconderijo)
+function labAtualizarMonstro(m, mapa, jogador, dt, nivelDeRuido, lanternaLigada) {
+  const eventos = [];
+  const tam = mapa.tam;
+  const cfg = LAB.monstro;
+
+  m.tempoCampo -= dt;
+
+  if (m.tempoCampo <= 0) {
+    m.tempoCampo = cfg.atualizaCaminho;
+    m.campoJogador = labDistancias(mapa, Math.floor(jogador.x), Math.floor(jogador.y));
   }
 
-  e.particulas = e.particulas.filter((q) => q.vida > 0);
-}
-//@@ARQUIVO js/rua/desenho/base.js
-/* js/rua/desenho/base.js
-   CORRE-CORRE: base do desenho em perspectiva. Números "aleatórios" fixos, as cores do céu de cada fase (dia, pôr do sol,
-   noite, chuva, neve), a lista de brilhos da noite e as funções que todo o resto usa (perspectiva, retângulo, sombra).
-   Usa o estado do motor (e) e as medidas de ruaJogo (jogo.js). A resolução segue a tela (até 3x) para o desenho ficar nítido.
-*/
-
-// Número "aleatório" fixo a partir de um inteiro: o cenário é sempre igual no mesmo ponto da rua
-function ruaRuido(n) {
-  let t = (Math.imul(n | 0, 0x45d9f3b) ^ 0x9e3779b9) >>> 0;
-
-  t = Math.imul(t ^ (t >>> 16), 0x45d9f3b) >>> 0;
-
-  return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
-}
-
-// Dia e noite: a cada ~700 m o céu vai do dia à noite e volta (0 = dia, 1 = noite)
-let ruaNoite = 0;
-
-// Cenários das fases (cada um dura RUA.faseMetros; nos últimos metros um se mistura com o próximo)
-const RUA_FASES_CEU = [
-  { top: "#2f6fd1", mid: "#8cc3f0", bot: "#ffe2b0", noite: 0, sol: 1, solAlt: 0.1, chuva: 0, neve: 0 },          // centro, de dia
-  { top: "#5a3d9a", mid: "#ee6a3c", bot: "#ffc266", noite: 0.18, sol: 1, solAlt: 0.015, chuva: 0, neve: 0 },      // pôr do sol
-  { top: "#070c26", mid: "#1d2a66", bot: "#6a4f86", noite: 1, sol: 0, solAlt: 0.1, chuva: 0, neve: 0 },          // noite
-  { top: "#2e3850", mid: "#56637c", bot: "#8d98ad", noite: 0.42, sol: 0, solAlt: 0.1, chuva: 1, neve: 0 },       // chuva
-  { top: "#8aa3c2", mid: "#c3d2e3", bot: "#eef3f8", noite: 0.08, sol: 0.35, solAlt: 0.08, chuva: 0, neve: 1 },   // neve
-];
-
-let ruaCeu = RUA_FASES_CEU[0];
-
-// Mistura duas cores "#rrggbb" (t = 0 dá a primeira, t = 1 dá a segunda) e devolve "#rrggbb".
-function ruaMisturaHex(a, b, t) {
-  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
-  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
-
-  return "#" + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, "0")).join("");
-}
-
-// Cores do céu, do sol e da cidade da fase atual, já misturadas com a próxima fase nos últimos metros e com a noite.
-function ruaCeuDaFase(e) {
-  const idx = Math.floor(e.dist / RUA.faseMetros);
-  const a = RUA_FASES_CEU[idx % RUA.totalDeFases];
-  const b = RUA_FASES_CEU[(idx + 1) % RUA.totalDeFases];
-  const resto = e.dist - idx * RUA.faseMetros;
-  const t = Math.max(0, Math.min(1, (resto - (RUA.faseMetros - 90)) / 90));      // mistura nos últimos 90 m da fase
-  const num = (x, y) => x + (y - x) * t;
-
-  return {
-    top: ruaMisturaHex(a.top, b.top, t),
-    mid: ruaMisturaHex(a.mid, b.mid, t),
-    bot: ruaMisturaHex(a.bot, b.bot, t),
-    noite: num(a.noite, b.noite),
-    sol: num(a.sol, b.sol),
-    solAlt: num(a.solAlt, b.solAlt),
-    chuva: num(a.chuva, b.chuva),
-    neve: num(a.neve, b.neve),
-  };
-}
-
-// Nome (traduzido) da fase de índice dado, usado no banner que aparece ao mudar de fase.
-function ruaNomeDaFase(indice) {
-  switch (indice % 5) {
-    case 0: return traduzir("rua.fase1");
-    case 1: return traduzir("rua.fase2");
-    case 2: return traduzir("rua.fase3");
-    case 3: return traduzir("rua.fase4");
-    default: return traduzir("rua.fase5");
-  }
-}
-let ruaBrilhos = [];
-
-// Mistura duas cores "r,g,b" (texto) com o peso t e devolve "r,g,b".
-function ruaMisturar(a, b, t) {
-  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
-  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
-
-  return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * t)).join(",")})`;
-}
-
-// Guarda um brilho (poste, farol, moeda) para ser desenhado depois da camada escura da noite, com luz aditiva.
-function ruaBrilho(x, y, r, cor) {
-  ruaBrilhos.push({ x, y, r, cor });
-}
-
-// Fator de perspectiva (0 a 1) para uma distância z à frente do corredor: perto = 1, longe = quase 0.
-function ruaEscala(z) {
-  return RUA.distanciaFocal / (Math.max(-RUA.distanciaFocal * 0.8, z) + RUA.distanciaFocal);
-}
-
-// Converte uma posição da rua (x lateral em metros, z à frente) em pixel da tela; devolve {x, y, p} com p = escala.
-function ruaPonto(x, z) {
-  const j = ruaJogo;
-  const p = ruaEscala(z);
-
-  return { x: j.cx + x * p * j.S, y: j.horizonte + (j.chao - j.horizonte) * p, p };
-}
-
-// Monta o caminho de um retângulo com cantos arredondados (só o caminho: quem chama usa fill ou stroke).
-function ruaRetangulo(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-
-  if (typeof ctx.roundRect === "function") ctx.roundRect(x, y, w, h, r);
-  else ctx.rect(x, y, w, h);
-}
-
-// Monta o caminho de um polígono a partir de uma lista de pontos {x, y}.
-function ruaPoligono(ctx, pontos) {
-  ctx.beginPath();
-  ctx.moveTo(pontos[0].x, pontos[0].y);
-
-  for (let i = 1; i < pontos.length; i += 1) ctx.lineTo(pontos[i].x, pontos[i].y);
-
-  ctx.closePath();
-}
-
-// Sombra oval no chão embaixo de um objeto.
-function ruaSombra(ctx, x, y, w) {
-  const g = ctx.createRadialGradient(x, y, 0, x, y, Math.max(1, w));
-
-  g.addColorStop(0, "rgba(0,0,0,0.5)");
-  g.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.ellipse(x, y, Math.max(1, w), Math.max(1, w * 0.3), 0, 0, Math.PI * 2);
-  ctx.fill();
-}
-//@@ARQUIVO js/rua/desenho/ceu.js
-/* js/rua/desenho/ceu.js
-   CORRE-CORRE: o céu. Degradê da fase, sol ou lua, estrelas, nuvens e a cidade ao longe, com paralaxe (quanto mais longe,
-   mais devagar se move).
-*/
-
-// ----- Céu, sol, nuvens e a cidade ao longe -----
-
-// Céu em degradê, sol ou lua, estrelas, nuvens e a silhueta da cidade ao longe, com paralaxe.
-function ruaDesenharCeu(ctx, e) {
-  const j = ruaJogo;
-  const W = j.largura;
-  const H = j.altura;
-  const ceu = ctx.createLinearGradient(0, 0, 0, j.horizonte);
-
-  const n = ruaNoite;
-
-  ceu.addColorStop(0, ruaCeu.top);
-  ceu.addColorStop(0.55, ruaCeu.mid);
-  ceu.addColorStop(1, ruaCeu.bot);
-  ctx.fillStyle = ceu;
-  ctx.fillRect(0, 0, W, j.horizonte + 2);
-
-  // estrelas que piscam à noite
-  if (n > 0.05) {
-    for (let i = 0; i < 70; i += 1) {
-      const pisca = 0.5 + 0.5 * Math.sin(e.tempo * (1 + ruaRuido(i + 700) * 3) + i);
-
-      ctx.fillStyle = `rgba(255,255,255,${(n * (1 - ruaCeu.chuva) * (0.3 + 0.7 * pisca)).toFixed(3)})`;
-      ctx.fillRect(ruaRuido(i + 300) * W, ruaRuido(i + 400) * j.horizonte * 0.8, j.dpr * (1 + ruaRuido(i) * 1.2), j.dpr * (1 + ruaRuido(i) * 1.2));
-    }
-
-    // lua
-    const lx = W * 0.25;
-    const ly = H * 0.12;
-
-    ctx.fillStyle = `rgba(245,248,255,${n.toFixed(3)})`;
-    ctx.beginPath();
-    ctx.arc(lx, ly, H * 0.03, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = ruaMisturar("#070c26", "#1d2a66", 0.5);
-    ctx.globalAlpha = n;
-    ctx.beginPath();
-    ctx.arc(lx + H * 0.012, ly - H * 0.006, H * 0.026, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  }
-
-  // passarinhos cruzando o céu de dia
-  if (n < 0.6 && ruaCeu.chuva + ruaCeu.neve < 0.3) {
-    ctx.strokeStyle = `rgba(40,50,80,${(0.7 * (1 - n)).toFixed(3)})`;
-    ctx.lineWidth = Math.max(1, j.dpr * 1.3);
-
-    for (let i = 0; i < 4; i += 1) {
-      const bx = ((e.tempo * (25 + i * 6) * j.dpr + i * W * 0.3) % (W * 1.2)) - W * 0.1;
-      const by = H * (0.1 + i * 0.035) + Math.sin(e.tempo * 2 + i) * H * 0.01;
-      const asa = Math.sin(e.tempo * 9 + i * 2) * H * 0.008;
-
-      ctx.beginPath();
-      ctx.moveTo(bx - H * 0.012, by - asa);
-      ctx.quadraticCurveTo(bx - H * 0.004, by + H * 0.004, bx, by);
-      ctx.quadraticCurveTo(bx + H * 0.004, by + H * 0.004, bx + H * 0.012, by - asa);
-      ctx.stroke();
-    }
-  }
-
-  // sol com brilho
-  ctx.globalAlpha = Math.max(0, (1 - n) * ruaCeu.sol);
-  const sx = W * 0.7;
-  const sy = j.horizonte - H * ruaCeu.solAlt;
-  const brilho = ctx.createRadialGradient(sx, sy, 0, sx, sy, H * 0.3);
-
-  brilho.addColorStop(0, "rgba(255,250,220,0.95)");
-  brilho.addColorStop(0.18, "rgba(255,236,170,0.55)");
-  brilho.addColorStop(1, "rgba(255,220,150,0)");
-  ctx.fillStyle = brilho;
-  ctx.fillRect(0, 0, W, j.horizonte + 2);
-  ctx.fillStyle = "#fffbe8";
-  ctx.beginPath();
-  ctx.arc(sx, sy, H * 0.035, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 1;
-
-  // nuvens macias que andam devagar
-  ctx.fillStyle = `rgba(${Math.round(255 - n * 150)},${Math.round(255 - n * 140)},${Math.round(255 - n * 100)},0.7)`;
-
-  for (let i = 0; i < 6; i += 1) {
-    const x = ((ruaRuido(i + 5) * W * 1.4 + e.tempo * (5 + i * 2) * j.dpr) % (W * 1.4)) - W * 0.2;
-    const y = H * (0.04 + ruaRuido(i + 50) * 0.16);
-    const r = H * (0.018 + ruaRuido(i + 90) * 0.02);
-
-    ctx.beginPath();
-    ctx.ellipse(x, y, r * 3.2, r, 0, 0, Math.PI * 2);
-    ctx.ellipse(x + r * 1.6, y - r * 0.5, r * 2.2, r * 1.1, 0, 0, Math.PI * 2);
-    ctx.ellipse(x - r * 1.5, y - r * 0.2, r * 1.8, r * 0.8, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // duas camadas de cidade distante, com névoa
-  for (const [camada, cor, escala] of [[0, ruaMisturar("#8d9bc2", "#232b57", n), 0.1], [1, ruaMisturar("#6b7aa6", "#161c42", n), 0.15]]) {
-    ctx.fillStyle = cor;
-
-    for (let i = 0; i < 26; i += 1) {
-      const h = H * (0.03 + ruaRuido(i * 3 + camada * 100) * escala);
-      const larg = W / 26 + 2;
-      const x = ((i * W) / 26 - e.dist * (camada ? 0.9 : 0.4) * j.dpr * 0.1 % (W / 26)) ;
-
-      ctx.fillRect(x, j.horizonte - h, larg, h + 2);
-
-      if (ruaRuido(i * 7 + camada) > 0.7) ctx.fillRect(x + larg * 0.4, j.horizonte - h - H * 0.012, larg * 0.12, H * 0.012);
-    }
-  }
-}
-//@@ARQUIVO js/rua/desenho/chao.js
-/* js/rua/desenho/chao.js
-   CORRE-CORRE: o chão em perspectiva. Asfalto, faixas das 3 pistas, calçadas dos dois lados, meio-fio, faixa de pedestres,
-   tampas de bueiro e as marcas que passam sob o corredor.
-*/
-
-// ----- Chão: calçadas, asfalto, faixas, marcas -----
-
-// Chão em perspectiva: asfalto, faixas das pistas, calçadas, meio-fio, faixa de pedestres e tampas de bueiro.
-function ruaDesenharChao(ctx, e) {
-  const j = ruaJogo;
-  const W = j.largura;
-  const H = j.altura;
-  const L = RUA.larguraPista;
-  const longe = RUA.visao * 4;
-  const meia = L * 1.5;
-
-  // calçadas (a faixa inteira); o asfalto vem por cima
-  const calcada = ctx.createLinearGradient(0, j.horizonte, 0, H);
-
-  calcada.addColorStop(0, ruaMisturaHex("#a5a8b4", "#f2f6fb", ruaCeu.neve));
-  calcada.addColorStop(1, ruaMisturaHex("#8a8d99", "#dfe6ee", ruaCeu.neve));
-  ctx.fillStyle = calcada;
-  ctx.fillRect(0, j.horizonte, W, H - j.horizonte);
-
-  // juntas das lajes da calçada
-  ctx.strokeStyle = "rgba(60,64,80,0.35)";
-  ctx.lineWidth = Math.max(1, j.dpr);
-
-  for (let k = 0; k < 30; k += 1) {
-    const s = Math.floor(e.dist / 2) * 2 + k * 2 - e.dist;
-
-    if (s < -1) continue;
-
-    for (const lado of [-1, 1]) {
-      const a = ruaPonto(lado * (meia + 0.4), s);
-      const b = ruaPonto(lado * (meia + 9), s);
-
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
-    }
-  }
-
-  const fE = ruaPonto(-meia, longe);
-  const fD = ruaPonto(meia, longe);
-  const bE = ruaPonto(-meia, -RUA.distanciaFocal * 0.78);
-  const bD = ruaPonto(meia, -RUA.distanciaFocal * 0.78);
-  const asfalto = ctx.createLinearGradient(0, j.horizonte, 0, H);
-
-  asfalto.addColorStop(0, "#4a4d58");
-  asfalto.addColorStop(1, "#2c2e36");
-  ctx.fillStyle = asfalto;
-  ruaPoligono(ctx, [fE, fD, bD, bE]);
-  ctx.fill();
-
-  // trilhas mais escuras onde passam os pneus, em cada pista
-  ctx.fillStyle = "rgba(0,0,0,0.12)";
-
-  for (let pista = 0; pista < RUA.pistas; pista += 1) {
-    for (const lado of [-0.45, 0.45]) {
-      const x = ruaXDaPista(pista) + lado;
-      const a = ruaPonto(x - 0.18, longe);
-      const b = ruaPonto(x + 0.18, longe);
-      const c = ruaPonto(x + 0.18, -RUA.distanciaFocal * 0.78);
-      const d = ruaPonto(x - 0.18, -RUA.distanciaFocal * 0.78);
-
-      ruaPoligono(ctx, [a, b, c, d]);
-      ctx.fill();
-    }
-  }
-
-  // guias (meio-fio) claras com sombra
-  for (const lado of [-1, 1]) {
-    const f = ruaPonto(lado * meia, longe);
-    const b = ruaPonto(lado * meia, -RUA.distanciaFocal * 0.78);
-    const f2 = ruaPonto(lado * (meia + 0.35), longe);
-    const b2 = ruaPonto(lado * (meia + 0.35), -RUA.distanciaFocal * 0.78);
-
-    ctx.fillStyle = "#d6d9e2";
-    ruaPoligono(ctx, [f, f2, b2, b]);
-    ctx.fill();
-  }
-
-  // rachaduras, bueiros e remendos fixos na rua
-  const primeira = Math.floor(e.dist / 9) - 1;
-
-  for (let n = primeira + 12; n >= primeira; n -= 1) {
-    const z = n * 9 - e.dist;
-
-    if (z < -2) continue;
-
-    const r = ruaRuido(n * 11 + 3);
-    const x = (ruaRuido(n * 5) - 0.5) * L * 2.6;
-    const a = ruaPonto(x, z);
-
-    if (r > 0.78) {
-      // bueiro
-      ctx.fillStyle = "rgba(15,16,20,0.75)";
-      ctx.beginPath();
-      ctx.ellipse(a.x, a.y, 0.45 * a.p * j.S, 0.45 * a.p * j.S * 0.28, 0, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (r > 0.5) {
-      // remendo de asfalto
-      const b = ruaPonto(x + 1.2, z + 1.6);
-
-      ctx.fillStyle = "rgba(20,22,28,0.35)";
-      ruaPoligono(ctx, [a, ruaPonto(x + 1.2, z), b, ruaPonto(x, z + 1.6)]);
-      ctx.fill();
-    }
-  }
-
-  // faixa de pedestres de tempos em tempos
-  const faixa = Math.floor(e.dist / 140) - 0;
-
-  for (let n = faixa; n <= faixa + 1; n += 1) {
-    const z0 = n * 140 + 60 - e.dist;
-
-    if (z0 < -3 || z0 > longe / 2) continue;
-
-    ctx.fillStyle = "rgba(245,245,250,0.85)";
-
-    for (let k = 0; k < 11; k += 1) {
-      const x = -meia + (k + 0.5) * (meia * 2) / 11;
-      const a = ruaPonto(x - 0.22, z0);
-      const b = ruaPonto(x + 0.22, z0);
-      const c = ruaPonto(x + 0.22, z0 + 2.4);
-      const d = ruaPonto(x - 0.22, z0 + 2.4);
-
-      ruaPoligono(ctx, [a, b, c, d]);
-      ctx.fill();
-    }
-  }
-
-  // faixas tracejadas entre as pistas
-  ctx.fillStyle = "rgba(255,255,255,0.8)";
-
-  const passo = 5;
-  const inicio = Math.floor(e.dist / passo) * passo;
-
-  for (let k = 0; k < 30; k += 1) {
-    const s0 = inicio + k * passo - e.dist;
-    const s1 = s0 + passo * 0.45;
-
-    if (s1 < -2) continue;
-
-    for (const lado of [-0.5, 0.5]) {
-      const x = lado * L * 2;
-
-      ruaPoligono(ctx, [ruaPonto(x - 0.07, s0), ruaPonto(x + 0.07, s0), ruaPonto(x + 0.07, s1), ruaPonto(x - 0.07, s1)]);
-      ctx.fill();
-    }
-  }
-}
-//@@ARQUIVO js/rua/desenho/beira-da-rua.js
-/* js/rua/desenho/beira-da-rua.js
-   CORRE-CORRE: o que fica na beira da rua. Prédios, postes de luz, hidrantes, bancos, placas e árvores, sempre na mesma
-   posição da rua (a posição vem de ruaRuido, por isso o cenário se repete igual a cada volta).
-*/
-
-// ----- Coisas na beira da rua (postes, árvores, prédios), na posição fixa da rua -----
-
-// Prédio na beira da rua: fachada, janelas acesas ou apagadas, toldo e porta; muda a cada número n.
-function ruaDesenharPredio(ctx, n, lado, z) {
-  const j = ruaJogo;
-  const h = 8 + Math.floor(ruaRuido(n * 3 + (lado > 0 ? 1 : 2)) * 12);
-  const x = lado * (RUA.larguraPista * 1.5 + 3.2 + ruaRuido(n * 7) * 0.8);
-  const base = ruaPonto(x, z);
-
-  if (base.p < 0.035) return;
-
-  const u = base.p * j.S;
-  const larg = 6.5 * u;
-  const alt = h * u;
-  const x0 = lado < 0 ? base.x - larg : base.x;
-  const tons = [[122, 92, 138], [92, 122, 138], [138, 106, 92], [92, 138, 114], [138, 138, 92], [106, 92, 138], [150, 90, 90]];
-  const [r, g, b] = tons[Math.floor(ruaRuido(n * 13 + (lado > 0 ? 7 : 0)) * tons.length)];
-  const face = ctx.createLinearGradient(x0, 0, x0 + larg, 0);
-
-  face.addColorStop(lado < 0 ? 0 : 1, `rgb(${r * 0.7 | 0},${g * 0.7 | 0},${b * 0.7 | 0})`);
-  face.addColorStop(lado < 0 ? 1 : 0, `rgb(${r},${g},${b})`);
-  ctx.fillStyle = face;
-  ctx.fillRect(x0, base.y - alt, larg, alt);
-
-  // platibanda no alto
-  ctx.fillStyle = `rgb(${r * 0.55 | 0},${g * 0.55 | 0},${b * 0.55 | 0})`;
-  ctx.fillRect(x0 - larg * 0.02, base.y - alt, larg * 1.04, alt * 0.03);
-
-  // janelas, algumas acesas
-  const colunas = 3;
-  const linhas = Math.max(2, h - 2);
-
-  for (let c = 0; c < colunas; c += 1) {
-    for (let l = 0; l < linhas; l += 1) {
-      const acesa = ruaRuido(n * 31 + c * 7 + l * 3 + (lado > 0 ? 100 : 0)) > 0.65 - ruaNoite * 0.5;
-      const wx = x0 + larg * (0.1 + c * 0.3);
-      const wy = base.y - alt * (0.1 + (l + 1) / (linhas + 0.6) * 0.86) ;
-
-      ctx.fillStyle = acesa ? "#ffe9a8" : "#2a3350";
-      ctx.fillRect(wx, wy, larg * 0.2, alt * 0.04);
-      ctx.fillStyle = "rgba(255,255,255,0.15)";
-      ctx.fillRect(wx, wy, larg * 0.2, alt * 0.012);
-    }
-  }
-
-  // loja no térreo: toldo colorido e vitrine acesa
-  const toldo = ["#e0245e", "#2d9cdb", "#f2994a", "#27ae60", "#9b51e0"][Math.floor(ruaRuido(n * 17) * 5)];
-
-  ctx.fillStyle = "#1c2236";
-  ctx.fillRect(x0 + larg * 0.08, base.y - u * 2.2, larg * 0.84, u * 2.2);
-  ctx.fillStyle = "rgba(255,225,150,0.6)";
-  ctx.fillRect(x0 + larg * 0.12, base.y - u * 1.9, larg * 0.76, u * 1.3);
-  ctx.fillStyle = toldo;
-  ctx.fillRect(x0 + larg * 0.04, base.y - u * 2.45, larg * 0.92, u * 0.4);
-  ctx.fillStyle = "rgba(255,255,255,0.35)";
-
-  for (let k = 0; k < 6; k += 1) ctx.fillRect(x0 + larg * (0.04 + k * 0.1533), base.y - u * 2.45, larg * 0.0766, u * 0.4);
-}
-
-// Poste de luz da calçada, com a lâmpada brilhando à noite.
-function ruaDesenharPosteLateral(ctx, lado, z) {
-  const j = ruaJogo;
-  const base = ruaPonto(lado * (RUA.larguraPista * 1.5 + 0.9), z);
-
-  if (base.p < 0.04) return;
-
-  const u = base.p * j.S;
-  const alt = 5.2 * u;
-
-  ruaSombra(ctx, base.x, base.y, u * 0.5);
-  ctx.fillStyle = "#3b3f4e";
-  ctx.fillRect(base.x - u * 0.06, base.y - alt, u * 0.12, alt);
-
-  // braço curvo apontando para a rua e a lâmpada
-  ctx.strokeStyle = "#3b3f4e";
-  ctx.lineWidth = Math.max(1.5, u * 0.1);
-  ctx.beginPath();
-  ctx.moveTo(base.x, base.y - alt);
-  ctx.quadraticCurveTo(base.x, base.y - alt - u * 0.5, base.x - lado * u * 0.9, base.y - alt - u * 0.35);
-  ctx.stroke();
-
-  const lx = base.x - lado * u * 0.9;
-  const ly = base.y - alt - u * 0.3;
-  ruaBrilho(lx, ly, u * (1.1 + ruaNoite * 2.2), "255,240,180");
-  // cone de luz no chão à noite
-  if (ruaNoite > 0.15) ruaBrilho(lx, base.y, u * 1.6, "255,230,150");
-  ctx.fillStyle = "#fffbe0";
-  ctx.fillRect(lx - u * 0.18, ly - u * 0.04, u * 0.36, u * 0.1);
-}
-
-// Itens de calçada que se repetem pelo cenário: hidrante, banco, placa de rua e lixeira.
-function ruaDesenharMobiliario(ctx, lado, z, n) {
-  const j = ruaJogo;
-  const tipo = Math.floor(ruaRuido(n * 19) * 3);
-  const base = ruaPonto(lado * (RUA.larguraPista * 1.5 + 1.5), z);
-
-  if (base.p < 0.05) return;
-
-  const u = base.p * j.S;
-
-  ruaSombra(ctx, base.x, base.y, u * 0.6);
-
-  if (tipo === 0) {
-    // hidrante
-    ctx.fillStyle = "#d62f2f";
-    ruaRetangulo(ctx, base.x - u * 0.13, base.y - u * 0.55, u * 0.26, u * 0.55, u * 0.05);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(base.x, base.y - u * 0.55, u * 0.15, Math.PI, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(base.x - u * 0.22, base.y - u * 0.4, u * 0.44, u * 0.1);
-    ctx.fillStyle = "rgba(255,255,255,0.35)";
-    ctx.fillRect(base.x - u * 0.08, base.y - u * 0.5, u * 0.05, u * 0.4);
-  } else if (tipo === 1) {
-    // banco de praça
-    ctx.fillStyle = "#6b4a2a";
-    ctx.fillRect(base.x - u * 0.55, base.y - u * 0.5, u * 1.1, u * 0.1);
-    ctx.fillRect(base.x - u * 0.55, base.y - u * 0.3, u * 1.1, u * 0.1);
-    ctx.fillStyle = "#3b3f4e";
-    ctx.fillRect(base.x - u * 0.5, base.y - u * 0.5, u * 0.07, u * 0.5);
-    ctx.fillRect(base.x + u * 0.43, base.y - u * 0.5, u * 0.07, u * 0.5);
-    ctx.fillStyle = "#8a6339";
-    ctx.fillRect(base.x - u * 0.55, base.y - u * 0.82, u * 1.1, u * 0.2);
-  } else {
-    // placa de rua
-    ctx.fillStyle = "#555a69";
-    ctx.fillRect(base.x - u * 0.04, base.y - u * 2.2, u * 0.08, u * 2.2);
-    ctx.fillStyle = ["#2d7dd2", "#27ae60", "#e0245e"][n % 3];
-    ruaRetangulo(ctx, base.x - u * 0.38, base.y - u * 2.45, u * 0.76, u * 0.5, u * 0.06);
-    ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,0.9)";
-    ctx.fillRect(base.x - u * 0.28, base.y - u * 2.28, u * 0.56, u * 0.07);
-    ctx.fillRect(base.x - u * 0.2, base.y - u * 2.16, u * 0.4, u * 0.05);
-  }
-}
-
-// Árvore da calçada com tronco, copa em camadas e sombra.
-function ruaDesenharArvore(ctx, lado, z, n) {
-  const j = ruaJogo;
-  const base = ruaPonto(lado * (RUA.larguraPista * 1.5 + 1.8), z);
-
-  if (base.p < 0.04) return;
-
-  const u = base.p * j.S;
-  const copa = (1.1 + ruaRuido(n) * 0.5) * u;
-
-  ruaSombra(ctx, base.x, base.y, u * 0.9);
-  ctx.fillStyle = "#5b3f2a";
-  ctx.fillRect(base.x - u * 0.12, base.y - u * 2.2, u * 0.24, u * 2.2);
-
-  for (const [dx, dy, r, cor] of [[-0.5, -2.9, 0.95, "#2f7d3a"], [0.5, -2.8, 0.9, "#2a7034"], [0, -3.6, 1, "#3a9347"], [-0.2, -3.2, 0.8, "#46a856"]]) {
-    ctx.fillStyle = cor;
-    ctx.beginPath();
-    ctx.arc(base.x + dx * copa, base.y + dy * u, r * copa, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-//@@ARQUIVO js/rua/desenho/obstaculos-calcada.js
-/* js/rua/desenho/obstaculos-calcada.js
-   CORRE-CORRE: obstáculos de calçada e rua pequenos. Lixeira, pedestre e poste. Cada função recebe o obstáculo (o), o
-   estado (e), o ponto na tela (b), a largura e altura em pixels (w, h) e os pixels por metro (u).
-*/
-
-// Lixeira verde com nervuras, tampa com alça e rodinhas.
-function ruaObstaculoLixeira(ctx, o, e, b, w, h, u) {
-  const corpo = ctx.createLinearGradient(b.x - w / 2, 0, b.x + w / 2, 0);
-
-  corpo.addColorStop(0, "#1f6b37");
-  corpo.addColorStop(0.4, "#3bb066");
-  corpo.addColorStop(1, "#1a5a2e");
-  ctx.fillStyle = corpo;
-  ctx.beginPath();
-  ctx.moveTo(b.x - w * 0.46, b.y - h * 0.9);
-  ctx.lineTo(b.x - w * 0.38, b.y - h * 0.05);
-  ctx.lineTo(b.x + w * 0.38, b.y - h * 0.05);
-  ctx.lineTo(b.x + w * 0.46, b.y - h * 0.9);
-  ctx.closePath();
-  ctx.fill();
-
-  // nervuras, tampa com alça e rodinhas
-  ctx.strokeStyle = "rgba(0,0,0,0.25)";
-  ctx.lineWidth = Math.max(1, u * 0.03);
-
-  for (const k of [-0.2, 0, 0.2]) {
-    ctx.beginPath();
-    ctx.moveTo(b.x + w * k, b.y - h * 0.85);
-    ctx.lineTo(b.x + w * k * 0.9, b.y - h * 0.1);
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = "#17492a";
-  ruaRetangulo(ctx, b.x - w * 0.54, b.y - h, w * 1.08, h * 0.14, h * 0.05);
-  ctx.fill();
-  ctx.fillStyle = "#2a8a4c";
-  ctx.fillRect(b.x - w * 0.16, b.y - h * 1.08, w * 0.32, h * 0.09);
-  ctx.fillStyle = "#101216";
-  ctx.beginPath();
-  ctx.arc(b.x - w * 0.3, b.y - h * 0.03, h * 0.06, 0, Math.PI * 2);
-  ctx.arc(b.x + w * 0.3, b.y - h * 0.03, h * 0.06, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-// Pessoa andando na pista: pernas e braços balançam, camisa, calça, cabelo e pele variam com o número da cor.
-function ruaObstaculoPedestre(ctx, o, e, b, w, h, u) {
-  const passo = Math.sin(e.tempo * 9 + o.fase);
-  const camisa = ["#e0245e", "#2d9cdb", "#f2994a", "#9b51e0", "#27ae60", "#eb5757"][o.cor];
-  const calca = ["#2b2f44", "#4a3b2a", "#1f3a5a"][o.cor % 3];
-  const pele = ["#f1c27d", "#c68642", "#8d5524", "#ffdbac"][(o.cor + 1) % 4];
-
-  // pernas e sapatos
-  ctx.fillStyle = calca;
-  ctx.fillRect(b.x - w * 0.3 + passo * w * 0.1, b.y - h * 0.48, w * 0.26, h * 0.44);
-  ctx.fillRect(b.x + w * 0.04 - passo * w * 0.1, b.y - h * 0.48, w * 0.26, h * 0.44);
-  ctx.fillStyle = "#15171c";
-  ctx.fillRect(b.x - w * 0.34 + passo * w * 0.1, b.y - h * 0.05, w * 0.32, h * 0.05);
-  ctx.fillRect(b.x + w * 0.02 - passo * w * 0.1, b.y - h * 0.05, w * 0.32, h * 0.05);
-
-  // braços balançando
-  ctx.fillStyle = camisa;
-  ctx.fillRect(b.x - w * 0.5, b.y - h * 0.82 + passo * h * 0.03, w * 0.14, h * 0.32);
-  ctx.fillRect(b.x + w * 0.36, b.y - h * 0.82 - passo * h * 0.03, w * 0.14, h * 0.32);
-  ctx.fillStyle = pele;
-  ctx.fillRect(b.x - w * 0.5, b.y - h * 0.5 + passo * h * 0.03, w * 0.14, h * 0.06);
-  ctx.fillRect(b.x + w * 0.36, b.y - h * 0.5 - passo * h * 0.03, w * 0.14, h * 0.06);
-
-  // tronco com sombra e gola
-  const tronco = ctx.createLinearGradient(b.x - w * 0.38, 0, b.x + w * 0.38, 0);
-
-  tronco.addColorStop(0, camisa);
-  tronco.addColorStop(1, "rgba(0,0,0,0.35)");
-  ctx.fillStyle = camisa;
-  ruaRetangulo(ctx, b.x - w * 0.38, b.y - h * 0.84, w * 0.76, h * 0.4, w * 0.12);
-  ctx.fill();
-  ctx.fillStyle = tronco;
-  ctx.globalAlpha = 0.4;
-  ctx.fill();
-  ctx.globalAlpha = 1;
-
-  // cabeça, cabelo e rosto
-  ctx.fillStyle = pele;
-  ctx.beginPath();
-  ctx.arc(b.x, b.y - h * 0.92, h * 0.1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = ["#2a1a10", "#6b4a2a", "#111", "#c9a227"][o.cor % 4];
-  ctx.beginPath();
-  ctx.arc(b.x, b.y - h * 0.945, h * 0.105, Math.PI, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#1b1b1b";
-  ctx.fillRect(b.x - h * 0.05, b.y - h * 0.93, h * 0.025, h * 0.025);
-  ctx.fillRect(b.x + h * 0.025, b.y - h * 0.93, h * 0.025, h * 0.025);
-}
-
-// Poste de rua baixo, com a faixa refletiva, a barra de cima e o brilho da lâmpada à noite.
-function ruaObstaculoPoste(ctx, o, e, b, w, h, u) {
-  const haste = ctx.createLinearGradient(b.x - w / 2, 0, b.x + w / 2, 0);
-
-  haste.addColorStop(0, "#2d303c");
-  haste.addColorStop(0.5, "#6a6f80");
-  haste.addColorStop(1, "#2d303c");
-  ctx.fillStyle = haste;
-  ctx.fillRect(b.x - w * 0.3, b.y - h, w * 0.6, h);
-  ctx.fillStyle = "#e0245e";
-  ctx.fillRect(b.x - w * 0.31, b.y - h * 0.5, w * 0.62, h * 0.05);
-  ctx.fillStyle = "#ffe9a8";
-  ctx.fillRect(b.x - w * 0.31, b.y - h * 0.42, w * 0.62, h * 0.025);
-  ctx.fillStyle = "#3b3f4e";
-  ctx.fillRect(b.x - w * 0.8, b.y - h, w * 1.6, h * 0.04);
-
-  ruaBrilho(b.x, b.y - h, w * (2.4 + ruaNoite * 2), "255,238,170");
-}
-//@@ARQUIVO js/rua/desenho/obstaculos-pista.js
-/* js/rua/desenho/obstaculos-pista.js
-   CORRE-CORRE: obstáculos de pista que pedem um movimento certo: a barreira alta (desliza por baixo), o buraco (pula por cima)
-   e a moto rápida (troca de pista). Mesmos parâmetros dos outros arquivos de obstáculos.
-*/
-
-// Barreira alta de obra (passa-se por baixo deslizando): vigas, listras de perigo e luz de aviso.
-function ruaObstaculoBarreira(ctx, o, e, b, w, h, u) {
-  // barreira de obra suspensa: faixa listrada entre dois suportes; passa-se deslizando por baixo
-  const piso = o.piso * u;
-  const topo = o.alt * u;
-
-  ctx.fillStyle = "#3b3f4e";
-  ctx.fillRect(b.x - w * 0.5, b.y - topo, w * 0.07, topo);
-  ctx.fillRect(b.x + w * 0.43, b.y - topo, w * 0.07, topo);
-  ctx.fillStyle = "#ffcc1a";
-  ctx.fillRect(b.x - w * 0.5, b.y - topo, w, topo - piso);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(b.x - w * 0.5, b.y - topo, w, topo - piso);
-  ctx.clip();
-  ctx.fillStyle = "#1c1d22";
-
-  for (let k = -2; k < 10; k += 1) {
-    const x0 = b.x - w * 0.5 + k * w * 0.2;
-
-    ctx.beginPath();
-    ctx.moveTo(x0, b.y - piso);
-    ctx.lineTo(x0 + w * 0.1, b.y - piso);
-    ctx.lineTo(x0 + w * 0.1 + (topo - piso) * 0.5, b.y - topo);
-    ctx.lineTo(x0 + (topo - piso) * 0.5, b.y - topo);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  ctx.restore();
-
-  for (const dx of [-0.3, 0.3]) {
-    const lx = b.x + w * dx;
-    const piscando = Math.sin(e.tempo * 8 + (dx > 0 ? 3 : 0)) > 0;
-
-    ctx.fillStyle = piscando ? "#ff7a1a" : "#7a3a10";
-    ctx.beginPath();
-    ctx.arc(lx, b.y - topo - u * 0.08, u * 0.1, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (piscando) ruaBrilho(lx, b.y - topo - u * 0.08, u * 0.8, "255,140,40");
-  }
-}
-
-// Buraco no asfalto (pula-se por cima): borda quebrada, fundo escuro e pedrinhas.
-function ruaObstaculoBuraco(ctx, o, e, b, w, h, u) {
-  const z = o.s - e.dist;
-  const x = ruaXDaPista(o.pista);
-
-  const fundo = ruaPonto(x, z + o.prof / 2);
-  const rx = w * 0.5;
-  const ry = Math.max(2, (b.y - fundo.y) * 0.5 + u * 0.05);
-
-  ctx.fillStyle = "#6e7180";
-  ctx.beginPath();
-  ctx.ellipse(b.x, (b.y + fundo.y) / 2, rx * 1.08, ry * 1.2, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  const g = ctx.createRadialGradient(b.x, (b.y + fundo.y) / 2, 0, b.x, (b.y + fundo.y) / 2, rx);
-
-  g.addColorStop(0, "#050507");
-  g.addColorStop(1, "#1a1b22");
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.ellipse(b.x, (b.y + fundo.y) / 2, rx, ry, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // cones de aviso nas pontas
-  for (const dx of [-0.55, 0.55]) {
-    const cx = b.x + w * dx;
-
-    ctx.fillStyle = "#ff6a1a";
-    ctx.beginPath();
-    ctx.moveTo(cx - u * 0.13, b.y);
-    ctx.lineTo(cx + u * 0.13, b.y);
-    ctx.lineTo(cx, b.y - u * 0.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(cx - u * 0.09, b.y - u * 0.3, u * 0.18, u * 0.07);
-  }
-}
-
-// Moto rápida vista de trás: rodas, corpo, piloto de capacete e farol.
-function ruaObstaculoMoto(ctx, o, e, b, w, h, u) {
-  // moto de frente: roda, farol forte, guidão, corpo e o piloto inclinado
-  ruaRoda(ctx, b.x, b.y - h * 0.18, h * 0.2);
-  ctx.fillStyle = "#c91f3a";
-  ruaRetangulo(ctx, b.x - w * 0.22, b.y - h * 0.62, w * 0.44, h * 0.4, w * 0.1);
-  ctx.fill();
-  ctx.fillStyle = "#1b1d27";
-  ctx.fillRect(b.x - w * 0.62, b.y - h * 0.72, w * 1.24, h * 0.07);
-  ctx.fillStyle = "#2b3350";
-  ruaRetangulo(ctx, b.x - w * 0.3, b.y - h * 1.02, w * 0.6, h * 0.42, w * 0.12);
-  ctx.fill();
-  ctx.fillStyle = "#f1c27d";
-  ctx.beginPath();
-  ctx.arc(b.x, b.y - h * 1.1, h * 0.13, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#e0e3ee";
-  ctx.beginPath();
-  ctx.arc(b.x, b.y - h * 1.13, h * 0.15, Math.PI, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#fff6c8";
-  ctx.beginPath();
-  ctx.arc(b.x, b.y - h * 0.55, h * 0.09, 0, Math.PI * 2);
-  ctx.fill();
-  ruaBrilho(b.x, b.y - h * 0.55, w * (1.2 + ruaNoite), "255,250,210");
-}
-//@@ARQUIVO js/rua/desenho/veiculos.js
-/* js/rua/desenho/veiculos.js
-   CORRE-CORRE: os dois veículos grandes, o carro e o caminhão, vistos de trás, com rodas, lataria, vidros, faróis e placa.
-   Mesmos parâmetros dos outros arquivos de obstáculos.
-*/
-
-// Carro visto de trás: rodas, lataria com degradê, cabine, para-brisa com reflexo, espelhos, lanternas e placa.
-function ruaObstaculoCarro(ctx, o, e, b, w, h, u) {
-  const cor = ["#d6314a", "#2d7dd2", "#f2b134", "#35b36b", "#8e5bd9", "#e8e8ee"][o.cor];
-
-  ruaRoda(ctx, b.x - w * 0.31, b.y - h * 0.1, h * 0.1);
-  ruaRoda(ctx, b.x + w * 0.31, b.y - h * 0.1, h * 0.1);
-  ctx.fillStyle = "rgba(0,0,0,0.55)";
-  ctx.fillRect(b.x - w * 0.46, b.y - h * 0.2, w * 0.92, h * 0.12);
-
-  const lataria = ctx.createLinearGradient(0, b.y - h * 0.65, 0, b.y - h * 0.1);
-
-  lataria.addColorStop(0, cor);
-  lataria.addColorStop(1, "rgba(0,0,0,0.45)");
-  ctx.fillStyle = cor;
-  ruaRetangulo(ctx, b.x - w / 2, b.y - h * 0.62, w, h * 0.5, w * 0.1);
-  ctx.fill();
-  ctx.fillStyle = lataria;
-  ctx.globalAlpha = 0.45;
-  ctx.fill();
-  ctx.globalAlpha = 1;
-
-  // cabine, para-brisa com reflexo e espelhos
-  ctx.fillStyle = cor;
-  ruaRetangulo(ctx, b.x - w * 0.4, b.y - h, w * 0.8, h * 0.46, w * 0.14);
-  ctx.fill();
-
-  const vidro = ctx.createLinearGradient(b.x - w * 0.3, b.y - h * 0.95, b.x + w * 0.3, b.y - h * 0.6);
-
-  vidro.addColorStop(0, "#9ec9ff");
-  vidro.addColorStop(0.45, "#223552");
-  vidro.addColorStop(1, "#0f1a2c");
-  ctx.fillStyle = vidro;
-  ruaRetangulo(ctx, b.x - w * 0.33, b.y - h * 0.94, w * 0.66, h * 0.33, w * 0.08);
-  ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,0.35)";
-  ctx.beginPath();
-  ctx.moveTo(b.x - w * 0.2, b.y - h * 0.94);
-  ctx.lineTo(b.x - w * 0.05, b.y - h * 0.94);
-  ctx.lineTo(b.x - w * 0.18, b.y - h * 0.62);
-  ctx.lineTo(b.x - w * 0.3, b.y - h * 0.62);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = cor;
-  ctx.fillRect(b.x - w * 0.56, b.y - h * 0.7, w * 0.1, h * 0.07);
-  ctx.fillRect(b.x + w * 0.46, b.y - h * 0.7, w * 0.1, h * 0.07);
-
-  // faróis com brilho, grade e placa
-  for (const dx of [-0.36, 0.36]) {
-    const fx = b.x + w * dx;
-    ruaBrilho(fx, b.y - h * 0.4, w * (0.3 + ruaNoite * 0.5), "255,250,210");
-    ctx.fillStyle = "#fff6c8";
-    ruaRetangulo(ctx, fx - w * 0.1, b.y - h * 0.46, w * 0.2, h * 0.1, h * 0.03);
-    ctx.fill();
-  }
-
-  ctx.fillStyle = "#14161c";
-  ctx.fillRect(b.x - w * 0.2, b.y - h * 0.42, w * 0.4, h * 0.12);
-  ctx.fillStyle = "#f4f1da";
-  ctx.fillRect(b.x - w * 0.11, b.y - h * 0.24, w * 0.22, h * 0.07);
-  ctx.fillStyle = "#14161c";
-  ctx.fillRect(b.x - w * 0.5, b.y - h * 0.14, w, h * 0.06);
-}
-
-// Caminhão: cabine com para-brisa e carroceria comprida ao fundo.
-function ruaObstaculoCaminhao(ctx, o, e, b, w, h, u) {
-  const j = ruaJogo;
-  const z = o.s - e.dist;
-  const x = ruaXDaPista(o.pista);
-
-  // caminhão: cabine com para-brisa e a carroceria comprida ao fundo
-  const fundo = ruaPonto(x, z + o.prof / 2);
-  const wf = o.larg * fundo.p * j.S;
-  const hf = o.alt * fundo.p * j.S;
-  const cor = ["#d6314a", "#2d7dd2", "#f2b134", "#35b36b", "#8e5bd9", "#555a66"][o.cor];
-
-  // teto da carroceria
-  ctx.fillStyle = "#cfd3de";
-  ruaPoligono(ctx, [{ x: b.x - w / 2, y: b.y - h * 0.95 }, { x: fundo.x - wf / 2, y: fundo.y - hf }, { x: fundo.x + wf / 2, y: fundo.y - hf }, { x: b.x + w / 2, y: b.y - h * 0.95 }]);
-  ctx.fill();
-
-  ruaRoda(ctx, b.x - w * 0.33, b.y - h * 0.08, h * 0.08);
-  ruaRoda(ctx, b.x + w * 0.33, b.y - h * 0.08, h * 0.08);
-  ctx.fillStyle = "rgba(0,0,0,0.55)";
-  ctx.fillRect(b.x - w * 0.46, b.y - h * 0.16, w * 0.92, h * 0.1);
-
-  // frente
-  const frente = ctx.createLinearGradient(0, b.y - h * 0.95, 0, b.y);
-
-  frente.addColorStop(0, cor);
-  frente.addColorStop(1, "rgba(0,0,0,0.5)");
-  ctx.fillStyle = cor;
-  ruaRetangulo(ctx, b.x - w / 2, b.y - h * 0.95, w, h * 0.9, w * 0.05);
-  ctx.fill();
-  ctx.fillStyle = frente;
-  ctx.globalAlpha = 0.35;
-  ctx.fill();
-  ctx.globalAlpha = 1;
-
-  const vidro = ctx.createLinearGradient(b.x - w * 0.4, b.y - h * 0.85, b.x + w * 0.4, b.y - h * 0.5);
-
-  vidro.addColorStop(0, "#a8d0ff");
-  vidro.addColorStop(0.4, "#243756");
-  vidro.addColorStop(1, "#0e1829");
-  ctx.fillStyle = vidro;
-  ruaRetangulo(ctx, b.x - w * 0.4, b.y - h * 0.86, w * 0.8, h * 0.32, w * 0.05);
-  ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,0.3)";
-  ctx.beginPath();
-  ctx.moveTo(b.x - w * 0.28, b.y - h * 0.86);
-  ctx.lineTo(b.x - w * 0.1, b.y - h * 0.86);
-  ctx.lineTo(b.x - w * 0.24, b.y - h * 0.54);
-  ctx.lineTo(b.x - w * 0.4, b.y - h * 0.54);
-  ctx.closePath();
-  ctx.fill();
-
-  // grade, faróis, para-choque e placa
-  ctx.fillStyle = "#14161c";
-  ctx.fillRect(b.x - w * 0.3, b.y - h * 0.46, w * 0.6, h * 0.22);
-
-  for (let k = 0; k < 5; k += 1) {
-    ctx.fillStyle = "#8d93a3";
-    ctx.fillRect(b.x - w * 0.27, b.y - h * 0.44 + k * h * 0.04, w * 0.54, h * 0.012);
-  }
-
-  for (const dx of [-0.42, 0.42]) {
-    const fx = b.x + w * dx;
-    ruaBrilho(fx, b.y - h * 0.36, w * (0.3 + ruaNoite * 0.5), "255,250,210");
-    ctx.fillStyle = "#fff6c8";
-    ruaRetangulo(ctx, fx - w * 0.07, b.y - h * 0.42, w * 0.14, h * 0.1, h * 0.03);
-    ctx.fill();
-  }
-
-  ctx.fillStyle = "#c9ccd6";
-  ctx.fillRect(b.x - w * 0.5, b.y - h * 0.2, w, h * 0.09);
-  ctx.fillStyle = "#f4f1da";
-  ctx.fillRect(b.x - w * 0.1, b.y - h * 0.18, w * 0.2, h * 0.05);
-}
-//@@ARQUIVO js/rua/desenho/obstaculos.js
-/* js/rua/desenho/obstaculos.js
-   CORRE-CORRE: obstáculos, parte 1. A roda (usada pelos veículos), a função que escolhe o desenho de cada tipo de obstáculo
-   e a tabela que liga o tipo ao seu desenho. Os desenhos em si ficam em obstaculos-calcada.js, obstaculos-pista.js e veiculos.js.
-*/
-
-// Roda de veículo vista de frente: pneu escuro e calota.
-function ruaRoda(ctx, x, y, r) {
-  ctx.fillStyle = "#111318";
-  ctx.beginPath();
-  ctx.ellipse(x, y, r * 0.42, r, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#8d93a3";
-  ctx.beginPath();
-  ctx.ellipse(x, y + r * 0.1, r * 0.17, r * 0.4, 0, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-
-// Desenha um obstáculo na posição certa da perspectiva: sombra no chão e depois o desenho do seu tipo.
-// Cada desenho recebe b (ponto na tela), w e h (largura e altura em pixels) e u (pixels por metro).
-function ruaDesenharObstaculo(ctx, o, e) {
-  const j = ruaJogo;
-  const z = o.s - e.dist;
-  const x = ruaXDaPista(o.pista);
-  const b = ruaPonto(x, z - o.prof / 2);
-  const u = b.p * j.S;
-  const w = o.larg * u;
-  const h = o.alt * u;
-
-  if (b.p < 0.04) return;      // longe demais: nem aparece ainda
-
-  ruaSombra(ctx, b.x, b.y, w * 0.75);
-
-  const desenho = RUA_DESENHO_DO_OBSTACULO[o.tipo] || ruaObstaculoCaminhao;
-
-  desenho(ctx, o, e, b, w, h, u);
-}
-
-// Tipo do obstáculo -> função que o desenha (o caminhão é o desenho padrão)
-const RUA_DESENHO_DO_OBSTACULO = {
-  lixeira: ruaObstaculoLixeira,
-  pedestre: ruaObstaculoPedestre,
-  poste: ruaObstaculoPoste,
-  carro: ruaObstaculoCarro,
-  barreira: ruaObstaculoBarreira,
-  buraco: ruaObstaculoBuraco,
-  moto: ruaObstaculoMoto,
-  caminhao: ruaObstaculoCaminhao,
-};
-//@@ARQUIVO js/rua/desenho/moedas-itens.js
-/* js/rua/desenho/moedas-itens.js
-   CORRE-CORRE: coisas para pegar na pista. A moeda girando e as habilidades (escudo azul, ímã rosa, super pulo verde, dobro
-   dourado) com seus ícones.
-*/
-
-// Moeda girando com brilho; some quando é coletada.
-function ruaDesenharMoeda(ctx, m, e) {
-  const z = m.s - e.dist;
-  const b = ruaPonto(m.x === undefined ? ruaXDaPista(m.pista) : m.x, z);
-
-  if (b.p < 0.05 || z < -2) return;
-
-  const u = b.p * ruaJogo.S;
-  const larg = Math.max(0.2, Math.abs(Math.cos(e.tempo * 5 + m.s)));
-  const y = b.y - m.y * u;
-  const halo = ctx.createRadialGradient(b.x, y, 0, b.x, y, u * 0.6);
-
-  halo.addColorStop(0, "rgba(255,220,90,0.45)");
-  halo.addColorStop(1, "rgba(255,220,90,0)");
-  ctx.fillStyle = halo;
-  ctx.fillRect(b.x - u * 0.6, y - u * 0.6, u * 1.2, u * 1.2);
-
-  const g = ctx.createLinearGradient(b.x - u * 0.3, y - u * 0.3, b.x + u * 0.3, y + u * 0.3);
-
-  g.addColorStop(0, "#fff08a");
-  g.addColorStop(1, "#e0a200");
-  ctx.fillStyle = g;
-  ctx.strokeStyle = "#a87400";
-  ctx.lineWidth = Math.max(1, u * 0.06);
-  ctx.beginPath();
-  ctx.ellipse(b.x, y, u * 0.3 * larg, u * 0.3, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = "rgba(168,116,0,0.6)";
-  ctx.fillRect(b.x - u * 0.03 * larg, y - u * 0.16, u * 0.06 * larg, u * 0.32);
-
-  // brilhinho que pisca
-  const brilha = Math.max(0, Math.sin(e.tempo * 6 + m.s * 3));
-
-  if (brilha > 0.6) {
-    ctx.strokeStyle = `rgba(255,255,255,${((brilha - 0.6) * 2.5).toFixed(3)})`;
-    ctx.lineWidth = Math.max(1, u * 0.03);
-    ctx.beginPath();
-    ctx.moveTo(b.x + u * 0.2, y - u * 0.34);
-    ctx.lineTo(b.x + u * 0.2, y - u * 0.14);
-    ctx.moveTo(b.x + u * 0.1, y - u * 0.24);
-    ctx.lineTo(b.x + u * 0.3, y - u * 0.24);
-    ctx.stroke();
-  }
-}
-
-// ----- Habilidades para pegar na estrada -----
-
-const RUA_COR_ITEM = { escudo: "#2f9bff", ima: "#e0245e", superpulo: "#2fcf7a", dobro: "#ffb52e" };
-
-// Desenha o ícone redondo de uma habilidade (usado na rua e na tela)
-function ruaIconeItem(ctx, tipo, x, y, r) {
-  const cor = RUA_COR_ITEM[tipo];
-  const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
-
-  g.addColorStop(0, "#ffffff");
-  g.addColorStop(0.25, cor);
-  g.addColorStop(1, "rgba(0,0,0,0.55)");
-  ctx.fillStyle = cor;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = g;
-  ctx.globalAlpha = 0.6;
-  ctx.fill();
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = Math.max(1.5, r * 0.12);
-  ctx.stroke();
-
-  ctx.fillStyle = "#ffffff";
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-
-  if (tipo === "escudo") {
-    ctx.beginPath();
-    ctx.moveTo(x, y - r * 0.55);
-    ctx.lineTo(x + r * 0.45, y - r * 0.32);
-    ctx.quadraticCurveTo(x + r * 0.45, y + r * 0.35, x, y + r * 0.58);
-    ctx.quadraticCurveTo(x - r * 0.45, y + r * 0.35, x - r * 0.45, y - r * 0.32);
-    ctx.closePath();
-    ctx.fill();
-  } else if (tipo === "ima") {
-    ctx.lineWidth = r * 0.26;
-    ctx.beginPath();
-    ctx.arc(x, y + r * 0.05, r * 0.36, Math.PI, 0);
-    ctx.lineTo(x + r * 0.36, y + r * 0.4);
-    ctx.moveTo(x - r * 0.36, y + r * 0.05);
-    ctx.lineTo(x - r * 0.36, y + r * 0.4);
-    ctx.stroke();
-    ctx.fillStyle = "#ffe0e6";
-    ctx.fillRect(x - r * 0.5, y + r * 0.28, r * 0.28, r * 0.2);
-    ctx.fillRect(x + r * 0.22, y + r * 0.28, r * 0.28, r * 0.2);
-  } else if (tipo === "superpulo") {
-    ctx.lineWidth = r * 0.2;
-
-    for (const dy of [-0.12, 0.26]) {
-      ctx.beginPath();
-      ctx.moveTo(x - r * 0.4, y + r * (dy + 0.2));
-      ctx.lineTo(x, y + r * (dy - 0.18));
-      ctx.lineTo(x + r * 0.4, y + r * (dy + 0.2));
-      ctx.stroke();
-    }
-  } else {
-    ctx.font = `bold ${Math.round(r * 1.05)}px sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("x2", x, y + r * 0.05);
-    ctx.textAlign = "left";
-    ctx.textBaseline = "alphabetic";
-  }
-}
-
-// Habilidade flutuando na pista, com sombra, brilho e ícone.
-function ruaDesenharItem(ctx, it, e) {
-  const z = it.s - e.dist;
-  const b = ruaPonto(ruaXDaPista(it.pista), z);
-
-  if (b.p < 0.05 || z < -2) return;
-
-  const u = b.p * ruaJogo.S;
-  const y = b.y - (it.y + Math.sin(e.tempo * 4 + it.s) * 0.12) * u;
-
-  ruaSombra(ctx, b.x, b.y, u * 0.35);
-  ruaBrilho(b.x, y, u * 1.1, "255,255,255");
-  ruaIconeItem(ctx, it.tipo, b.x, y, u * 0.42);
-}
-//@@ARQUIVO js/rua/desenho/corredor-pose.js
-/* js/rua/desenho/corredor-pose.js
-   CORRE-CORRE: o corredor (visto de costas), parte 1. A perna/braço de duas partes, a poeira dos pés, o cálculo da pose do
-   quadro (passada, quique, inclinação, queda, deslize) e as transformações do corpo. As partes seguintes ficam em
-   corredor-pernas-tronco.js, corredor-mochila-bracos.js e corredor-cabeca.js; corredor.js junta tudo.
-   As variáveis calculadas aqui passam de uma parte para outra pelo objeto P.
-*/
-
-// Perna ou braço com duas partes (articulação no meio) e contorno escuro.
-function ruaMembro(ctx, x0, y0, x1, y1, x2, y2, larg, cor) {
-  ctx.strokeStyle = cor;
-  ctx.lineWidth = larg;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.lineTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.stroke();
-}
-
-// Nuvenzinhas de poeira atrás dos pés quando o corredor está correndo no chão.
-function ruaDesenharPoeira(ctx, e, base, u) {
-  const q = e.jogador;
-
-  if (!q.noChao || e.estado !== "jogando") return;
-
-  const ph = q.passo * 2.2;
-
-  for (let k = 0; k < 7; k += 1) {
-    const idade = (((ph / Math.PI) + k / 7 * 2) % 2) / 2;       // 0 recém-saída, 1 sumindo
-    const lado = k % 2 ? 1 : -1;
-    const px = base.x + lado * u * (0.2 + idade * 0.5);
-    const py = base.y - u * (0.05 + idade * 0.35);
-    const r = u * (0.07 + idade * 0.16);
-
-    ctx.fillStyle = `rgba(215,205,190,${(0.5 * (1 - idade)).toFixed(3)})`;
-    ctx.beginPath();
-    ctx.arc(px, py, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-
-// Calcula a pose do quadro (passada, quique, inclinação, queda) e desenha o anel no chão e as auras das habilidades.
-function ruaCorredorPreparar(ctx, e, P) {
-  const j = ruaJogo;
-  const q = e.jogador;
-  const queda = e.estado === "fim" ? ruaQueda(e) : null;          // cena de batida: o corredor é jogado para trás e cai
-  const qy = queda ? queda.y : q.y;
-  const base = ruaPonto((q.x - 1) * RUA.larguraPista, queda ? queda.z : 0);
-  const u = j.S;
-  const parado = j.estado === "inicio";
-  const ph = parado ? e.tempo * 9 : queda ? e.tempo * 22 : q.passo * 2.2;
-  const s = Math.sin(ph);
-  const c = Math.cos(ph);
-  const noAr = queda ? true : !q.noChao;
-  const h = RUA.corpo.alt * u;
-  const quique = noAr ? 0 : Math.abs(c) * u * 0.09;            // sobe e desce a cada passada
-  const lado = Math.max(-1, Math.min(1, (q.pista - q.x)));      // inclina na direção da troca de pista
-  const inclina = lado * 0.22 + (noAr ? 0 : s * 0.05) + Math.sin(e.tempo * 40) * 0.16 * Math.min(1, (q.sacode || 0) / 0.3);
-  const frente = noAr ? 0.18 : 0.12 + Math.min(0.1, (e.vel - 15) / 200);
-  const subida = noAr ? Math.max(-1, Math.min(1, q.vy / 11)) : 0;
-  const OL = Math.max(1.5, u * 0.035);                          // espessura do contorno escuro
-  const CONTORNO = "#07131d";
-
-  // marcador no chão: anel que deixa o corredor fácil de achar no meio do trânsito
-  const anel = 0.55 + 0.15 * Math.sin(e.tempo * 5);
-
-  ctx.strokeStyle = `rgba(80,235,255,${anel.toFixed(3)})`;
-  ctx.lineWidth = Math.max(1.5, u * 0.05);
-  ctx.beginPath();
-  ctx.ellipse(base.x, base.y, u * 0.62, u * 0.19, 0, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ruaSombra(ctx, base.x, base.y, u * 0.55 * (1 - Math.min(0.6, qy / 3)));
-  ruaDesenharPoeira(ctx, e, base, u);
-
-  // auras das habilidades ativas (atrás do corredor)
-  const centroY = base.y - qy * u - h * 0.5;
-
-  ruaBrilho(base.x, centroY, u * 0.95, "90,230,255");
-
-  if (e.efeitos.dobro > 0) ruaBrilho(base.x, centroY, u * 1.5, "255,200,60");
-  if (e.efeitos.superpulo > 0) ruaBrilho(base.x, base.y - qy * u, u * (noAr ? 1.8 : 1.1), "60,255,140");
-  if (e.efeitos.ima > 0) {
-    ctx.strokeStyle = `rgba(255,70,110,${(0.35 + 0.25 * Math.sin(e.tempo * 8)).toFixed(3)})`;
-    ctx.lineWidth = Math.max(1.5, u * 0.06);
-
-    for (let k = 0; k < 3; k += 1) {
-      const t = ((e.tempo * 1.4 + k / 3) % 1);
-
-      ctx.beginPath();
-      ctx.arc(base.x, centroY, u * (0.5 + t * 1.6), 0, Math.PI * 2);
-      ctx.globalAlpha = 1 - t;
-      ctx.stroke();
-    }
-
-    ctx.globalAlpha = 1;
-  }
-
-  const bx = base.x;
-  const by = base.y - qy * u - quique;
-  const quadril = { x: bx, y: by - h * 0.5 };
-  const ombroY = by - h * 0.82;
-
-  Object.assign(P, { q, queda, qy, base, u, ph, s, c, noAr, h, lado, inclina, frente, subida, OL, CONTORNO, bx, by, quadril, ombroY });
-}
-
-// Abre as transformações do corpo: um pouco maior que a caixa de colisão, caído na batida, deslizando, tronco inclinado.
-function ruaCorredorTransformar(ctx, e, P) {
-  const { q, queda, base, h, lado, inclina, bx, by, quadril } = P;
-
-  // o corredor é desenhado um pouco maior do que a caixa de colisão, para ser bem visível
-  ctx.save();
-  ctx.translate(base.x, base.y);
-  ctx.scale(1.18, 1.18);
-  ctx.translate(-base.x, -base.y);
-
-  // caído: gira em volta do quadril até ficar deitado de lado
-  if (queda) {
-    const gy = by - h * 0.5;
-
-    ctx.translate(bx, gy);
-    ctx.rotate(queda.rot);
-    ctx.translate(-bx, -gy);
-  }
-
-  // deslizando: o corpo encolhe e se joga para trás, quase deitado
-  const desliza = q.desliza > 0 ? Math.min(1, q.desliza / 0.12, (RUA.tempoDeslize - q.desliza) / 0.08 + 0.2) : 0;
-
-  ctx.save();
-
-  if (desliza > 0) {
-    ctx.translate(bx, base.y);
-    ctx.scale(1, 1 - 0.45 * desliza);
-    ctx.translate(-bx, -base.y);
-  }
-
-  // todo o tronco gira um pouco em volta do quadril
-  ctx.save();
-  ctx.translate(quadril.x, quadril.y);
-  ctx.rotate(inclina);
-  ctx.translate(-quadril.x, -quadril.y);
-}
-//@@ARQUIVO js/rua/desenho/corredor-pernas-tronco.js
-/* js/rua/desenho/corredor-pernas-tronco.js
-   CORRE-CORRE: o corredor, parte 2. Pernas (calça, joelheira, tênis) e o moletom do tronco. Lê as variáveis da pose do
-   objeto P (calculado em corredor-pose.js).
-*/
-
-// Pernas: calça com listra e joelheira, meia, tênis com cadarço e sola.
-function ruaCorredorPernas(ctx, e, P) {
-  const { u, s, noAr, h, OL, CONTORNO, bx, by, quadril } = P;
-
-  // pernas: calça com listra e joelheira, meia, tênis com cadarço e sola
-  for (const [dx, fase] of [[-0.16, 1], [0.16, -1]]) {
-    const f = noAr ? (dx < 0 ? 0.9 : -0.5) : s * fase;           // -1 apoiada atrás ... 1 levantada
-    const levanta = Math.max(0, f);
-    const empurra = Math.max(0, -f);
-    const hx = bx + dx * u;
-    const hy = quadril.y;
-    const joelhoX = hx + dx * u * (0.4 + levanta * 0.3);
-    const joelhoY = hy + h * (0.24 - levanta * 0.12);
-    const peX = hx + dx * u * (0.25 + levanta * 0.15);
-    const peY = by - levanta * h * 0.26 - (noAr && dx < 0 ? h * 0.2 : 0);
-    const pe = { x: peX, y: Math.min(by, peY) };
-    const tx = pe.x;
-    const ty = pe.y - u * 0.08;
-
-    ruaMembro(ctx, hx, hy, joelhoX, joelhoY, tx, ty, u * 0.2 + OL * 2, CONTORNO);
-    ruaMembro(ctx, hx, hy, joelhoX, joelhoY, tx, ty, u * 0.2, "#2a3358");
-    ruaMembro(ctx, hx, hy, joelhoX, joelhoY, tx, ty, u * 0.1, "#46559a");
-    ruaMembro(ctx, hx + dx * u * 0.08, hy, joelhoX + dx * u * 0.07, joelhoY, tx + dx * u * 0.05, ty, Math.max(1, u * 0.025), "#e8eefc");
-
-    // joelheira
-    ctx.fillStyle = "#1b2140";
-    ctx.strokeStyle = CONTORNO;
-    ctx.lineWidth = OL;
-    ctx.beginPath();
-    ctx.arc(joelhoX, joelhoY, u * 0.085, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // meia branca com listra
-    ruaMembro(ctx, tx, ty, tx, ty + u * 0.01, tx, ty + u * 0.05, u * 0.15, "#f2f4fa");
-
-    // tênis: quando a perna empurra o chão a sola aparece, quando levanta a ponta desce
-    ctx.save();
-    ctx.translate(pe.x, pe.y);
-    ctx.rotate(empurra * 0.5 * -Math.sign(dx) * 0.4 - levanta * 0.25);
-    ruaRetangulo(ctx, -u * 0.17, -u * 0.12, u * 0.34, u * (0.15 + empurra * 0.04), u * 0.07);
-    ctx.fillStyle = "#fbfbfd";
-    ctx.fill();
-    ctx.strokeStyle = CONTORNO;
-    ctx.lineWidth = OL;
-    ctx.stroke();
-    ctx.fillStyle = "#e0245e";
-    ruaRetangulo(ctx, -u * 0.17, -u * 0.12, u * 0.34, u * 0.06, u * 0.05);
-    ctx.fill();
-    ctx.strokeStyle = "#9aa3bd";
-    ctx.lineWidth = Math.max(1, u * 0.02);
-
-    for (const k of [-0.05, 0.02, 0.09]) {
-      ctx.beginPath();
-      ctx.moveTo(-u * 0.07, -u * 0.04 + k * u * 0.4);
-      ctx.lineTo(u * 0.07, -u * 0.04 + k * u * 0.4);
-      ctx.stroke();
-    }
-
-    ctx.fillStyle = "#14161d";
-    ctx.fillRect(-u * 0.18, u * 0.02 + empurra * u * 0.02, u * 0.36, u * 0.045);
-    ctx.fillStyle = "#e0245e";
-    ctx.fillRect(-u * 0.18, u * 0.065 + empurra * u * 0.02, u * 0.36, u * 0.015);
-    ctx.restore();
-  }
-}
-
-// Moletom: tronco com contorno, brilho, dobras, barra elástica, zíper, costura e faixas refletivas.
-function ruaCorredorTronco(ctx, e, P) {
-  const { u, s, c, h, frente, OL, CONTORNO, bx, quadril, ombroY } = P;
-
-  // moletom: tronco com contorno, brilho, dobras, barra elástica e zíper
-  const topoY = ombroY - u * 0.02 * (frente * 4);
-  const tronco = ctx.createLinearGradient(bx - u * 0.38, 0, bx + u * 0.38, 0);
-
-  tronco.addColorStop(0, "#0b8895");
-  tronco.addColorStop(0.3, "#38e6f5");
-  tronco.addColorStop(0.7, "#27c5d6");
-  tronco.addColorStop(1, "#0b8895");
-  ctx.beginPath();
-  ctx.moveTo(bx - u * 0.36 + s * u * 0.02, topoY);
-  ctx.quadraticCurveTo(bx, topoY - u * 0.1, bx + u * 0.36 + s * u * 0.02, topoY);
-  ctx.lineTo(bx + u * 0.3, quadril.y + u * 0.08);
-  ctx.quadraticCurveTo(bx, quadril.y + u * 0.18 + c * u * 0.02, bx - u * 0.3, quadril.y + u * 0.08);
-  ctx.closePath();
-  ctx.fillStyle = tronco;
-  ctx.fill();
-  ctx.strokeStyle = CONTORNO;
-  ctx.lineWidth = OL * 1.3;
-  ctx.stroke();
-
-  // barra elástica na cintura
-  ctx.fillStyle = "#0a6f7b";
-  ruaRetangulo(ctx, bx - u * 0.3, quadril.y + u * 0.01, u * 0.6, u * 0.1, u * 0.04);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(0,40,50,0.6)";
-  ctx.lineWidth = Math.max(1, u * 0.02);
-
-  for (let k = 1; k < 8; k += 1) {
-    ctx.beginPath();
-    ctx.moveTo(bx - u * 0.3 + k * u * 0.075, quadril.y + u * 0.02);
-    ctx.lineTo(bx - u * 0.3 + k * u * 0.075, quadril.y + u * 0.1);
-    ctx.stroke();
-  }
-
-  // costura central, dobras e faixas refletivas nas costas
-  ctx.strokeStyle = "rgba(0,70,80,0.45)";
-  ctx.lineWidth = Math.max(1, u * 0.03);
-  ctx.beginPath();
-  ctx.moveTo(bx + s * u * 0.04, topoY + h * 0.06);
-  ctx.lineTo(bx + s * u * 0.03, quadril.y);
-  ctx.moveTo(bx - u * 0.22, quadril.y - h * 0.1);
-  ctx.quadraticCurveTo(bx, quadril.y - h * 0.04 + c * u * 0.03, bx + u * 0.22, quadril.y - h * 0.1);
-  ctx.stroke();
-  ctx.fillStyle = "rgba(235,255,255,0.85)";
-  ctx.fillRect(bx - u * 0.33, topoY + h * 0.2, u * 0.66, u * 0.05);
-  ctx.fillRect(bx - u * 0.32, topoY + h * 0.27, u * 0.64, u * 0.03);
-
-  Object.assign(P, { topoY });
-}
-//@@ARQUIVO js/rua/desenho/corredor-mochila-bracos.js
-/* js/rua/desenho/corredor-mochila-bracos.js
-   CORRE-CORRE: o corredor, parte 3. Mochila, capuz e braços (que balançam ao correr). Lê as variáveis da pose do objeto P.
-*/
-
-// Mochila por cima das costas: bolso, zíper, fivela, faixa refletiva e alças nos ombros.
-function ruaCorredorMochila(ctx, e, P) {
-  const { u, ph, noAr, h, subida, OL, CONTORNO, bx, ombroY, topoY } = P;
-
-  // mochila por cima das costas: bolso, zíper, fivela e faixa refletiva
-  const atraso = noAr ? subida * u * 0.05 : Math.sin(ph - 0.9) * u * 0.035;
-  const mt = ombroY + u * 0.14 - atraso;
-  const mochila = ctx.createLinearGradient(bx - u * 0.27, 0, bx + u * 0.27, 0);
-
-  mochila.addColorStop(0, "#d86400");
-  mochila.addColorStop(0.35, "#ffa23c");
-  mochila.addColorStop(1, "#c95a00");
-  ctx.fillStyle = mochila;
-  ruaRetangulo(ctx, bx - u * 0.27, mt, u * 0.54, h * 0.3, u * 0.1);
-  ctx.fill();
-  ctx.strokeStyle = CONTORNO;
-  ctx.lineWidth = OL * 1.2;
-  ctx.stroke();
-  ctx.fillStyle = "#b45000";
-  ruaRetangulo(ctx, bx - u * 0.2, mt + h * 0.14, u * 0.4, h * 0.13, u * 0.05);
-  ctx.fill();
-  ctx.strokeStyle = "#5d2a00";
-  ctx.lineWidth = Math.max(1, u * 0.02);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(bx - u * 0.17, mt + h * 0.16);
-  ctx.lineTo(bx + u * 0.17, mt + h * 0.16);
-  ctx.stroke();
-  ctx.fillStyle = "#f4f4f8";
-  ctx.fillRect(bx - u * 0.27, mt + h * 0.09, u * 0.54, u * 0.03);
-  ctx.fillStyle = "#3b3f4e";
-  ctx.fillRect(bx - u * 0.025, mt + h * 0.15, u * 0.05, u * 0.05);
-  ctx.fillStyle = "#ffd08a";
-  ctx.fillRect(bx - u * 0.2, mt + u * 0.04, u * 0.06, h * 0.07);
-
-  // alças da mochila sobre os ombros
-  ctx.fillStyle = "#2b2f3d";
-  ctx.fillRect(bx - u * 0.2, topoY + u * 0.01, u * 0.07, u * 0.16);
-  ctx.fillRect(bx + u * 0.13, topoY + u * 0.01, u * 0.07, u * 0.16);
-}
-
-// Capuz com contorno e cordões soltos.
-function ruaCorredorCapuz(ctx, e, P) {
-  const { u, s, OL, CONTORNO, bx, topoY } = P;
-
-  // capuz com contorno e cordões soltos
-  ctx.fillStyle = "#0a7480";
-  ctx.beginPath();
-  ctx.ellipse(bx, topoY - u * 0.02, u * 0.25, u * 0.11, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = CONTORNO;
-  ctx.lineWidth = OL;
-  ctx.stroke();
-  ctx.strokeStyle = "#f4f4f8";
-  ctx.lineWidth = Math.max(1, u * 0.025);
-
-  for (const dx of [-0.07, 0.07]) {
-    ctx.beginPath();
-    ctx.moveTo(bx + dx * u, topoY + u * 0.04);
-    ctx.quadraticCurveTo(bx + dx * u * 1.6 + s * u * 0.04, topoY + u * 0.14, bx + dx * u * 1.4 - s * u * 0.03, topoY + u * 0.22);
-    ctx.stroke();
-    ctx.fillStyle = "#f4f4f8";
-    ctx.beginPath();
-    ctx.arc(bx + dx * u * 1.4 - s * u * 0.03, topoY + u * 0.23, u * 0.02, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-// Braços: manga com contorno, faixa refletiva, punho e mão com dedos.
-function ruaCorredorBracos(ctx, e, P) {
-  const { u, s, noAr, h, subida, OL, CONTORNO, bx, topoY } = P;
-
-  // braços: manga com contorno, faixa refletiva, punho e mão com dedos
-  for (const [dx, fase] of [[-1, -1], [1, 1]]) {
-    const f = noAr ? (dx < 0 ? -1 : 0.7) : s * fase;
-    const ombX = bx + dx * u * 0.36;
-    const ombY = topoY + u * 0.1;
-    const cotX = ombX + dx * u * (0.2 + Math.max(0, f) * 0.04);
-    const cotY = ombY + h * (0.17 - f * 0.05) - (noAr ? h * 0.1 + subida * h * 0.1 : 0);
-    const mX = cotX + dx * u * (0.05 + (noAr ? 0.15 : 0)) - dx * f * u * 0.04;
-    const mY = cotY - h * (0.02 + Math.max(0, f) * 0.2 + (noAr ? 0.14 : 0)) + Math.max(0, -f) * h * 0.1;
-
-    ruaMembro(ctx, ombX, ombY, cotX, cotY, mX, mY, u * 0.17 + OL * 2, CONTORNO);
-    ruaMembro(ctx, ombX, ombY, cotX, cotY, mX, mY, u * 0.17, "#0b8895");
-    ruaMembro(ctx, ombX, ombY, cotX, cotY, mX, mY, u * 0.08, "#2fd3e4");
-    ruaMembro(ctx, ombX + (cotX - ombX) * 0.35, ombY + (cotY - ombY) * 0.35, ombX + (cotX - ombX) * 0.5, ombY + (cotY - ombY) * 0.5, ombX + (cotX - ombX) * 0.5, ombY + (cotY - ombY) * 0.5, u * 0.18, "rgba(240,255,255,0.8)");
-
-    // punho (elástico) e mão
-    ctx.strokeStyle = "#0a6f7b";
-    ctx.lineWidth = u * 0.045;
-    ctx.beginPath();
-    ctx.arc(mX, mY, u * 0.09, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = "#f1c27d";
-    ctx.strokeStyle = CONTORNO;
-    ctx.lineWidth = OL;
-    ctx.beginPath();
-    ctx.arc(mX, mY - u * 0.02, u * 0.085, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(120,70,20,0.6)";
-    ctx.lineWidth = Math.max(1, u * 0.018);
-
-    for (const k of [-0.03, 0.01, 0.05]) {
-      ctx.beginPath();
-      ctx.moveTo(mX + k * u, mY - u * 0.03);
-      ctx.lineTo(mX + k * u, mY - u * 0.08);
-      ctx.stroke();
-    }
-  }
-}
-//@@ARQUIVO js/rua/desenho/corredor-cabeca.js
-/* js/rua/desenho/corredor-cabeca.js
-   CORRE-CORRE: o corredor, parte 4. Cabeça de costas com cabelo e boné, e os efeitos em volta (estrelinhas, escudo).
-*/
-
-// Cabeça de costas: pescoço, orelhas, cabelo com mechas e boné laranja com costuras, fivela e logotipo.
-function ruaCorredorCabeca(ctx, e, P) {
-  const { u, s, c, h, OL, CONTORNO, bx, topoY } = P;
-
-  // cabeça de costas: pescoço, orelhas, cabelo com mechas e boné com costuras, fivela e logotipo
-  const hx = bx + s * u * 0.03;
-  const hy = topoY - h * 0.1 + c * u * 0.02;
-
-  ctx.fillStyle = "#e3b06c";
-  ctx.fillRect(hx - u * 0.07, hy + h * 0.06, u * 0.14, u * 0.1);
-
-  for (const dx of [-1, 1]) {
-    ctx.fillStyle = "#f1c27d";
-    ctx.strokeStyle = CONTORNO;
-    ctx.lineWidth = OL;
-    ctx.beginPath();
-    ctx.ellipse(hx + dx * h * 0.095, hy + h * 0.005, h * 0.022, h * 0.035, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // de costas a cabeça é cabelo
-  ctx.fillStyle = "#3a2415";
-  ctx.beginPath();
-  ctx.arc(hx, hy, h * 0.095, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = CONTORNO;
-  ctx.lineWidth = OL;
-  ctx.stroke();
-
-  // pontas do cabelo soltas atrás, voando
-  ctx.fillStyle = "#2a1a10";
-  ctx.beginPath();
-  ctx.ellipse(hx + s * u * 0.05, hy + h * 0.085, h * 0.06, h * 0.03, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#6b4529";
-  ctx.lineWidth = Math.max(1, u * 0.02);
-
-  for (const k of [-0.05, 0, 0.05]) {
-    ctx.beginPath();
-    ctx.moveTo(hx + k * u, hy + h * 0.03);
-    ctx.quadraticCurveTo(hx + k * u * 1.3 + s * u * 0.06, hy + h * 0.08, hx + k * u * 1.2 + s * u * 0.09, hy + h * 0.11);
-    ctx.stroke();
-  }
-
-  // boné laranja
-  ctx.fillStyle = "#ff8a1e";
-  ctx.beginPath();
-  ctx.arc(hx, hy - h * 0.02, h * 0.108, Math.PI, Math.PI * 2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = CONTORNO;
-  ctx.lineWidth = OL;
-  ctx.stroke();
-  ctx.strokeStyle = "#c95f00";
-  ctx.lineWidth = Math.max(1, u * 0.02);
-
-  for (const k of [-0.5, 0, 0.5]) {
-    ctx.beginPath();
-    ctx.moveTo(hx, hy - h * 0.12);
-    ctx.quadraticCurveTo(hx + k * h * 0.12, hy - h * 0.08, hx + k * h * 0.2, hy - h * 0.02);
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = "#c95f00";
-  ctx.fillRect(hx - h * 0.11, hy - h * 0.027, h * 0.22, h * 0.022);
-  ctx.fillStyle = "#3b3f4e";
-  ctx.fillRect(hx - h * 0.04, hy - h * 0.006, h * 0.08, h * 0.022);
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.arc(hx, hy - h * 0.07, h * 0.022, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#c95f00";
-  ctx.beginPath();
-  ctx.arc(hx, hy - h * 0.127, h * 0.012, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-// Fecha as transformações e desenha os efeitos em volta: estrelinhas de quem apagou e bolha do escudo.
-function ruaCorredorEfeitos(ctx, e, P) {
-  const { queda, qy, base, u, h, bx, by } = P;
-
-  ctx.restore();
-  ctx.restore();
-
-  // estrelinhas girando em volta de quem apagou
-  if (queda && queda.t > 0.7) {
-    ctx.fillStyle = "#ffe25a";
-
-    for (let k = 0; k < 4; k += 1) {
-      const ang = e.tempo * 5 + (k * Math.PI) / 2;
-      const sx = bx + Math.cos(ang) * u * 0.55;
-      const sy = base.y - qy * u - u * 0.5 + Math.sin(ang) * u * 0.14;
-
-      ctx.beginPath();
-
-      for (let v = 0; v < 10; v += 1) {
-        const rr = v % 2 ? u * 0.05 : u * 0.12;
-        const aa = (v * Math.PI) / 5 - Math.PI / 2;
-
-        ctx.lineTo(sx + Math.cos(aa) * rr, sy + Math.sin(aa) * rr);
+  const campoJ = m.campoJogador;
+  const tileM = Math.floor(m.y) * tam + Math.floor(m.x);
+
+  m.distanciaDeCaminho = campoJ && campoJ[tileM] >= 0 ? campoJ[tileM] : 999;
+
+  const audicao = nivelDeRuido === 2 ? cfg.audicaoCorrendo : nivelDeRuido === 1 ? cfg.audicaoAndando : cfg.audicaoParado;
+  const euclides = Math.hypot(jogador.x - m.x, jogador.y - m.y);
+  const alcanceVisao = lanternaLigada ? cfg.visao : cfg.visaoSemLanterna;
+  const escondido = Boolean(jogador.escondido);
+  // Escondido e não descoberto: quieto e fora de vista (só o faro, mais abaixo, pode achá-lo)
+  const invisivel = escondido && !m.sabe;
+  const ouve = !invisivel && m.distanciaDeCaminho <= audicao * (m.estado === "cacando" ? 1.4 : 1);
+  const ve = !invisivel && euclides <= alcanceVisao && labLinhaLivre(mapa, m.x, m.y, jogador.x, jogador.y);
+  let sente = ouve || ve;
+
+  m.vendo = ve;
+
+  // Procurando perto de um esconderijo, ela pode farejar quem está dentro
+  if (escondido && !m.sabe && m.estado !== "patrulha" && euclides < cfg.farejaAlcance) {
+    m.fareja += dt;
+
+    if (m.fareja >= 1) {
+      m.fareja -= 1;
+
+      if (m.rnd() < cfg.farejaChance) {
+        m.sabe = true;
+        sente = true;
+        eventos.push("descoberto");
       }
+    }
+  } else {
+    m.fareja = 0;
+  }
 
-      ctx.closePath();
-      ctx.fill();
+  if (sente) {
+    if (m.estado !== "cacando") {
+      m.estado = "cacando";
+      eventos.push("comecouCaca");
+    }
+
+    m.semRastro = 0;
+    m.ultimaPos = { x: jogador.x, y: jogador.y };
+    m.campoUltima = null;
+  } else if (m.estado === "cacando") {
+    m.semRastro += dt * (escondido ? cfg.perdeEscondido : 1);
+
+    if (!m.campoUltima && m.ultimaPos) m.campoUltima = labDistancias(mapa, Math.floor(m.ultimaPos.x), Math.floor(m.ultimaPos.y));
+
+    if (m.semRastro > cfg.perdeDepois) {
+      // perdeu o rastro: procura por perto antes de voltar a patrulhar
+      m.estado = "procurando";
+      m.procuraResta = cfg.procuraTempo;
+      m.alvo = null;
+      m.paradoPor = 0;
+      eventos.push("perdeu");
+    }
+  } else if (m.estado === "procurando") {
+    m.procuraResta -= dt;
+
+    if (m.procuraResta <= 0) {
+      m.estado = "patrulha";
+      m.alvo = null;
+      eventos.push("desistiu");
     }
   }
 
-  // bolha do escudo (pisca quando está acabando)
-  if (e.efeitos.escudo > 0 && (e.efeitos.escudo > 3 || Math.sin(e.tempo * 20) > 0)) {
-    const cy = by - h * 0.5;
-    const bolha = ctx.createRadialGradient(bx, cy, u * 0.3, bx, cy, u * 1.05);
+  if (m.estado === "procurando") {
+    if (!m.alvo || !m.campoAlvo || m.campoAlvo[Math.floor(m.y) * tam + Math.floor(m.x)] <= 1) {
+      m.paradoPor += dt;
 
-    bolha.addColorStop(0, "rgba(90,200,255,0.05)");
-    bolha.addColorStop(0.8, "rgba(90,200,255,0.25)");
-    bolha.addColorStop(1, "rgba(160,230,255,0.7)");
-    ctx.fillStyle = bolha;
-    ctx.beginPath();
-    ctx.ellipse(bx, cy, u * 0.95, h * 0.68, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(220,245,255,0.85)";
-    ctx.lineWidth = Math.max(1.5, u * 0.04);
-    ctx.stroke();
-    ctx.fillStyle = "rgba(255,255,255,0.5)";
-    ctx.beginPath();
-    ctx.ellipse(bx - u * 0.3, cy - h * 0.3, u * 0.12, u * 0.22, -0.6, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-//@@ARQUIVO js/rua/desenho/corredor.js
-/* js/rua/desenho/corredor.js
-   CORRE-CORRE: o corredor completo. Chama, de trás para a frente, as partes desenhadas em corredor-pose.js,
-   corredor-pernas-tronco.js, corredor-mochila-bracos.js e corredor-cabeca.js.
-*/
-
-// Desenha o corredor (visto de costas, com esqueleto: coxa, joelho, canela, ombro, cotovelo). P guarda as variáveis
-// calculadas em cada parte para as partes seguintes.
-function ruaDesenharCorredor(ctx, e) {
-  const P = {};
-
-  ruaCorredorPreparar(ctx, e, P);
-  ruaCorredorTransformar(ctx, e, P);
-  ruaCorredorPernas(ctx, e, P);
-  ruaCorredorTronco(ctx, e, P);
-  ruaCorredorMochila(ctx, e, P);
-  ruaCorredorCapuz(ctx, e, P);
-  ruaCorredorBracos(ctx, e, P);
-  ruaCorredorCabeca(ctx, e, P);
-  ruaCorredorEfeitos(ctx, e, P);
-}
-//@@ARQUIVO js/rua/desenho/robo-pecas.js
-/* js/rua/desenho/robo-pecas.js
-   CORRE-CORRE: peças pequenas do robô do mal que persegue: placa de aço, parafuso e garra. As funções do corpo
-   (robo-corpo.js, robo-tronco.js, robo-cabeca.js) usam essas peças.
-*/
-
-// Placa de aço com degradê, borda clara no alto e sombra embaixo.
-function ruaPlaca(ctx, x, y, w, h, r, cor1, cor2) {
-  const g = ctx.createLinearGradient(x, y, x + w, y + h);
-
-  g.addColorStop(0, cor1);
-  g.addColorStop(1, cor2);
-  ctx.fillStyle = g;
-  ruaRetangulo(ctx, x, y, w, h, r);
-  ctx.fill();
-  ctx.strokeStyle = "#07080c";
-  ctx.lineWidth = Math.max(1, h * 0.03);
-  ctx.stroke();
-}
-
-// Parafuso com brilho, usado nas placas do robô.
-function ruaParafuso(ctx, x, y, r) {
-  ctx.fillStyle = "#8b90a3";
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#2a2d38";
-  ctx.fillRect(x - r * 0.7, y - r * 0.12, r * 1.4, r * 0.24);
-}
-
-// Garra com três dedos de dois gomos cada, que abrem e fecham
-function ruaGarra(ctx, x, y, u, lado, abre) {
-  ctx.strokeStyle = "#d4d8e6";
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-
-  for (const k of [-1, 0, 1]) {
-    const a1 = k * (0.35 + abre * 0.4) - Math.PI / 2;
-    const a2 = a1 + k * 0.5 - lado * 0.2 - 0.35 * (1 - abre);
-    const x1 = x + Math.cos(a1) * u * 0.26;
-    const y1 = y + Math.sin(a1) * u * 0.26;
-    const x2 = x1 + Math.cos(a2) * u * 0.22;
-    const y2 = y1 + Math.sin(a2) * u * 0.22;
-
-    ctx.lineWidth = Math.max(2, u * 0.1);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x1, y1);
-    ctx.stroke();
-    ctx.lineWidth = Math.max(1.5, u * 0.07);
-    ctx.strokeStyle = "#ff5a4a";
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-    ctx.strokeStyle = "#d4d8e6";
-  }
-
-  ctx.fillStyle = "#3a3e4d";
-  ctx.beginPath();
-  ctx.arc(x, y, u * 0.16, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#07080c";
-  ctx.lineWidth = Math.max(1, u * 0.03);
-  ctx.stroke();
-}
-//@@ARQUIVO js/rua/desenho/robo-corpo.js
-/* js/rua/desenho/robo-corpo.js
-   CORRE-CORRE: o robô do mal, parte 1: fumaça dos escapamentos, pernas hidráulicas e braços com canhão e garra.
-   Lê as variáveis da pose do objeto P (calculado em robo.js).
-*/
-
-// Fumaça escura saindo dos escapamentos nas costas.
-function ruaRoboFumaca(ctx, e, P) {
-  const { u, bx, t, y0 } = P;
-
-  // fumaça escura saindo dos escapamentos nas costas
-  for (const dx of [-1, 1]) {
-    for (let k = 0; k < 5; k += 1) {
-      const idade = ((t * 0.9 + k / 5 + (dx > 0 ? 0.3 : 0)) % 1);
-      const fx = bx + dx * u * (0.62 + idade * 0.35) + Math.sin(t * 3 + k) * u * 0.05;
-      const fy = y0 - u * (2.2 + idade * 1.1);
-
-      ctx.fillStyle = `rgba(30,30,38,${(0.5 * (1 - idade)).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(fx, fy, u * (0.07 + idade * 0.2), 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-}
-
-// Pernas: coxa, pistão hidráulico, joelho, canela e pé com placas.
-function ruaRoboPernas(ctx, e, P) {
-  const { u, bx, passo, y0 } = P;
-
-  // pernas: coxa, pistão hidráulico, joelho, canela e pé com placas
-  for (const dx of [-1, 1]) {
-    const lev = Math.max(0, passo * dx) * u * 0.18;
-    const lx = bx + dx * u * 0.34;
-
-    ruaPlaca(ctx, lx - u * 0.17, y0 - u * 1.05 - lev, u * 0.34, u * 0.5, u * 0.06, "#4b5064", "#1d1f29");
-    ctx.fillStyle = "#b7bccd";
-    ctx.fillRect(lx + dx * u * 0.2, y0 - u * 1.0 - lev, u * 0.05, u * 0.42);
-    ctx.fillStyle = "#2a2d38";
-    ctx.beginPath();
-    ctx.arc(lx, y0 - u * 0.55 - lev, u * 0.17, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#ff3b2f";
-    ctx.beginPath();
-    ctx.arc(lx, y0 - u * 0.55 - lev, u * 0.06, 0, Math.PI * 2);
-    ctx.fill();
-    ruaPlaca(ctx, lx - u * 0.15, y0 - u * 0.5 - lev, u * 0.3, u * 0.4, u * 0.05, "#3c4052", "#17181f");
-    ruaPlaca(ctx, lx - u * 0.26, y0 - u * 0.12 - lev, u * 0.52, u * 0.12, u * 0.04, "#555a6e", "#1a1c24");
-    ctx.fillStyle = "#d9a300";
-    ctx.fillRect(lx - u * 0.22, y0 - u * 0.07 - lev, u * 0.44, u * 0.03);
-  }
-}
-
-// Braços: ombro redondo, cilindro hidráulico, braço, cotovelo, antebraço com canhão e garra.
-function ruaRoboBracos(ctx, e, P) {
-  const { R, u, bx, t, passo, y0 } = P;
-
-  // braços: ombro redondo, cilindro hidráulico, braço, cotovelo, antebraço com canhão e garra
-  for (const dx of [-1, 1]) {
-    const sx = bx + dx * u * 0.72;
-    const sy = y0 - u * 1.95;
-    const balanco = passo * dx * u * 0.12;
-    const cx = sx + dx * u * 0.16;
-    const cy = sy + u * 0.55 + balanco;
-    const mx = cx - dx * u * 0.05;
-    const my = cy - u * 0.5;
-    const abre = 0.5 + 0.5 * Math.sin(R.fase * 2 + dx);
-
-    ctx.strokeStyle = "#2f3342";
-    ctx.lineCap = "round";
-    ctx.lineWidth = Math.max(3, u * 0.26);
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(cx, cy);
-    ctx.stroke();
-    ctx.strokeStyle = "#5a6076";
-    ctx.lineWidth = Math.max(1.5, u * 0.1);
-    ctx.beginPath();
-    ctx.moveTo(sx - dx * u * 0.03, sy);
-    ctx.lineTo(cx - dx * u * 0.03, cy);
-    ctx.stroke();
-    ctx.strokeStyle = "#b7bccd";
-    ctx.lineWidth = Math.max(1, u * 0.05);
-    ctx.beginPath();
-    ctx.moveTo(sx - dx * u * 0.25, sy + u * 0.1);
-    ctx.lineTo(cx - dx * u * 0.22, cy - u * 0.2);
-    ctx.stroke();
-
-    // cotovelo e antebraço
-    ctx.fillStyle = "#1d1f29";
-    ctx.beginPath();
-    ctx.arc(cx, cy, u * 0.19, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#ff3b2f";
-    ctx.beginPath();
-    ctx.arc(cx, cy, u * 0.06, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#383c4d";
-    ctx.lineWidth = Math.max(3, u * 0.24);
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(mx, my);
-    ctx.stroke();
-    ctx.fillStyle = "#d9a300";
-    ctx.fillRect(mx - u * 0.12, my + u * 0.1, u * 0.24, u * 0.05);
-
-    ruaGarra(ctx, mx, my - u * 0.04, u, dx, abre);
-
-    // faíscas na garra de vez em quando
-    if (Math.sin(t * 7 + dx * 2) > 0.8) {
-      ctx.fillStyle = "#ffd36a";
-
-      for (let k = 0; k < 4; k += 1) ctx.fillRect(mx + (ruaRuido(k + Math.floor(t * 14)) - 0.5) * u * 0.6, my - u * 0.3 - ruaRuido(k + 9) * u * 0.3, Math.max(1.5, u * 0.03), Math.max(1.5, u * 0.03));
+      if (!m.alvo || m.paradoPor > 0.8) {
+        m.paradoPor = 0;
+        labEscolherPontoDeProcura(m, mapa);
+      }
+    } else {
+      labMonstroAndarPeloCampo(m, mapa, m.campoAlvo, (m.iscaAte > 0 ? LAB.isca.velocidade : cfg.procura) * m.fator * dt);
     }
 
-    // ombro: bola de aço com espinhos
-    ruaPlaca(ctx, sx - u * 0.26, sy - u * 0.24, u * 0.52, u * 0.4, u * 0.14, "#5a6076", "#1d1f29");
-    ctx.fillStyle = "#c9cde0";
+    if (m.iscaAte > 0) m.iscaAte -= dt;
+  } else if (m.estado === "cacando") {
+    const passo = cfg.cacada * m.fator * dt;
 
-    for (const k of [-0.13, 0.13]) {
-      ctx.beginPath();
-      ctx.moveTo(sx + k * u - u * 0.06, sy - u * 0.24);
-      ctx.lineTo(sx + k * u + dx * u * 0.03, sy - u * 0.62);
-      ctx.lineTo(sx + k * u + u * 0.06, sy - u * 0.24);
-      ctx.closePath();
-      ctx.fill();
+    if (!sente && m.campoUltima) {
+      // sem sentir o jogador: vai até o último lugar em que o sentiu (não o segue "por mágica")
+      labMonstroAndarPeloCampo(m, mapa, m.campoUltima, passo);
+    } else if (ve && euclides < 5 && labLinhaLivre(mapa, m.x, m.y, jogador.x, jogador.y)) {
+      // à vista e perto: vai em linha reta (não trava em quina)
+      const dx = jogador.x - m.x;
+      const dy = jogador.y - m.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const nx = m.x + (dx / d) * passo;
+      const ny = m.y + (dy / d) * passo;
+
+      if (!labSolido(mapa, nx, ny)) {
+        m.x = nx;
+        m.y = ny;
+      } else if (campoJ) labMonstroAndarPeloCampo(m, mapa, campoJ, passo);
+    } else if (campoJ) {
+      labMonstroAndarPeloCampo(m, mapa, campoJ, passo);
     }
+  } else {
+    if (!m.alvo || !m.campoAlvo || m.campoAlvo[Math.floor(m.y) * tam + Math.floor(m.x)] <= 1) {
+      m.paradoPor += dt;
 
-    ruaParafuso(ctx, sx - u * 0.12, sy - u * 0.05, u * 0.035);
-    ruaParafuso(ctx, sx + u * 0.12, sy - u * 0.05, u * 0.035);
-  }
-}
-//@@ARQUIVO js/rua/desenho/robo-tronco.js
-/* js/rua/desenho/robo-tronco.js
-   CORRE-CORRE: o robô do mal, parte 2: tronco de aço com listras de perigo, grade, núcleo de energia, costuras e pescoço.
-   Lê as variáveis da pose do objeto P (calculado em robo.js).
-*/
-
-// Tronco: placa principal, listras de perigo na barriga e grade de ventilação com brilho vermelho.
-function ruaRoboTronco(ctx, e, P) {
-  const { u, bx, y0, pulso } = P;
-
-  // tronco: placa principal, divisões, parafusos, riscos e amassados
-  ruaPlaca(ctx, bx - u * 0.62, y0 - u * 2.0, u * 1.24, u * 1.05, u * 0.12, "#5d6379", "#1b1d26");
-  ruaPlaca(ctx, bx - u * 0.5, y0 - u * 1.12, u * 1.0, u * 0.28, u * 0.06, "#40445a", "#14151c");
-
-  // listras de perigo na barriga
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(bx - u * 0.5, y0 - u * 1.12, u * 1.0, u * 0.28);
-  ctx.clip();
-  ctx.fillStyle = "#d9a300";
-
-  for (let k = -2; k < 9; k += 1) {
-    const x0 = bx - u * 0.5 + k * u * 0.2;
-
-    ctx.beginPath();
-    ctx.moveTo(x0, y0 - u * 0.84);
-    ctx.lineTo(x0 + u * 0.1, y0 - u * 0.84);
-    ctx.lineTo(x0 + u * 0.2, y0 - u * 1.12);
-    ctx.lineTo(x0 + u * 0.1, y0 - u * 1.12);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  ctx.restore();
-
-  // grade de ventilação com brilho vermelho dentro
-  ctx.fillStyle = "#0a0b10";
-  ruaRetangulo(ctx, bx - u * 0.42, y0 - u * 1.92, u * 0.84, u * 0.26, u * 0.04);
-  ctx.fill();
-
-  for (let k = 0; k < 6; k += 1) {
-    ctx.fillStyle = `rgba(255,${60 + k * 8},40,${(0.35 + 0.35 * pulso).toFixed(3)})`;
-    ctx.fillRect(bx - u * 0.38, y0 - u * 1.9 + k * u * 0.04, u * 0.76, u * 0.022);
-  }
-}
-
-// Núcleo de energia: aro com gomos que giram e luz no meio.
-function ruaRoboNucleo(ctx, e, P) {
-  const { u, bx, t, y0, pulso } = P;
-
-  // núcleo de energia: aro com gomos que giram e luz no meio
-  const nx = bx;
-  const ny = y0 - u * 1.4;
-
-  ctx.fillStyle = "#0a0b10";
-  ctx.beginPath();
-  ctx.arc(nx, ny, u * 0.26, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#ff4a3a";
-  ctx.lineWidth = Math.max(2, u * 0.06);
-
-  for (let k = 0; k < 6; k += 1) {
-    const a = t * 2.2 + k * (Math.PI / 3);
-
-    ctx.beginPath();
-    ctx.arc(nx, ny, u * 0.21, a, a + 0.62);
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = `rgb(255,${Math.round(70 + 70 * pulso)},60)`;
-  ctx.beginPath();
-  ctx.arc(nx, ny, u * (0.11 + 0.03 * pulso), 0, Math.PI * 2);
-  ctx.fill();
-  ruaBrilho(nx, ny, u * (1.1 + 0.4 * pulso), "255,50,50");
-}
-
-// Costuras, parafusos e arranhões brilhantes do peito.
-function ruaRoboCosturas(ctx, e, P) {
-  const { u, bx, y0 } = P;
-
-  // costuras, parafusos e arranhões brilhantes
-  ctx.strokeStyle = "rgba(0,0,0,0.55)";
-  ctx.lineWidth = Math.max(1, u * 0.03);
-  ctx.beginPath();
-  ctx.moveTo(bx - u * 0.3, y0 - u * 1.66);
-  ctx.lineTo(bx - u * 0.3, y0 - u * 1.15);
-  ctx.moveTo(bx + u * 0.3, y0 - u * 1.66);
-  ctx.lineTo(bx + u * 0.3, y0 - u * 1.15);
-  ctx.stroke();
-
-  for (const [px, py] of [[-0.55, -1.94], [0.55, -1.94], [-0.55, -1.0], [0.55, -1.0]]) ruaParafuso(ctx, bx + px * u, y0 + py * u, u * 0.04);
-
-  ctx.strokeStyle = "rgba(220,225,240,0.35)";
-  ctx.lineWidth = Math.max(1, u * 0.02);
-
-  for (let k = 0; k < 5; k += 1) {
-    const sx = bx - u * 0.55 + ruaRuido(k + 21) * u * 1.1;
-    const sy = y0 - u * (1.9 - ruaRuido(k + 33) * 0.7);
-
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(sx + u * 0.12, sy + u * 0.08);
-    ctx.stroke();
-  }
-}
-
-// Pescoço com cabos.
-function ruaRoboPescoco(ctx, e, P) {
-  const { u, bx, y0 } = P;
-
-  // pescoço com cabos
-  ctx.fillStyle = "#15161d";
-  ctx.fillRect(bx - u * 0.17, y0 - u * 2.12, u * 0.34, u * 0.16);
-  ctx.strokeStyle = "#ff4a3a";
-  ctx.lineWidth = Math.max(1, u * 0.025);
-
-  for (const k of [-0.1, 0, 0.1]) {
-    ctx.beginPath();
-    ctx.moveTo(bx + k * u, y0 - u * 2.1);
-    ctx.lineTo(bx + k * u * 1.4, y0 - u * 1.96);
-    ctx.stroke();
-  }
-}
-//@@ARQUIVO js/rua/desenho/robo-cabeca.js
-/* js/rua/desenho/robo-cabeca.js
-   CORRE-CORRE: o robô do mal, parte 3: cabeça com chifres, antena, sensores, visor de olhos vermelhos e mandíbula.
-   Lê as variáveis da pose do objeto P (calculado em robo.js).
-*/
-
-// Cabeça: caixa chanfrada de aço, inclinada para o lado do jogador.
-function ruaRoboCabeca(ctx, e, P) {
-  const { u, bx, t, y0, olhar } = P;
-
-  // cabeça: caixa chanfrada de aço, inclinada para o lado do jogador
-  ctx.save();
-  ctx.translate(bx, y0 - u * 2.35);
-  ctx.rotate(olhar * 0.14 + Math.sin(t * 2) * 0.02);
-
-  const hw = u * 0.4;
-  const hh = u * 0.32;
-  const cab = ctx.createLinearGradient(-hw, 0, hw, 0);
-
-  cab.addColorStop(0, "#1b1d26");
-  cab.addColorStop(0.35, "#6a7088");
-  cab.addColorStop(1, "#1b1d26");
-  ctx.fillStyle = cab;
-  ctx.beginPath();
-  ctx.moveTo(-hw + u * 0.1, -hh);
-  ctx.lineTo(hw - u * 0.1, -hh);
-  ctx.lineTo(hw, -hh + u * 0.1);
-  ctx.lineTo(hw, hh - u * 0.06);
-  ctx.lineTo(hw - u * 0.1, hh);
-  ctx.lineTo(-hw + u * 0.1, hh);
-  ctx.lineTo(-hw, hh - u * 0.06);
-  ctx.lineTo(-hw, -hh + u * 0.1);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = "#07080c";
-  ctx.lineWidth = Math.max(1.5, u * 0.04);
-  ctx.stroke();
-
-  Object.assign(P, { hw, hh });
-}
-
-// Chifres e antena com parabólica.
-function ruaRoboChifres(ctx, e, P) {
-  const { u, t, hw, hh } = P;
-
-  // chifres e antena com parabólica
-  ctx.fillStyle = "#c9cde0";
-
-  for (const dx of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(dx * hw * 0.7, -hh);
-    ctx.lineTo(dx * hw * 0.95, -hh - u * 0.3);
-    ctx.lineTo(dx * hw * 0.45, -hh);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  ctx.strokeStyle = "#7a8098";
-  ctx.lineWidth = Math.max(1.5, u * 0.04);
-  ctx.beginPath();
-  ctx.moveTo(0, -hh);
-  ctx.lineTo(u * 0.05, -hh - u * 0.38);
-  ctx.stroke();
-  ctx.fillStyle = "#555a6e";
-  ctx.beginPath();
-  ctx.ellipse(u * 0.05, -hh - u * 0.4, u * 0.13, u * 0.05, -0.4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = Math.sin(t * 12) > 0 ? "#ff2a2a" : "#6a1010";
-  ctx.beginPath();
-  ctx.arc(u * 0.05, -hh - u * 0.46, u * 0.04, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-// Sensores laterais, visor com os olhos e a linha de varredura, rachaduras e mandíbula com dentes.
-function ruaRoboRosto(ctx, e, P) {
-  const { u, t, olhar, hw, hh } = P;
-
-  // sensores laterais
-  for (const dx of [-1, 1]) {
-    ctx.fillStyle = "#2a2d38";
-    ctx.fillRect(dx * hw - (dx > 0 ? 0 : u * 0.1), -u * 0.05, u * 0.1, u * 0.2);
-    ctx.fillStyle = "#ff8a3a";
-    ctx.fillRect(dx * hw - (dx > 0 ? 0 : u * 0.1) + u * 0.03, u * 0.0, u * 0.04, u * 0.1);
-  }
-
-  // visor escuro com os olhos e uma linha de varredura que vai e volta
-  ctx.fillStyle = "#06070a";
-  ruaRetangulo(ctx, -hw + u * 0.08, -u * 0.17, hw * 2 - u * 0.16, u * 0.22, u * 0.05);
-  ctx.fill();
-  ctx.fillStyle = "#ff2a2a";
-
-  for (const dx of [-1, 1]) {
-    ctx.beginPath();
-    ctx.ellipse(dx * u * 0.17, -u * 0.06, u * 0.1, u * 0.055, dx * -0.3, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.fillStyle = "#fff3f0";
-
-  for (const dx of [-1, 1]) {
-    ctx.beginPath();
-    ctx.arc(dx * u * 0.17 + olhar * u * 0.03, -u * 0.06, u * 0.028, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.fillStyle = "rgba(255,120,100,0.8)";
-  ctx.fillRect(-hw + u * 0.1 + (Math.sin(t * 3) * 0.5 + 0.5) * (hw * 2 - u * 0.3), -u * 0.15, u * 0.025, u * 0.18);
-
-  // rachaduras brilhantes e a mandíbula com dentes
-  ctx.strokeStyle = "rgba(255,70,50,0.8)";
-  ctx.lineWidth = Math.max(1, u * 0.025);
-  ctx.beginPath();
-  ctx.moveTo(-hw * 0.7, -hh + u * 0.03);
-  ctx.lineTo(-hw * 0.55, -hh + u * 0.14);
-  ctx.lineTo(-hw * 0.62, -hh + u * 0.2);
-  ctx.stroke();
-
-  const aberta = u * (0.02 + 0.02 * Math.sin(t * 6));
-
-  ctx.fillStyle = "#0a0b10";
-  ctx.fillRect(-hw * 0.7, u * 0.1, hw * 1.4, u * 0.14 + aberta);
-  ctx.fillStyle = "#e3e6f2";
-
-  for (let k = 0; k < 7; k += 1) {
-    const x = -hw * 0.66 + k * (hw * 1.32 / 6);
-
-    ctx.beginPath();
-    ctx.moveTo(x - u * 0.035, u * 0.1);
-    ctx.lineTo(x, u * 0.2 + aberta * 0.5);
-    ctx.lineTo(x + u * 0.035, u * 0.1);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  ruaBrilho(0, -u * 0.06, u * 1.4, "255,40,40");
-  ctx.restore();
-}
-//@@ARQUIVO js/rua/desenho/robo.js
-/* js/rua/desenho/robo.js
-   CORRE-CORRE: o robô do mal que persegue (visto de frente, logo atrás do jogador). Prepara a pose e chama as partes de
-   robo-corpo.js, robo-tronco.js e robo-cabeca.js, de trás para a frente.
-*/
-
-// Calcula a pose do robô (posição, passo, balanço, para onde olha, pulso de luz) e a sombra no chão.
-function ruaRoboPreparar(ctx, e, P) {
-  const j = ruaJogo;
-  const R = e.robo;
-  const b = ruaPonto(R.x, -R.gap);
-  const u = b.p * j.S * 0.62;       // menor que o tamanho real para não tapar o corredor
-  const bx = b.x;
-  const chao = b.y - b.p * j.S * 0.55;
-  const t = e.tempo;
-  const passo = Math.sin(R.fase);
-  const bob = Math.abs(Math.cos(R.fase)) * u * 0.08;
-  const y0 = chao - bob;
-  const olhar = Math.max(-1, Math.min(1, ((e.jogador.x - 1) * RUA.larguraPista - R.x) / 2));   // a cabeça gira para o jogador
-  const pulso = 0.6 + 0.4 * Math.sin(t * 9);
-
-  ruaSombra(ctx, bx, chao, u * 1.0);
-
-  Object.assign(P, { R, u, bx, t, passo, y0, olhar, pulso });
-}
-
-// Desenha o robô inteiro. P guarda as variáveis calculadas na preparação para as partes seguintes.
-function ruaDesenharRobo(ctx, e) {
-  const P = {};
-
-  ruaRoboPreparar(ctx, e, P);
-  ruaRoboFumaca(ctx, e, P);
-  ruaRoboPernas(ctx, e, P);
-  ruaRoboBracos(ctx, e, P);
-  ruaRoboTronco(ctx, e, P);
-  ruaRoboNucleo(ctx, e, P);
-  ruaRoboCosturas(ctx, e, P);
-  ruaRoboPescoco(ctx, e, P);
-  ruaRoboCabeca(ctx, e, P);
-  ruaRoboChifres(ctx, e, P);
-  ruaRoboRosto(ctx, e, P);
-}
-//@@ARQUIVO js/rua/desenho/efeitos.js
-/* js/rua/desenho/efeitos.js
-   CORRE-CORRE: efeitos que cobrem a tela. Clarão e tremor da batida, borda vermelha de perigo, aviso de fase, chuva,
-   neve e a camada escura da noite com os brilhos por cima.
-*/
-
-// Efeitos de tela: clarão e tremor da batida, borda vermelha de perigo e aviso de fase.
-function ruaDesenharEfeitos(ctx, e) {
-  const j = ruaJogo;
-  const W = j.largura;
-  const H = j.altura;
-
-  // linhas de velocidade nas bordas quando está rápido
-  const rapidez = Math.max(0, (e.vel - 24) / 12);
-
-  if (rapidez > 0 && e.estado === "jogando") {
-    ctx.strokeStyle = `rgba(255,255,255,${(0.35 * rapidez).toFixed(3)})`;
-    ctx.lineWidth = Math.max(1, j.dpr * 1.4);
-
-    for (let i = 0; i < 14; i += 1) {
-      const lado = i % 2 ? 1 : -1;
-      const x = W / 2 + lado * (W * (0.3 + ruaRuido(i + Math.floor(e.tempo * 20)) * 0.25));
-      const y0 = j.horizonte + ruaRuido(i * 3 + Math.floor(e.tempo * 20)) * (H - j.horizonte) * 0.7;
-
-      ctx.beginPath();
-      ctx.moveTo(x, y0);
-      ctx.lineTo(x + lado * W * 0.05, y0 + H * 0.12);
-      ctx.stroke();
+      if (!m.alvo || m.paradoPor > 1.2) {
+        m.paradoPor = 0;
+        labEscolherAlvoDePatrulha(m, mapa, jogador);
+      }
+    } else {
+      labMonstroAndarPeloCampo(m, mapa, m.campoAlvo, cfg.patrulha * m.fator * dt);
     }
   }
 
-  // aviso do robô: as bordas ficam vermelhas e pulsam quando ele está chegando perto
-  if (e.robo.ativo && e.robo.gap < 6.5 && e.estado === "jogando") {
-    const perigo = (6.5 - e.robo.gap) / 6.5;
-    const alerta = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
+  m.capturou = euclides < cfg.captura && !invisivel;
 
-    alerta.addColorStop(0, "rgba(255,0,0,0)");
-    alerta.addColorStop(1, `rgba(255,20,20,${(perigo * (0.35 + 0.15 * Math.sin(e.tempo * 10))).toFixed(3)})`);
-    ctx.fillStyle = alerta;
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  // névoa leve perto do horizonte e vinheta suave
-  const nevoa = ctx.createLinearGradient(0, j.horizonte - H * 0.02, 0, j.horizonte + H * 0.12);
-
-  const rgb = [1, 3, 5].map((i) => parseInt(ruaCeu.bot.slice(i, i + 2), 16)).join(",");
-  const forcaNevoa = 0.35 + 0.3 * Math.max(ruaCeu.chuva, ruaCeu.neve);
-
-  nevoa.addColorStop(0, `rgba(${rgb},0)`);
-  nevoa.addColorStop(0.3, `rgba(${rgb},${forcaNevoa.toFixed(3)})`);
-  nevoa.addColorStop(1, `rgba(${rgb},0)`);
-  ctx.fillStyle = nevoa;
-  ctx.fillRect(0, j.horizonte - H * 0.02, W, H * 0.14);
-
-  const vinheta = ctx.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.35, W / 2, H * 0.55, Math.max(W, H) * 0.8);
-
-  vinheta.addColorStop(0, "rgba(0,0,0,0)");
-  vinheta.addColorStop(1, "rgba(5,6,20,0.38)");
-  ctx.fillStyle = vinheta;
-  ctx.fillRect(0, 0, W, H);
+  return eventos;
 }
-
-// Chuva (riscos e brilho de molhado) e neve (flocos), conforme a fase
-function ruaDesenharClima(ctx, e) {
-  const j = ruaJogo;
-  const W = j.largura;
-  const H = j.altura;
-  const d = j.dpr;
-
-  if (ruaCeu.chuva > 0.02) {
-    const molhado = ctx.createLinearGradient(0, j.horizonte, 0, H);
-
-    molhado.addColorStop(0, "rgba(170,190,225,0)");
-    molhado.addColorStop(1, `rgba(170,190,225,${(0.16 * ruaCeu.chuva).toFixed(3)})`);
-    ctx.fillStyle = molhado;
-    ctx.fillRect(0, j.horizonte, W, H - j.horizonte);
-    ctx.fillStyle = `rgba(20,30,60,${(0.18 * ruaCeu.chuva).toFixed(3)})`;
-    ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = `rgba(200,220,255,${(0.45 * ruaCeu.chuva).toFixed(3)})`;
-    ctx.lineWidth = Math.max(1, d);
-    ctx.beginPath();
-
-    for (let i = 0; i < 110; i += 1) {
-      const vel = (900 + ruaRuido(i + 800) * 700) * d;
-      const x = ((ruaRuido(i) * W * 1.3 - e.tempo * 60 * d + W * 2) % (W * 1.3)) - W * 0.1;
-      const y = ((ruaRuido(i + 50) * H + e.tempo * vel) % (H + 60 * d)) - 30 * d;
-      const len = (14 + ruaRuido(i + 90) * 18) * d;
-
-      ctx.moveTo(x, y);
-      ctx.lineTo(x - len * 0.18, y + len);
-    }
-
-    ctx.stroke();
-
-    // respingos no chão
-    ctx.strokeStyle = `rgba(210,225,255,${(0.35 * ruaCeu.chuva).toFixed(3)})`;
-
-    for (let i = 0; i < 14; i += 1) {
-      const t = (e.tempo * 2.2 + ruaRuido(i + 300)) % 1;
-      const x = W * (0.22 + ruaRuido(i + 310) * 0.56);
-      const y = j.horizonte + (H - j.horizonte) * (0.25 + ruaRuido(i + 320) * 0.7);
-
-      ctx.globalAlpha = 1 - t;
-      ctx.beginPath();
-      ctx.ellipse(x, y, (4 + t * 14) * d, (1.5 + t * 4) * d, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    ctx.globalAlpha = 1;
-  }
-
-  if (ruaCeu.neve > 0.02) {
-    ctx.fillStyle = `rgba(255,255,255,${(0.85 * ruaCeu.neve).toFixed(3)})`;
-
-    for (let i = 0; i < 130; i += 1) {
-      const tam = (1.2 + ruaRuido(i + 400) * 2.6) * d;
-      const x = ((ruaRuido(i + 410) * W + Math.sin(e.tempo * 1.3 + i) * 22 * d - e.tempo * 14 * d + W * 3) % (W * 1.1)) - W * 0.05;
-      const y = ((ruaRuido(i + 420) * H + e.tempo * (50 + ruaRuido(i + 430) * 90) * d) % (H + 20 * d)) - 10 * d;
-
-      ctx.beginPath();
-      ctx.arc(x, y, tam, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-}
-//@@ARQUIVO js/rua/desenho/hud.js
-/* js/rua/desenho/hud.js
-   CORRE-CORRE: o painel por cima do jogo. Pontos, metros, moedas, barras das habilidades ativas e o banner de fase.
+//@@ARQUIVO js/labirinto/esconderijo.js
+/* js/labirinto/esconderijo.js
+   ESCONDERIJOS (4.39.0): armários e camas velhas. Perto de um, ESPAÇO (ou o botão ESCONDER, no celular) esconde o jogador.
+   Escondido, ele não anda, não faz barulho e a criatura não o ouve nem o vê: se ela estava te caçando e NÃO te viu entrar,
+   perde o rastro, vai até o último lugar em que te sentiu e procura por perto. Se ela te VIU entrar, sabe onde você está
+   e vem direto: dá para ver ela chegar pela fresta e sair correndo a tempo (ou não). Procurando bem ao lado, ela ainda
+   pode farejar o esconderijo (monstro.js).
 */
 
-// Painel por cima do jogo: pontos, metros, moedas, barras das habilidades e aviso de fase.
-function ruaDesenharHud(ctx, e) {
-  const j = ruaJogo;
-  const u = j.dpr;
-  const x = 14 * u;
-  const texto = String(ruaPontos(e));
+// O esconderijo que está à frente e ao alcance do jogador (ou null)
+function labEsconderijoPerto(j) {
+  const cfg = LAB.esconderijo;
+  let melhor = null;
+  let menor = Infinity;
 
-  ctx.save();
-  ctx.textBaseline = "top";
-  ctx.font = `bold ${Math.round(30 * u)}px monospace`;
-  ctx.lineWidth = 5 * u;
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = "rgba(0,0,40,0.75)";
-  ctx.strokeText(texto, x, 10 * u);
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText(texto, x, 10 * u);
-  ctx.font = `bold ${Math.round(14 * u)}px monospace`;
+  for (const mv of j.mapa.moveis) {
+    if (!cfg.tipos.includes(mv.tipo)) continue;
 
-  const linha = `${Math.floor(e.dist)} m   $ ${e.moedasColetadas}`;
+    const d = Math.hypot(mv.x - j.x, mv.y - j.y);
 
-  ctx.strokeText(linha, x, 46 * u);
-  ctx.fillStyle = "#ffd23f";
-  ctx.fillText(linha, x, 46 * u);
-  ctx.restore();
+    if (d > mv.r + LAB.jogador.raio + cfg.alcance || d >= menor) continue;
 
-  // fase atual no alto da tela e o aviso grande quando começa uma fase nova
-  const nome = traduzir("rua.faseNumero", { n: e.faseNum }) + " · " + ruaNomeDaFase(e.faseNum - 1);
+    let giro = Math.atan2(mv.y - j.y, mv.x - j.x) - j.ang;
 
-  ctx.save();
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  ctx.lineJoin = "round";
-  ctx.font = `bold ${Math.round(12 * u)}px monospace`;
-  ctx.lineWidth = 4 * u;
-  ctx.strokeStyle = "rgba(0,0,40,0.75)";
-  ctx.strokeText(nome, ruaJogo.largura / 2, 10 * u);
-  ctx.fillStyle = "#9ff0ff";
-  ctx.fillText(nome, ruaJogo.largura / 2, 10 * u);
+    giro = Math.atan2(Math.sin(giro), Math.cos(giro));
 
-  if (e.faseAviso > 0) {
-    const a = Math.min(1, e.faseAviso / 0.7, (3.2 - e.faseAviso) / 0.25 + 0.2);
-    const y = ruaJogo.altura * 0.22 - (1 - Math.min(1, (3.2 - e.faseAviso) / 0.35)) * 20 * u;
-
-    ctx.globalAlpha = Math.max(0, Math.min(1, a));
-    ctx.font = `bold ${Math.round(34 * u)}px monospace`;
-    ctx.lineWidth = 7 * u;
-    ctx.strokeText(traduzir("rua.faseNumero", { n: e.faseNum }), ruaJogo.largura / 2, y);
-    ctx.fillStyle = "#ffe25a";
-    ctx.fillText(traduzir("rua.faseNumero", { n: e.faseNum }), ruaJogo.largura / 2, y);
-    ctx.font = `bold ${Math.round(20 * u)}px monospace`;
-    ctx.lineWidth = 5 * u;
-    ctx.strokeText(ruaNomeDaFase(e.faseNum - 1), ruaJogo.largura / 2, y + 40 * u);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(ruaNomeDaFase(e.faseNum - 1), ruaJogo.largura / 2, y + 40 * u);
-
-    if (e.faseNum > 1) {
-      ctx.font = `bold ${Math.round(14 * u)}px monospace`;
-      ctx.lineWidth = 4 * u;
-      ctx.strokeText("+" + RUA.faseBonus, ruaJogo.largura / 2, y + 68 * u);
-      ctx.fillStyle = "#6dffa8";
-      ctx.fillText("+" + RUA.faseBonus, ruaJogo.largura / 2, y + 68 * u);
+    if (Math.abs(giro) <= cfg.anguloMaximo) {
+      melhor = mv;
+      menor = d;
     }
   }
 
-  ctx.restore();
-
-  // habilidades ativas: ícone e barrinha com o tempo que falta
-  let k = 0;
-
-  for (const tipo of ["escudo", "ima", "superpulo", "dobro"]) {
-    const resta = e.efeitos[tipo];
-
-    if (resta <= 0) continue;
-
-    const total = RUA.itens[tipo].tempo;
-    const cx = (30 + k * 52) * u;
-    const cy = 86 * u;
-
-    ruaIconeItem(ctx, tipo, cx, cy, 17 * u);
-    ctx.fillStyle = "rgba(0,0,30,0.6)";
-    ctx.fillRect(cx - 17 * u, cy + 21 * u, 34 * u, 5 * u);
-    ctx.fillStyle = RUA_COR_ITEM[tipo];
-    ctx.fillRect(cx - 17 * u, cy + 21 * u, 34 * u * Math.min(1, resta / total), 5 * u);
-    k += 1;
-  }
+  return melhor;
 }
-//@@ARQUIVO js/rua/desenho/quadro.js
-/* js/rua/desenho/quadro.js
-   CORRE-CORRE: o quadro completo. Prepara a tela (resolução, tremor de câmera) e desenha as camadas de trás para a frente:
-   céu, chão, cenário da beira da rua, moedas, itens, obstáculos, robô, corredor, clima e HUD.
+
+function labEntrarNoEsconderijo(j, mv) {
+  const m = j.monstro;
+  const cfg = LAB.esconderijo;
+
+  // a criatura te viu entrar? (caçando, com linha livre e perto)
+  const viuEntrar = m.estado === "cacando" && Math.hypot(m.x - j.x, m.y - j.y) <= cfg.vistaMaxima && labLinhaLivre(j.mapa, m.x, m.y, j.x, j.y);
+
+  j.escondido = true;
+  j.esconderijo = mv;
+  j.lanternaAntes = j.lanterna;
+  j.lanterna = false;
+  j.ang = Math.atan2(j.y - mv.y, j.x - mv.x);   // olha para fora, pela fresta
+  m.sabe = viuEntrar;
+  m.fareja = 0;
+  labSomEsconder(true);
+
+  if (viuEntrar) labAviso(() => traduzir("labirinto.descoberto"), 3);
+  else labAviso(() => traduzir("labirinto.escondeu"), 3);
+}
+
+function labSairDoEsconderijo(j) {
+  j.escondido = false;
+  j.esconderijo = null;
+  j.descanso = LAB.esconderijo.descansoAoSair;
+  j.lanterna = Boolean(j.lanternaAntes) && j.bateria > 0;
+  j.monstro.sabe = false;
+  labSomEsconder(false);
+}
+
+// Cada quadro: pedido de esconder/sair, fade da fresta, aviso e botão do celular
+function labAtualizarEsconderijo(j, dt) {
+  const e = labEntrada;
+  const perto = j.escondido ? null : labEsconderijoPerto(j);
+
+  j.descanso = Math.max(0, (j.descanso || 0) - dt);
+  j.fresta = Math.max(0, Math.min(1, (j.fresta || 0) + (j.escondido ? 1 : -1) * dt * 3));
+
+  if (e.esconder) {
+    e.esconder = false;
+
+    if (j.escondido) labSairDoEsconderijo(j);
+    else if (perto && j.descanso <= 0) labEntrarNoEsconderijo(j, perto);
+  }
+
+  // dica (uma vez a cada vez que chega perto de um esconderijo)
+  if (perto && !j.dicaDoEsconderijo) {
+    j.dicaDoEsconderijo = true;
+    labAviso(() => (labEhToque() ? traduzir("labirinto.dicaEsconderToque") : traduzir("labirinto.dicaEsconder")), 2.6);
+  } else if (!perto && !j.escondido) {
+    j.dicaDoEsconderijo = false;
+  }
+
+  labAtualizarBotaoDeEsconder(Boolean(perto), j.escondido);
+}
+
+let labEstadoDoBotaoEsconder = "";
+
+function labAtualizarBotaoDeEsconder(perto, escondido) {
+  const botao = document.getElementById("labEsconderBtn");
+
+  if (!botao) return;
+
+  const estado = escondido ? "sair" : perto ? "esconder" : "";
+  const chave = `${estado}|${typeof obterIdioma === "function" ? obterIdioma() : ""}`;
+
+  if (chave === labEstadoDoBotaoEsconder) return;
+
+  labEstadoDoBotaoEsconder = chave;
+  botao.classList.toggle("hidden", !estado);
+
+  if (estado === "sair") botao.textContent = traduzir("labirinto.sairBtn");
+  else if (estado === "esconder") botao.textContent = traduzir("labirinto.esconderBtn");
+}
+
+// Fresta de armário: a tela escurece e sobra só uma faixa estreita para espiar
+function labDesenharFresta(g, cw, ch, j) {
+  const t = j.fresta || 0;
+
+  if (t <= 0.01) return;
+
+  const meio = ch * 0.47;
+  const abertura = ch * (0.5 - 0.4 * t) * 0.5 + ch * 0.045;
+
+  g.fillStyle = `rgba(0,0,0,${(0.97 * t).toFixed(3)})`;
+  g.fillRect(0, 0, cw, meio - abertura);
+  g.fillRect(0, meio + abertura, cw, ch - (meio + abertura));
+
+  // bordas macias da fresta
+  const sombra = g.createLinearGradient(0, meio - abertura, 0, meio + abertura);
+
+  sombra.addColorStop(0, `rgba(0,0,0,${(0.7 * t).toFixed(3)})`);
+  sombra.addColorStop(0.3, "rgba(0,0,0,0)");
+  sombra.addColorStop(0.7, "rgba(0,0,0,0)");
+  sombra.addColorStop(1, `rgba(0,0,0,${(0.7 * t).toFixed(3)})`);
+  g.fillStyle = sombra;
+  g.fillRect(0, meio - abertura, cw, abertura * 2);
+}
+//@@ARQUIVO js/labirinto/isca.js
+/* js/labirinto/isca.js
+   ISCA DE BARULHO (4.40.0): tecla G (ou botão ISCA, no celular) joga um objeto para onde você olha. Ao cair faz barulho e
+   a criatura que NÃO está te vendo vai até lá conferir e depois procura por perto, enquanto você segue para o outro lado.
+   Você começa cada nível com poucas iscas e ganha mais uma a cada chave achada.
 */
 
-// Quadro completo: prepara a tela e chama, de trás para a frente, céu, chão, cenário, obstáculos, robô, corredor, clima e HUD.
-function ruaDesenhar() {
-  const canvas = document.getElementById("ruaCanvas");
-  const e = ruaJogo.e;
+// Joga uma isca para a frente (até bater numa parede)
+function labLancarIsca(j) {
+  const cfg = LAB.isca;
 
-  if (!canvas || !e) return;
+  if (j.escondido) return;
 
-  const ctx = canvas.getContext("2d");
+  if (j.iscas <= 0) {
+    labAviso(() => traduzir("labirinto.semIscas"), 1.6);
 
-  if (!ctx) return;
-
-  if ("imageSmoothingQuality" in ctx) ctx.imageSmoothingQuality = "high";
-
-  ctx.save();
-
-  // câmera balança de leve a cada passada (e treme quando está muito rápido)
-  const veloz = Math.max(0, (e.vel - 22) / 14);
-  const bal = e.estado === "jogando" ? Math.sin(e.jogador.passo * 4.4) * ruaJogo.S * 0.012 : 0;
-  const im = e.impacto;
-  const forcaTremor = im.tremor > 0 ? Math.min(1, im.tremor / (im.tremorTotal || 0.5)) : 0;
-  const tremor = veloz * ruaJogo.S * 0.008 * Math.sin(e.tempo * 53) + forcaTremor * ruaJogo.S * 0.14 * Math.sin(e.tempo * 90);
-  const tremorY = forcaTremor * ruaJogo.S * 0.1 * Math.cos(e.tempo * 77);
-
-  ruaCeu = ruaCeuDaFase(e);
-  ruaNoite = ruaCeu.noite;
-  ruaBrilhos = [];
-  if (im.flash > 0.02) {
-    // golpe de câmera: dá um zoom rápido no centro
-    const z = 1 + 0.05 * im.flash;
-
-    ctx.translate(ruaJogo.largura / 2, ruaJogo.altura / 2);
-    ctx.scale(z, z);
-    ctx.translate(-ruaJogo.largura / 2, -ruaJogo.altura / 2);
+    return;
   }
 
-  ctx.translate(tremor, bal + tremorY);
-  ruaDesenharCeu(ctx, e);
-  ruaDesenharChao(ctx, e);
+  const dx = Math.cos(j.ang);
+  const dy = Math.sin(j.ang);
+  let d = 0;
 
-  // tudo que tem profundidade, do mais longe para o mais perto (o corredor fica em z = 0)
-  const itens = [];
-  const passo = 14;
-  const primeiro = Math.floor(e.dist / passo) - 1;
+  while (d < cfg.alcance && !labSolido(j.mapa, j.x + dx * (d + 0.25), j.y + dy * (d + 0.25))) d += 0.25;
 
-  for (let n = primeiro; n <= primeiro + Math.ceil(RUA.visao / passo) + 2; n += 1) {
-    const z = n * passo - e.dist;
-
-    itens.push({ z, f: () => ruaDesenharPredio(ctx, n, -1, z) });
-    itens.push({ z, f: () => ruaDesenharPredio(ctx, n, 1, z) });
-  }
-
-  const pp = 18;
-  const pPrimeiro = Math.floor(e.dist / pp) - 1;
-
-  for (let n = pPrimeiro; n <= pPrimeiro + Math.ceil(RUA.visao / pp) + 1; n += 1) {
-    const z = n * pp - e.dist;
-
-    itens.push({ z: z - 0.5, f: () => ruaDesenharPosteLateral(ctx, n % 2 ? 1 : -1, z) });
-    itens.push({ z: z + 8, f: () => ruaDesenharArvore(ctx, n % 2 ? -1 : 1, z + 8, n) });
-    itens.push({ z: z + 13, f: () => ruaDesenharMobiliario(ctx, n % 2 ? 1 : -1, z + 13, n) });
-  }
-
-  for (const o of e.obstaculos) itens.push({ z: o.s - e.dist, f: () => ruaDesenharObstaculo(ctx, o, e) });
-  for (const it of e.itens) itens.push({ z: it.s - e.dist, f: () => ruaDesenharItem(ctx, it, e) });
-  for (const m of e.moedas) itens.push({ z: m.s - e.dist, f: () => ruaDesenharMoeda(ctx, m, e) });
-
-  // tropeçou: o corredor pisca por um instante
-  itens.push({ z: e.estado === "fim" ? ruaQueda(e).z : 0, f: () => {
-    if (e.robo.tropeco > 0 && Math.sin(e.tempo * 36) > 0) ctx.globalAlpha = 0.4;
-
-    ruaDesenharCorredor(ctx, e);
-    ctx.globalAlpha = 1;
-  } });
-
-  if (e.robo.ativo && e.robo.gap < 4.5) itens.push({ z: 0.4, f: () => ruaDesenharRobo(ctx, e) });
-  itens.sort((a, b) => b.z - a.z);
-
-  for (const it of itens) if (it.z > -RUA.corpo.prof * 3 - 6) it.f();
-
-  for (const q of e.particulas) {
-    const b = ruaPonto(q.x, 0);
-
-    ctx.globalAlpha = Math.max(0, q.vida / q.total);
-    ctx.fillStyle = q.cor;
-    const t = (q.tam || 6) * ruaJogo.dpr * 0.6;
-
-    ctx.fillRect(b.x - t / 2, b.y - q.y * ruaJogo.S - t / 2, t, t);
-  }
-
-  ctx.globalAlpha = 1;
-
-  // escurece a cena à noite e depois acende as luzes por cima
-  if (ruaNoite > 0.02) {
-    ctx.fillStyle = `rgba(8,12,50,${(0.5 * ruaNoite).toFixed(3)})`;
-    ctx.fillRect(-20, -20, ruaJogo.largura + 40, ruaJogo.altura + 40);
-  }
-
-  const forca = 0.45 + 0.55 * ruaNoite;
-  const antes = ctx.globalCompositeOperation;
-
-  ctx.globalCompositeOperation = "lighter";
-
-  for (const br of ruaBrilhos) {
-    const g = ctx.createRadialGradient(br.x, br.y, 0, br.x, br.y, br.r);
-
-    g.addColorStop(0, `rgba(${br.cor},${(0.75 * forca).toFixed(3)})`);
-    g.addColorStop(1, `rgba(${br.cor},0)`);
-    ctx.fillStyle = g;
-    ctx.fillRect(br.x - br.r, br.y - br.r, br.r * 2, br.r * 2);
-  }
-
-  ctx.globalCompositeOperation = antes;
-  ctx.restore();
-  ruaDesenharClima(ctx, e);
-  ruaDesenharEfeitos(ctx, e);
-
-  // clarão da batida e escurecimento nas bordas enquanto o corredor cai
-  const imp = e.impacto;
-
-  if (imp.flash > 0.02) {
-    ctx.fillStyle = `rgba(${imp.cor},${(0.5 * imp.flash).toFixed(3)})`;
-    ctx.fillRect(0, 0, ruaJogo.largura, ruaJogo.altura);
-  }
-
-  if (e.estado === "fim") {
-    const W2 = ruaJogo.largura;
-    const H2 = ruaJogo.altura;
-    const esc = ctx.createRadialGradient(W2 / 2, H2 * 0.6, Math.min(W2, H2) * 0.15, W2 / 2, H2 * 0.6, Math.max(W2, H2) * 0.75);
-
-    esc.addColorStop(0, "rgba(0,0,0,0)");
-    esc.addColorStop(1, `rgba(40,0,10,${(0.65 * Math.min(1, imp.t / 0.6)).toFixed(3)})`);
-    ctx.fillStyle = esc;
-    ctx.fillRect(0, 0, W2, H2);
-  }
-  ruaDesenharHud(ctx, e);
+  d = Math.max(0.6, d - 0.1);
+  j.iscas--;
+  j.iscasNoAr.push({ x0: j.x, y0: j.y, x1: j.x + dx * d, y1: j.y + dy * d, t: 0, dur: cfg.voo * (0.5 + d / cfg.alcance * 0.5) });
+  labSomLancamento();
 }
-//@@ARQUIVO js/rua/jogo.js
-/* js/rua/jogo.js
-   CORRE-CORRE (4.49.0): tela, laço de animação, controles (deslizar, setas), desenho em perspectiva, sons e painéis.
-   As regras ficam em motor.js e os números em dados.js. A tela de escolha (js/tela-inicial/menu.js) chama abrirRua().
-   Objetivo: correr sem parar por uma rua de 3 pistas, desviando de lixeiras, pedestres, postes, carros e caminhões.
+
+// O objeto caiu: barulho
+function labIscaCaiu(j, isca) {
+  const cfg = LAB.isca;
+  const m = j.monstro;
+
+  isca.pousou = true;
+  isca.resta = cfg.permanece;
+  labSomIsca(Math.hypot(isca.x1 - j.x, isca.y1 - j.y));
+
+  if (labMonstroOuvirIsca(m, j.mapa, isca.x1, isca.y1)) labAviso(() => traduzir("labirinto.iscaAtraiu"), 2.6);
+}
+
+function labAtualizarIscas(j, dt) {
+  if (labEntrada.isca) {
+    labEntrada.isca = false;
+    labLancarIsca(j);
+  }
+
+  const restantes = [];
+
+  for (const isca of j.iscasNoAr) {
+    if (!isca.pousou) {
+      isca.t = Math.min(1, isca.t + dt / isca.dur);
+
+      if (isca.t >= 1) labIscaCaiu(j, isca);
+    } else {
+      isca.resta -= dt;
+    }
+
+    if (!isca.pousou || isca.resta > 0) restantes.push(isca);
+  }
+
+  j.iscasNoAr = restantes;
+
+  if (j.escondido) labAtualizarBotaoDeIsca(false);
+  else labAtualizarBotaoDeIsca(true);
+}
+
+let labEstadoDoBotaoIsca = "";
+
+function labAtualizarBotaoDeIsca(visivel) {
+  const botao = document.getElementById("labIscaBtn");
+
+  if (!botao) return;
+
+  const chave = `${visivel}|${typeof obterIdioma === "function" ? obterIdioma() : ""}`;
+
+  if (chave === labEstadoDoBotaoIsca) return;
+
+  labEstadoDoBotaoIsca = chave;
+  botao.classList.toggle("hidden", !visivel);
+  botao.textContent = traduzir("labirinto.iscaBtn");
+}
+
+// Figuras para o desenho 3D (voando em arco, depois no chão)
+function labFigurasDasIscas(j) {
+  const figuras = [];
+
+  for (const isca of j.iscasNoAr) {
+    const t = isca.pousou ? 1 : isca.t;
+    const x = isca.x0 + (isca.x1 - isca.x0) * t;
+    const y = isca.y0 + (isca.y1 - isca.y0) * t;
+    const z = isca.pousou ? 0.02 : 0.55 * (1 - t) + 0.5 * Math.sin(Math.PI * t);
+
+    figuras.push({ x, y, fig: j.figuras.pilha, alt: 0.12, z, luminoso: false });
+  }
+
+  return figuras;
+}
+//@@ARQUIVO js/labirinto/entrada.js
+/* js/labirinto/entrada.js
+   CONTROLES DO LABIRINTO.
+     Computador: W A S D andam · setas ←/→ (ou Q/E) giram · mouse olha (clique na tela para "prender" o mouse) ·
+                 Shift corre · F liga/desliga a lanterna · Esc pausa.
+     Celular:    analógico FIXO no canto esquerdo para andar · arrastar o resto da tela para olhar · botões LANTERNA e CORRER.
+   Aqui só se lê os dispositivos e se preenche labEntrada; quem usa é jogo.js.
 */
 
-const ruaJogo = {
-  estado: "parado",          // parado | inicio | jogando | pausado | fim
-  e: null,                   // estado da partida (motor.js)
-  melhor: 0, novoRecorde: false,
-  largura: 360, altura: 640, dpr: 1, S: 60, horizonte: 200, chao: 540, cx: 180,
-  toque: null, entradaLigada: false,
-  quadroPedido: 0, ultimoInstante: 0, relogio: 0,
+const labEntrada = {
+  frente: false, tras: false, esquerda: false, direita: false,
+  giraEsquerda: false, giraDireita: false,
+  correr: false,
+  alternarLanterna: false,   // vira true por um quadro
+  pular: false,              // V ou o botão PULAR (pula objetos baixos)
+  isca: false,               // G ou o botão ISCA (joga um objeto que faz barulho)
+  esconder: false,           // idem: ESPAÇO/C ou o botão (esconde e sai do esconderijo)
+  olhar: 0,                  // giro acumulado (radianos) a aplicar no próximo quadro
+  joyX: 0, joyY: 0,          // analógico de toque (-1 a 1)
 };
 
-function ruaLerMelhor() {
+const labToque = { joyId: null, joyOrigemX: 0, joyOrigemY: 0, olharId: null, olharUltimoX: 0 };
+const LAB_RAIO_DO_ANALOGICO = 56;
+let labEntradaLigada = false;
+
+const LAB_TECLAS = {
+  KeyW: "frente", ArrowUp: "frente",
+  KeyS: "tras", ArrowDown: "tras",
+  KeyA: "esquerda", KeyD: "direita",
+  ArrowLeft: "giraEsquerda", KeyQ: "giraEsquerda",
+  ArrowRight: "giraDireita", KeyE: "giraDireita",
+  ShiftLeft: "correr", ShiftRight: "correr",
+};
+
+function labLimparEntrada() {
+  for (const k of ["frente", "tras", "esquerda", "direita", "giraEsquerda", "giraDireita", "correr", "alternarLanterna", "esconder", "isca", "pular"]) labEntrada[k] = false;
+
+  labEntrada.olhar = 0;
+  labEntrada.joyX = 0;
+  labEntrada.joyY = 0;
+  labToque.joyId = null;
+  labToque.olharId = null;
+  labMostrarAnalogico(false);
+}
+
+function labNaPartida() {
+  return typeof labJogo !== "undefined" && labJogo.estado === "jogando";
+}
+
+function labTeclaPressionada(e) {
+  if (!labTelaAberta()) return;
+
+  if (e.code === "Escape" && labNaPartida()) {
+    labPausar();
+
+    return;
+  }
+
+  if (!labNaPartida()) return;
+
+  const acao = LAB_TECLAS[e.code];
+
+  if (acao) {
+    labEntrada[acao] = true;
+    e.preventDefault();
+    e.stopPropagation();
+  } else if (e.code === "KeyF" && !e.repeat) {
+    labEntrada.alternarLanterna = true;
+  } else if (e.code === "KeyV" && !e.repeat) {
+    labEntrada.pular = true;
+  } else if (e.code === "KeyG" && !e.repeat) {
+    labEntrada.isca = true;
+  } else if ((e.code === "Space" || e.code === "KeyC") && !e.repeat) {
+    labEntrada.esconder = true;
+    e.preventDefault();
+  }
+}
+
+function labTeclaSolta(e) {
+  const acao = LAB_TECLAS[e.code];
+
+  if (acao) labEntrada[acao] = false;
+}
+
+function labMostrarAnalogico(ativo) {
+  const base = document.getElementById("labJoyBase");
+
+  if (base) base.classList.toggle("ativo", Boolean(ativo));
+
+  if (!ativo) labMoverBolaDoAnalogico(0, 0);
+}
+
+function labZonaDoAnalogico() {
+  const base = document.getElementById("labJoyBase");
+
+  if (!base || typeof base.getBoundingClientRect !== "function") return null;
+
+  const r = base.getBoundingClientRect();
+
+  if (!r.width) return null;
+
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, raio: r.width * 0.8 };
+}
+
+function labMoverBolaDoAnalogico(dx, dy) {
+  const bola = document.getElementById("labJoyBola");
+
+  if (bola) bola.style.transform = `translate(${dx}px, ${dy}px)`;
+}
+
+function labToqueComeca(e) {
+  if (!labNaPartida() || e.pointerType === "mouse") return;
+
+  if (e.target && typeof e.target.closest === "function" && e.target.closest("button")) return;
+
+  const zona = labZonaDoAnalogico();
+  const noAnalogico = zona && Math.hypot(e.clientX - zona.x, e.clientY - zona.y) <= zona.raio;
+
+  if (noAnalogico && labToque.joyId === null) {
+    labToque.joyId = e.pointerId;
+    labToque.joyOrigemX = zona.x;
+    labToque.joyOrigemY = zona.y;
+    labMostrarAnalogico(true);
+    labToqueMove(e);
+  } else if (!noAnalogico && labToque.olharId === null) {
+    labToque.olharId = e.pointerId;
+    labToque.olharUltimoX = e.clientX;
+  }
+
+  e.preventDefault();
+}
+
+function labToqueMove(e) {
+  if (e.pointerId === labToque.joyId) {
+    let dx = e.clientX - labToque.joyOrigemX;
+    let dy = e.clientY - labToque.joyOrigemY;
+    const d = Math.hypot(dx, dy);
+
+    if (d > LAB_RAIO_DO_ANALOGICO) {
+      dx = (dx / d) * LAB_RAIO_DO_ANALOGICO;
+      dy = (dy / d) * LAB_RAIO_DO_ANALOGICO;
+    }
+
+    labEntrada.joyX = dx / LAB_RAIO_DO_ANALOGICO;
+    labEntrada.joyY = dy / LAB_RAIO_DO_ANALOGICO;
+    labMoverBolaDoAnalogico(dx, dy);
+  } else if (e.pointerId === labToque.olharId) {
+    labEntrada.olhar += (e.clientX - labToque.olharUltimoX) * LAB.jogador.sensibilidadeToque;
+    labToque.olharUltimoX = e.clientX;
+  }
+}
+
+function labToqueTermina(e) {
+  if (e.pointerId === labToque.joyId) {
+    labToque.joyId = null;
+    labEntrada.joyX = 0;
+    labEntrada.joyY = 0;
+    labMostrarAnalogico(false);
+  } else if (e.pointerId === labToque.olharId) {
+    labToque.olharId = null;
+  }
+}
+
+function labMouseMove(e) {
+  if (!labNaPartida() || document.pointerLockElement !== document.getElementById("labCanvas")) return;
+
+  labEntrada.olhar += (e.movementX || 0) * LAB.jogador.sensibilidadeMouse;
+}
+
+function labMouseBaixo(e) {
+  if (!labNaPartida() || e.button !== 0 || e.pointerType === "touch") return;
+  if (e.target && typeof e.target.closest === "function" && e.target.closest("button")) return;
+
+  const canvas = document.getElementById("labCanvas");
+
   try {
-    const n = Number(localStorage.getItem(RUA.chave));
+    if (canvas && document.pointerLockElement !== canvas && canvas.requestPointerLock) canvas.requestPointerLock();
+  } catch (erro) {
+    // sem "prender" o mouse: as setas continuam girando
+  }
+}
+
+function labLigarBotao(id, aoApertar, aoSoltar) {
+  const botao = document.getElementById(id);
+
+  if (!botao) return;
+
+  botao.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    try {
+      botao.setPointerCapture(e.pointerId);
+    } catch (erro) {
+      // captura é um extra
+    }
+
+    if (labNaPartida()) aoApertar();
+  });
+
+  const soltar = () => aoSoltar && aoSoltar();
+
+  botao.addEventListener("pointerup", soltar);
+  botao.addEventListener("pointercancel", soltar);
+  botao.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+
+function labLigarEntrada() {
+  if (labEntradaLigada) return;
+
+  labEntradaLigada = true;
+
+  window.addEventListener("keydown", labTeclaPressionada, true);
+  window.addEventListener("keyup", labTeclaSolta, true);
+  window.addEventListener("blur", () => {
+    if (labNaPartida()) labPausar();
+    labLimparEntrada();
+  });
+
+  const tela = document.getElementById("labirintoScreen");
+
+  if (tela) {
+    tela.addEventListener("pointerdown", labToqueComeca);
+    tela.addEventListener("pointerdown", labMouseBaixo);
+    tela.addEventListener("pointermove", labToqueMove);
+    tela.addEventListener("pointerup", labToqueTermina);
+    tela.addEventListener("pointercancel", labToqueTermina);
+    tela.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
+
+  document.addEventListener("mousemove", labMouseMove);
+
+  labLigarBotao("labLanternaBtn", () => { labEntrada.alternarLanterna = true; });
+  labLigarBotao("labPularBtn", () => { labEntrada.pular = true; });
+  labLigarBotao("labIscaBtn", () => { labEntrada.isca = true; });
+  labLigarBotao("labEsconderBtn", () => { labEntrada.esconder = true; });
+  labLigarBotao("labCorrerBtn", () => { labEntrada.correr = true; }, () => { labEntrada.correr = false; });
+  labLigarBotao("labPausaBtn", () => labPausar());
+}
+//@@ARQUIVO js/labirinto/jogo/estado.js
+/* js/labirinto/jogo/estado.js
+   LABIRINTO SOMBRIO: o objeto labJogo com o estado da partida (jogador, criatura, chaves, pilhas, lanterna, medo, câmera) e o
+   melhor nível guardado no aparelho. Todos os outros arquivos de js/labirinto/jogo/ leem e mudam este objeto.
+   Objetivo do jogo: achar todas as chaves, voltar à porta de saída e escapar antes que a criatura te pegue.
+*/
+
+const labJogo = {
+  estado: "parado",      // parado | inicio | jogando | pausado | susto | fim
+  painel: "inicio",      // o que o painel mostra: inicio | pausa | vitoria | derrota
+  nivel: 1, melhor: 0, mapa: null, tex: null, figuras: null,
+  x: 1.5, y: 1.5, ang: 0,
+  chaves: 0, chavesTotal: 3, bateria: 100, lanterna: true, folego: 100, exausto: false,
+  monstro: null, rnd: null, tempo: 0, tempoDeNivel: 0,
+  passo: 0, balanco: 0, ruido: 0, velocidade: 0,
+  z: 0, vz: 0, noChao: true,
+  iscas: 0, iscasNoAr: [],
+  escondido: false, esconderijo: null, lanternaAntes: true, descanso: 0, fresta: 0, dicaDoEsconderijo: false,
+  mensagem: null, susto: 0, batimento: 0, ambiente: 5, piscar: 1, piscarTempo: 0, perigo: 0,
+  qualidade: 1, dpr: 1, largura: 320, altura: LAB.tela.alturaInterna,
+  quadroPedido: 0, ultimoInstante: 0, resultado: null,
+};
+
+const LAB_CHAVE_RECORDE = "retroTurboLabirintoMelhor";
+
+// Lê o melhor nível alcançado, guardado no aparelho (0 se nunca jogou).
+function labLerMelhor() {
+  try {
+    const n = Number(localStorage.getItem(LAB_CHAVE_RECORDE));
 
     return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
   } catch (erro) {
@@ -3027,207 +4018,843 @@ function ruaLerMelhor() {
   }
 }
 
-function ruaSalvarMelhor(n) {
+// Grava o nível como melhor se for maior que o anterior.
+function labSalvarMelhor(n) {
   try {
-    localStorage.setItem(RUA.chave, String(Math.floor(n)));
+    localStorage.setItem(LAB_CHAVE_RECORDE, String(Math.floor(n)));
   } catch (erro) {
     // sem armazenamento: vale só nesta sessão
   }
 }
+//@@ARQUIVO js/labirinto/jogo/sons.js
+/* js/labirinto/jogo/sons.js
+   LABIRINTO SOMBRIO: sons sintetizados (sem arquivos de áudio), que respeitam a opção de som do jogo.
+*/
 
 // ----- Sons (sintetizados; respeitam a opção de som do jogo) -----
 
-function ruaSom(evento) {
+// Roda um som sintetizado só se o som do jogo estiver ligado e o áudio disponível.
+function labSom(fazer) {
   try {
-    switch (evento) {
-      case "pulo": sonTom({ freq: 330, freqFim: 600, dur: 0.12, volume: 0.07, tipo: "triangle" }); break;
-      case "desliza": sonRuido({ dur: 0.22, volume: 0.07, freq: 900, freqFim: 250 }); break;
-      case "fase": sonTom({ freq: 392, freqFim: 784, dur: 0.18, volume: 0.09, tipo: "triangle" }); sonTom({ freq: 587, freqFim: 1175, dur: 0.3, volume: 0.08, tipo: "triangle" }); break;
-      case "item": sonTom({ freq: 520, freqFim: 1100, dur: 0.22, volume: 0.08, tipo: "triangle" }); break;
-      case "escudo": sonTom({ freq: 700, freqFim: 120, dur: 0.3, volume: 0.1, tipo: "square" }); sonRuido({ dur: 0.18, volume: 0.1, freq: 2500, freqFim: 500 }); break;
-      case "tropeco": sonTom({ freq: 220, freqFim: 70, dur: 0.35, volume: 0.15, tipo: "sawtooth" }); sonRuido({ dur: 0.25, volume: 0.12, freq: 900, freqFim: 200 }); break;
-      case "pisada": sonTom({ freq: 70, freqFim: 40, dur: 0.14, volume: 0.13, tipo: "square" }); break;
-      case "troca": sonRuido({ dur: 0.07, volume: 0.05, freq: 1800, freqFim: 600 }); break;
-      case "moeda": sonTom({ freq: 900, freqFim: 1350, dur: 0.09, volume: 0.07, tipo: "square" }); break;
-      case "batida": sonTom({ freq: 160, freqFim: 50, dur: 0.4, volume: 0.16, tipo: "sawtooth" }); sonRuido({ dur: 0.3, volume: 0.14, freq: 700, freqFim: 120 }); break;
-      default: break;
-    }
+    fazer();
   } catch (erro) {
     // o som é um extra: nunca derruba o jogo
   }
 }
 
-// ----- Tamanho e projeção -----
+// Passo do jogador (mais rápido e forte quando corre).
+function labSomPasso(correndo) {
+  labSom(() => sonRuido({ dur: 0.07, volume: correndo ? 0.075 : 0.045, freq: correndo ? 320 : 240, freqFim: 120, q: 0.9 }));
+}
 
-function ruaAjustarTamanho() {
-  const canvas = document.getElementById("ruaCanvas");
-  const tela = document.getElementById("ruaScreen");
+// Batida numa parede ou móvel; a força muda o volume.
+function labSomBatida(forca) {
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra("labBatida", { volume: 0.35 + forca * 0.65 })) return;
+    sonTom({ freq: 60, freqFim: 38, dur: 0.14, volume: 0.1 + forca * 0.18, tipo: "sine" });
+    sonTom({ atraso: 0.17, freq: 54, freqFim: 36, dur: 0.16, volume: 0.07 + forca * 0.14, tipo: "sine" });
+  });
+}
+
+// Som de pegar uma chave.
+function labSomChave() {
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra("labChave", { volume: 0.8 })) return;
+    sonSino(880, 0, 0.7, 0.12);
+    sonSino(1318, 0.09, 0.7, 0.09);
+  });
+}
+
+// Som de pegar uma pilha.
+function labSomPilha() {
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra("labPilha", { volume: 0.7 })) return;
+    sonTom({ freq: 420, freqFim: 760, dur: 0.12, volume: 0.1, tipo: "square" });
+  });
+}
+
+// Clique de ligar e desligar a lanterna.
+function labSomLanterna() {
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra("labLanterna", { volume: 0.5 })) return;
+    sonTom({ freq: 900, freqFim: 560, dur: 0.035, volume: 0.06, tipo: "square" });
+  });
+}
+
+// Rosnado grave da criatura.
+function labSomRosnado() {
+  labSom(() => sonVoz({ freq: 72, freqFim: 44, dur: 1, volume: 0.22, f1: 300, f2: 720, eco: 0.3 }));
+}
+
+// Som da porta de saída trancada.
+function labSomPortaTrancada() {
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra("labPortaTrancada", { volume: 0.7 })) return;
+    sonTom({ freq: 150, freqFim: 90, dur: 0.12, volume: 0.12, tipo: "square" });
+  });
+}
+
+// Som ambiente baixo e arrepiante.
+function labSomAmbiente() {
+  labSom(() => {
+    if (Math.random() < 0.3 && typeof tocarAmostra === "function" && tocarAmostra("labGoteira", { volume: 0.25 })) return;
+
+    if (Math.random() < 0.5) sonRuido({ dur: 0.5, volume: 0.03, freq: 500, freqFim: 140, q: 2, eco: 0.5 });
+    else sonVoz({ freq: 90, freqFim: 70, dur: 1.2, volume: 0.05, f1: 260, f2: 520, eco: 0.5 });
+  });
+}
+
+// Som do susto quando a criatura te pega.
+function labSomSusto() {
+  labSom(() => {
+    if (!(typeof tocarAmostra === "function" && tocarAmostra("labSusto", { volume: 1 }))) sonExplosao({ peso: 1.3 });
+    sonVoz({ freq: 210, freqFim: 55, dur: 0.8, volume: 0.32, f1: 900, f2: 1800, eco: 0.2 });
+  });
+}
+
+// Som de entrar ou sair de um esconderijo.
+function labSomEsconder(entrando) {
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra(entrando ? "labEsconder" : "labSair", { volume: 0.7 })) return;
+    sonTom({ freq: entrando ? 110 : 140, freqFim: entrando ? 70 : 90, dur: 0.14, volume: 0.14, tipo: "square" });
+  });
+}
+
+// Som de lançar uma isca.
+function labSomLancamento() {
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra("labLancar", { volume: 0.5 })) return;
+    sonRuido({ dur: 0.15, volume: 0.12, tipo: "bandpass", freq: 1800, freqFim: 700, q: 1.5 });
+  });
+}
+
+// O objeto bate no chão: mais baixo quanto mais longe do jogador
+function labSomIsca(distancia) {
+  labSom(() => {
+    const v = Math.max(0.2, 1 / (1 + distancia * 0.12));
+
+    if (typeof tocarAmostra === "function" && tocarAmostra("labIsca", { volume: v })) return;
+    sonTom({ freq: 900, freqFim: 500, dur: 0.2, volume: 0.15 * v, tipo: "triangle" });
+    sonRuido({ dur: 0.2, volume: 0.2 * v, tipo: "highpass", freq: 2500 });
+  });
+}
+
+// Som de subir ou descer num pulo.
+function labSomPulo(subindo) {
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra(subindo ? "labPulo" : "labPouso", { volume: subindo ? 0.35 : 0.5 })) return;
+    sonTom({ freq: subindo ? 260 : 120, freqFim: subindo ? 420 : 70, dur: 0.09, volume: 0.07, tipo: "triangle" });
+  });
+}
+
+// Som de vitória ao escapar.
+function labSomVitoria() {
+  labSom(() => {
+    if (typeof tocarAmostra === "function" && tocarAmostra("labVitoria", { volume: 0.8 })) return;
+    [523, 659, 784, 1046].forEach((f, i) => sonSino(f, i * 0.14, 0.9, 0.1));
+  });
+}
+//@@ARQUIVO js/labirinto/jogo/nivel.js
+/* js/labirinto/jogo/nivel.js
+   LABIRINTO SOMBRIO: montar um nível novo (mapa, jogador, criatura, chaves, pilhas, esconderijos), criar os recursos de desenho e avisos.
+*/
+
+// ----- Nível -----
+
+// Monta o nível: gera o mapa, põe o jogador, a criatura, as chaves, as pilhas e os esconderijos, e zera os contadores.
+function labNovoNivel(nivel) {
+  const j = labJogo;
+  const cfg = labConfigDoNivel(nivel);
+  const semente = (Date.now() + nivel * 7919 + Math.floor(Math.random() * 1e6)) >>> 0;
+  const mapa = labGerarMapa(cfg.celulas, semente, cfg.chaves, cfg.pilhas);
+
+  j.nivel = nivel;
+  j.mapa = mapa;
+  j.rnd = labAleatorio(semente ^ 0x9e3779b9);
+  j.x = mapa.inicio.x;
+  j.y = mapa.inicio.y;
+
+  // vira para onde o corredor está aberto
+  let melhor = 0;
+  let maior = -1;
+
+  for (let k = 0; k < 4; k++) {
+    const a = (k * Math.PI) / 2;
+    let d = 0;
+
+    while (d < 12 && !labSolido(mapa, j.x + Math.cos(a) * (d + 0.5), j.y + Math.sin(a) * (d + 0.5))) d++;
+
+    if (d > maior) {
+      maior = d;
+      melhor = a;
+    }
+  }
+
+  j.ang = melhor;
+  j.chaves = 0;
+  j.chavesTotal = cfg.chaves;
+  j.bateria = LAB.lanterna.bateriaMax;
+  j.lanterna = true;
+  j.folego = LAB.jogador.folegoMax;
+  j.exausto = false;
+  j.monstro = labNovoMonstro(mapa, cfg.fatorMonstro, j.rnd);
+  j.tempoDeNivel = 0;
+  j.susto = 0;
+  j.ruido = 0;
+  j.velocidade = 0;
+  j.balanco = 0;
+  j.perigo = 0;
+  j.mensagem = null;
+  j.z = 0;
+  j.vz = 0;
+  j.noChao = true;
+  j.iscas = LAB.isca.quantidade;
+  j.iscasNoAr = [];
+  j.escondido = false;
+  j.esconderijo = null;
+  j.descanso = 0;
+  j.fresta = 0;
+  j.dicaDoEsconderijo = false;
+  j.batimento = 0;
+  j.ambiente = 4 + Math.random() * 4;
+}
+
+// Cria as texturas, os quadros e as figuras uma vez só (na primeira vez que são necessárias).
+function labGarantirRecursos() {
+  if (!labJogo.tex) labJogo.tex = labCriarTexturas();
+  if (!labJogo.figuras) labJogo.figuras = labCriarFiguras();
+  if (!labJogo.modelosDeMoveis) labJogo.modelosDeMoveis = labCriarModelosDeMoveis();
+}
+
+// "texto" é uma função: o aviso é traduzido na hora de desenhar, então acompanha uma troca de idioma
+function labAviso(texto, duracao) {
+  labJogo.mensagem = { texto, resta: duracao || 2.6 };
+}
+//@@ARQUIVO js/labirinto/jogo/movimento.js
+/* js/labirinto/jogo/movimento.js
+   LABIRINTO SOMBRIO: movimento e colisão do jogador: altura dos móveis, chão sob os pés, pulo e mover sem atravessar paredes.
+*/
+
+// ----- Movimento e colisão -----
+
+// Altura em que dá para subir num móvel (0 se não dá para subir).
+function labAlturaDoMovel(j, mv) {
+  const modelo = j.modelosDeMoveis && j.modelosDeMoveis[mv.tipo];
+
+  return modelo ? modelo.z1 : 0.6;
+}
+
+// Onde estão os pés: no chão, ou em cima do móvel baixo em que se pisa
+function labChaoSobOsPes(j) {
+  let chao = 0;
+
+  for (const m of j.mapa.moveis) {
+    const alt = labAlturaDoMovel(j, m);
+
+    if (alt < 0.66 && Math.hypot(m.x - j.x, m.y - j.y) <= m.r + LAB.jogador.raio * 0.5) chao = Math.max(chao, alt);
+  }
+
+  return chao;
+}
+
+// Pulo (tecla V ou botão PULAR): física simples dos pés; a câmera sobe junto, mais devagar
+function labAtualizarPulo(j, dt) {
+  const cfg = LAB.pulo;
+  const pede = labEntrada.pular;
+
+  labEntrada.pular = false;
+
+  if (j.escondido) {
+    j.z = 0;
+    j.vz = 0;
+    j.noChao = true;
+
+    return;
+  }
+
+  if (pede && j.noChao) {
+    j.vz = cfg.impulso;
+    j.noChao = false;
+    labSomPulo(true);
+  }
+
+  const chao = labChaoSobOsPes(j);
+
+  if (!j.noChao || j.z > chao + 0.001) {
+    j.vz -= cfg.gravidade * dt;
+    j.z += j.vz * dt;
+
+    if (j.z <= chao) {
+      const queda = -j.vz;
+
+      j.z = chao;
+      j.vz = 0;
+
+      if (!j.noChao) {
+        j.noChao = true;
+        labSomPulo(false);
+        if (queda > 1.5) j.ruidoDoPouso = 0.4;      // aterrissagem faz barulho (a criatura pode ouvir)
+      }
+    }
+  } else {
+    j.z = chao;
+  }
+}
+
+// Move o jogador por dx e dy sem atravessar paredes nem móveis (desliza pelo encosto).
+function labMover(j, dx, dy) {
+  const r = LAB.jogador.raio;
+  // com os pés acima do topo do móvel (pulo) dá para passar por cima
+  const semMovel = (x, y) => j.mapa.moveis.every((m) => Math.hypot(m.x - x, m.y - y) > m.r + r || j.z + LAB.pulo.toleranciaDeSubida >= labAlturaDoMovel(j, m));
+  const livre = (x, y) => semMovel(x, y) && !labSolido(j.mapa, x - r, y - r) && !labSolido(j.mapa, x + r, y - r) && !labSolido(j.mapa, x - r, y + r) && !labSolido(j.mapa, x + r, y + r);
+
+  if (livre(j.x + dx, j.y)) j.x += dx;
+  if (livre(j.x, j.y + dy)) j.y += dy;
+}
+//@@ARQUIVO js/labirinto/jogo/atualizar.js
+/* js/labirinto/jogo/atualizar.js
+   LABIRINTO SOMBRIO: o passo completo da simulação (jogador, lanterna, itens, esconderijos, iscas, criatura, sons, fim de nível) e o susto.
+*/
+
+// Passo completo do jogo: movimento, fôlego, lanterna, itens, esconderijos, iscas, criatura, sons e fim de nível.
+function labAtualizar(j, dt) {
+  const e = labEntrada;
+  const cfg = LAB.jogador;
+
+  j.tempo += dt;
+  j.tempoDeNivel += dt;
+
+  // giro
+  j.ang += ((e.giraDireita ? 1 : 0) - (e.giraEsquerda ? 1 : 0)) * cfg.giroTeclas * dt + e.olhar;
+  e.olhar = 0;
+
+  // andar
+  let frente = (e.frente ? 1 : 0) - (e.tras ? 1 : 0) - e.joyY;
+  let lado = (e.direita ? 1 : 0) - (e.esquerda ? 1 : 0) + e.joyX;
+  const mod = Math.hypot(frente, lado);
+
+  if (mod > 1) {
+    frente /= mod;
+    lado /= mod;
+  }
+
+  if (j.escondido) {
+    frente = 0;
+    lado = 0;
+  }
+
+  labAtualizarPulo(j, dt);
+
+  const querAndar = Math.hypot(frente, lado) > 0.12;
+
+  if (j.exausto && j.folego >= cfg.folegoMinimoParaCorrer) j.exausto = false;
+
+  const correndo = e.correr && querAndar && !j.exausto && j.folego > 0;
+  const vel = correndo ? cfg.correr : cfg.andar;
+  const dirX = Math.cos(j.ang);
+  const dirY = Math.sin(j.ang);
+  const dx = (dirX * frente - dirY * lado) * vel * dt;
+  const dy = (dirY * frente + dirX * lado) * vel * dt;
+
+  labMover(j, dx, dy);
+
+  j.velocidade = querAndar ? vel * Math.min(1, Math.hypot(frente, lado)) : 0;
+  j.ruidoDoPouso = Math.max(0, (j.ruidoDoPouso || 0) - dt);
+  j.ruido = j.ruidoDoPouso > 0 ? 2 : !querAndar ? 0 : correndo ? 2 : 1;
+
+  if (correndo) {
+    j.folego = Math.max(0, j.folego - cfg.folegoGasto * dt);
+
+    if (j.folego <= 0) {
+      j.exausto = true;
+      labAviso(() => traduzir("labirinto.semFolego"), 1.6);
+    }
+  } else {
+    j.folego = Math.min(cfg.folegoMax, j.folego + cfg.folegoRecupera * dt * (querAndar ? 0.6 : 1));
+  }
+
+  // balanço da câmera e passos
+  if (querAndar) {
+    const antes = Math.sin(j.passo);
+
+    j.passo += vel * dt * 2.7;
+
+    if (antes < 0 && Math.sin(j.passo) >= 0) labSomPasso(correndo);
+  }
+
+  const alvoBalanco = querAndar ? Math.sin(j.passo) * (correndo ? 1 : 0.6) : 0;
+
+  j.balanco += (alvoBalanco - j.balanco) * Math.min(1, dt * 10);
+
+  // lanterna
+  if (e.alternarLanterna) {
+    e.alternarLanterna = false;
+
+    if (j.escondido) {
+      // escondido a lanterna fica apagada
+    } else if (j.bateria > 0) {
+      j.lanterna = !j.lanterna;
+      labSomLanterna();
+    } else {
+      labAviso(() => traduzir("labirinto.semPilha"), 1.6);
+    }
+  }
+
+  if (j.lanterna) {
+    j.bateria = Math.max(0, j.bateria - LAB.lanterna.gasto * dt);
+
+    if (j.bateria <= 0) {
+      j.lanterna = false;
+      labAviso(() => traduzir("labirinto.lanternaApagou"), 3);
+      labSomLanterna();
+    }
+  }
+
+  // itens
+  for (const k of j.mapa.chaves) {
+    if (!k.pego && Math.hypot(k.x - j.x, k.y - j.y) < LAB.itens.raioDePegar) {
+      k.pego = true;
+      j.chaves++;
+      j.iscas = Math.min(LAB.isca.maximo, j.iscas + 1);
+      labSomChave();
+      labAviso(() => traduzir("labirinto.achouChave", { n: j.chaves, t: j.chavesTotal }), 2.6);
+
+      if (j.chaves === j.chavesTotal) labAviso(() => traduzir("labirinto.todasChaves"), 3.4);
+    }
+  }
+
+  for (const p of j.mapa.pilhas) {
+    if (!p.pego && Math.hypot(p.x - j.x, p.y - j.y) < LAB.itens.raioDePegar) {
+      p.pego = true;
+      j.bateria = Math.min(LAB.lanterna.bateriaMax, j.bateria + LAB.lanterna.pilha);
+      labSomPilha();
+      labAviso(() => traduzir("labirinto.achouPilha"), 2);
+    }
+  }
+
+  // porta de saída
+  const porta = j.mapa.porta;
+
+  if (porta && Math.hypot(porta.x - j.x, porta.y - j.y) < 1.35) {
+    if (j.chaves >= j.chavesTotal) {
+      labTerminar(true);
+
+      return;
+    }
+
+    if (!j.avisoPorta || j.tempo - j.avisoPorta > 3) {
+      j.avisoPorta = j.tempo;
+      labSomPortaTrancada();
+      labAviso(() => traduzir("labirinto.portaTrancada", { n: j.chavesTotal - j.chaves }), 2.6);
+    }
+  }
+
+  labAtualizarEsconderijo(j, dt);
+  labAtualizarIscas(j, dt);
+
+  // criatura
+  const m = j.monstro;
+  const eventos = labAtualizarMonstro(m, j.mapa, j, dt, j.ruido, j.lanterna);
+
+  for (const ev of eventos) {
+    if (ev === "comecouCaca") {
+      labSomRosnado();
+      if (!j.escondido) labAviso(() => traduzir("labirinto.ouviu"), 2.4);
+    } else if (ev === "perdeu" && j.escondido) {
+      labAviso(() => traduzir("labirinto.perdeuRastro"), 3);
+    } else if (ev === "descoberto") {
+      labSomRosnado();
+      labAviso(() => traduzir("labirinto.descoberto"), 3);
+    }
+  }
+
+  const distancia = Math.hypot(m.x - j.x, m.y - j.y);
+  const sensacao = Math.min(distancia, m.distanciaDeCaminho * 0.75);
+
+  j.perigo += ((m.estado === "cacando" ? 1 : 0) * Math.max(0, 1 - sensacao / 14) + Math.max(0, 1 - sensacao / 8) * 0.6 - j.perigo) * Math.min(1, dt * 3);
+  j.perigo = Math.max(0, Math.min(1, j.perigo));
+
+  j.batimento -= dt;
+
+  if (j.perigo > 0.08 && j.batimento <= 0) {
+    labSomBatida(j.perigo);
+    j.batimento = 1.15 - j.perigo * 0.7;
+  }
+
+  j.ambiente -= dt;
+
+  if (j.ambiente <= 0) {
+    labSomAmbiente();
+    j.ambiente = 6 + Math.random() * 9;
+  }
+
+  // piscar da lanterna: pilha fraca ou criatura por perto
+  j.piscarTempo -= dt;
+
+  if (j.piscarTempo <= 0) {
+    const fraca = j.bateria < LAB.lanterna.fracaAbaixoDe;
+    const chance = (fraca ? 0.22 : 0) + j.perigo * 0.35 + 0.01;
+
+    j.piscar = Math.random() < chance ? 0.15 + Math.random() * 0.4 : 1;
+    j.piscarTempo = 0.05 + Math.random() * 0.12;
+  }
+
+  if (j.mensagem) {
+    j.mensagem.resta -= dt;
+
+    if (j.mensagem.resta <= 0) j.mensagem = null;
+  }
+
+  if (m.capturou) labIniciarSusto();
+}
+
+// Começa o susto: a criatura virou o rosto para a tela e o jogador perdeu o controle.
+function labIniciarSusto() {
+  const j = labJogo;
+
+  j.estado = "susto";
+  j.susto = 1.15;
+  j.lanterna = true;
+  j.ang = Math.atan2(j.monstro.y - j.y, j.monstro.x - j.x);
+  labLimparEntrada();
+  labSomSusto();
+
+  try {
+    if (document.exitPointerLock) document.exitPointerLock();
+  } catch (erro) {
+    // nada a soltar
+  }
+}
+//@@ARQUIVO js/labirinto/jogo/desenho.js
+/* js/labirinto/jogo/desenho.js
+   LABIRINTO SOMBRIO: desenhar um quadro: o mundo em 3D (js/labirinto/motor.js) e o HUD por cima (chaves, bateria, avisos, vinheta de medo).
+*/
+
+// ----- Desenho -----
+
+// Intensidade da lanterna (0 a 1) conforme a bateria e o piscar.
+function labLuzDaLanterna(j) {
+  if (!j.lanterna) return 0.0;
+
+  const carga = Math.min(1, 0.32 + (j.bateria / LAB.lanterna.bateriaMax) * 0.68);
+
+  return carga * j.piscar;
+}
+
+// Desenha um quadro: o mundo em 3D (motor.js) e o HUD por cima.
+function labDesenharQuadro() {
+  const j = labJogo;
+  const canvas = document.getElementById("labCanvas");
+
+  if (!canvas || !j.mapa || !j.tex) return;
+
+  labMotorPreparar(canvas, j.largura, j.altura);
+
+  const figuras = [];
+  const m = j.monstro;
+
+  for (const k of j.mapa.chaves) {
+    if (!k.pego) figuras.push({ x: k.x, y: k.y, fig: j.figuras.chave, alt: 0.2, z: 0.3 + Math.sin(j.tempo * 2.2 + k.x) * 0.03, brilho: 0.25 + Math.sin(j.tempo * 4) * 0.15 });
+  }
+
+  for (const p of j.mapa.pilhas) {
+    if (!p.pego) figuras.push({ x: p.x, y: p.y, fig: j.figuras.pilha, alt: 0.18, z: 0.02, luminoso: false });
+  }
+
+  figuras.push(...labFigurasDasIscas(j));
+
+  if (m) figuras.push({ x: m.x, y: m.y, fig: j.figuras.criatura, alt: 0.98 + Math.sin(j.tempo * 1.7) * 0.015, z: 0, claridade: j.estado === "susto" ? 0.5 : 0.1 });
+
+  let balanco = j.balanco;
+  let luz = labLuzDaLanterna(j);
+
+  if (j.estado === "susto") {
+    balanco = (Math.random() - 0.5) * 3.2;
+    luz = Math.random() < 0.5 ? 1.6 : 0.5;
+  }
+
+  labRenderizar({ mapa: j.mapa, x: j.x, y: j.y, ang: j.ang, balanco, olho: 0.5 + j.z * LAB.pulo.efeitoNaCamera, lanterna: luz, tex: j.tex, figuras, moveis: j.mapa.moveis, modelosDeMoveis: j.modelosDeMoveis, tempo: j.tempo });
+
+  labDesenharHud();
+}
+
+let labVinhetaCache = { w: 0, h: 0, grad: null };
+
+// Desenha o HUD por cima do mundo: vinheta escura, pulso vermelho do medo, granulado de filme, chaves e a mensagem de aviso.
+function labDesenharHud() {
+  const j = labJogo;
+  const camada = document.getElementById("labHudCanvas");
+
+  if (!camada || !camada.getContext) return;
+
+  const g = camada.getContext("2d");
+  const dpr = j.dpr;
+  const cw = camada.width / dpr;
+  const ch = camada.height / dpr;
+
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, cw, ch);
+
+  // vinheta escura nas bordas (mais forte com a lanterna apagada)
+  if (labVinhetaCache.w !== cw || labVinhetaCache.h !== ch) {
+    const grad = g.createRadialGradient(cw / 2, ch * 0.54, Math.min(cw, ch) * 0.28, cw / 2, ch * 0.54, Math.hypot(cw, ch) * 0.58);
+
+    grad.addColorStop(0, "rgba(0,0,0,0)");
+    grad.addColorStop(1, "rgba(0,0,0,0.5)");
+    labVinhetaCache = { w: cw, h: ch, grad };
+  }
+
+  g.fillStyle = labVinhetaCache.grad;
+  g.fillRect(0, 0, cw, ch);
+
+  labDesenharFresta(g, cw, ch, j);
+
+  // pulso vermelho do medo (acompanha o batimento)
+  const pulso = j.perigo * (0.35 + 0.65 * Math.max(0, Math.sin(j.tempo * (5 + j.perigo * 7))));
+
+  if (pulso > 0.02) {
+    const v = g.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.25, cw / 2, ch / 2, Math.hypot(cw, ch) * 0.6);
+
+    v.addColorStop(0, "rgba(120,0,0,0)");
+    v.addColorStop(1, `rgba(150,0,0,${(pulso * 0.55).toFixed(3)})`);
+    g.fillStyle = v;
+    g.fillRect(0, 0, cw, ch);
+  }
+
+  if (j.estado === "susto") {
+    // o rosto enche a tela, treme e pisca em vermelho
+    const t = Math.max(0, Math.min(1, 1 - j.susto / 1.15));
+    const rosto = j.figuras && j.figuras.rosto;
+
+    if (rosto && Math.random() > 0.12) {
+      const altura = ch * (0.7 + t * 0.9);
+      const largura = altura * (rosto.width / rosto.height);
+      const tremor = 6 + t * 14;
+
+      g.globalAlpha = Math.min(1, t * 6);
+      g.drawImage(rosto, cw / 2 - largura / 2 + (Math.random() - 0.5) * tremor, ch * 0.48 - altura / 2 + (Math.random() - 0.5) * tremor, largura, altura);
+      g.globalAlpha = 1;
+    }
+
+    g.fillStyle = `rgba(170,0,0,${(0.18 + Math.random() * 0.3).toFixed(2)})`;
+    g.fillRect(0, 0, cw, ch);
+
+    return;
+  }
+
+  // granulado de filme (muito leve)
+  g.fillStyle = "rgba(255,255,255,0.025)";
+
+  for (let i = 0; i < 40; i++) g.fillRect(Math.random() * cw, Math.random() * ch, 1.5, 1.5);
+
+  const fonte = "ui-monospace, Menlo, Consolas, monospace";
+  const pad = 12;
+  const largBarra = Math.min(150, cw * 0.32);
+
+  g.textBaseline = "top";
+  g.textAlign = "left";
+  g.font = `bold 13px ${fonte}`;
+  g.fillStyle = "rgba(230,220,200,0.9)";
+  g.fillText(traduzir("hud.nivel", { n: j.nivel }), pad, pad);
+
+  const barra = (y, valor, cor, rotulo) => {
+    g.fillStyle = "rgba(0,0,0,0.55)";
+    g.fillRect(pad, y, largBarra, 8);
+    g.fillStyle = cor;
+    g.fillRect(pad, y, largBarra * Math.max(0, Math.min(1, valor)), 8);
+    g.strokeStyle = "rgba(255,255,255,0.25)";
+    g.strokeRect(pad + 0.5, y + 0.5, largBarra - 1, 7);
+    g.font = `11px ${fonte}`;
+    g.fillStyle = "rgba(230,220,200,0.75)";
+    g.fillText(rotulo, pad + largBarra + 8, y - 1);
+  };
+
+  barra(pad + 22, j.bateria / LAB.lanterna.bateriaMax, j.bateria < LAB.lanterna.fracaAbaixoDe ? "#d9482b" : "#e8c95a", traduzir("labirinto.lanterna"));
+  barra(pad + 38, j.folego / LAB.jogador.folegoMax, j.exausto ? "#b03a2e" : "#6bb0d6", traduzir("labirinto.folego"));
+
+  g.fillStyle = "rgba(230,220,200,0.8)";
+  g.font = `11px ${fonte}`;
+  g.fillText(traduzir("labirinto.iscas", { n: j.iscas }), pad, pad + 54);
+
+  // chaves
+  const total = j.chavesTotal;
+  const x0 = cw / 2 - (total * 26) / 2;
+
+  for (let i = 0; i < total; i++) {
+    const cx = x0 + i * 26 + 13;
+    const cy = pad + 10;
+    const ativa = i < j.chaves;
+
+    g.strokeStyle = ativa ? "#f2c94c" : "rgba(255,255,255,0.28)";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(cx - 4, cy, 4.5, 0, Math.PI * 2);
+    g.moveTo(cx, cy);
+    g.lineTo(cx + 9, cy);
+    g.moveTo(cx + 6, cy);
+    g.lineTo(cx + 6, cy + 4);
+    g.moveTo(cx + 9, cy);
+    g.lineTo(cx + 9, cy + 3);
+    g.stroke();
+  }
+
+  g.lineWidth = 1;
+
+  // mensagem
+  if (j.mensagem) {
+    const alfa = Math.min(1, j.mensagem.resta / 0.5);
+
+    g.textAlign = "center";
+    g.font = `bold ${cw < 520 ? 15 : 18}px ${fonte}`;
+    g.fillStyle = `rgba(0,0,0,${(0.6 * alfa).toFixed(2)})`;
+    g.fillText(j.mensagem.texto(), cw / 2 + 1, ch * 0.2 + 1);
+    g.fillStyle = `rgba(245,235,210,${alfa.toFixed(2)})`;
+    g.fillText(j.mensagem.texto(), cw / 2, ch * 0.2);
+  }
+}
+//@@ARQUIVO js/labirinto/jogo/tamanho-e-laco.js
+/* js/labirinto/jogo/tamanho-e-laco.js
+   LABIRINTO SOMBRIO: tamanho do desenho (acompanha a tela, com limite), qualidade automática e o laço de animação.
+*/
+
+// ----- Tamanho do desenho: acompanha a tela, com limite; a qualidade cai sozinha se o aparelho não der conta -----
+
+// Ajusta o tamanho do desenho à tela, com um limite.
+function labAjustarTamanho() {
+  const canvas = document.getElementById("labCanvas");
+  const tela = document.getElementById("labirintoScreen");
 
   if (!canvas || !tela) return;
 
   const larguraDaTela = tela.clientWidth || window.innerWidth || 640;
   const alturaDaTela = tela.clientHeight || window.innerHeight || 360;
+  const proporcao = larguraDaTela / Math.max(1, alturaDaTela);
   const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
-  const j = ruaJogo;
+  const q = labJogo.qualidade || 1;
+  const alvo = alturaDaTela * Math.min(dpr, 1.5) * q;
+  const altura = Math.round(Math.max(LAB.tela.alturaInterna * Math.min(1, q + 0.25), Math.min(LAB.tela.alturaMaxima, alvo)));
 
-  canvas.width = Math.round(larguraDaTela * dpr);
-  canvas.height = Math.round(alturaDaTela * dpr);
-  j.largura = canvas.width;
-  j.altura = canvas.height;
-  j.dpr = dpr;
-  j.cx = canvas.width / 2;
-  j.horizonte = canvas.height * 0.33;
-  j.chao = canvas.height * 0.86;
-  j.S = Math.min(canvas.width * 0.125, canvas.height * 0.17);
-}
+  labJogo.altura = altura;
+  labJogo.largura = Math.max(200, Math.min(LAB.tela.larguraMaxima, Math.round(altura * proporcao)));
+  labJogo.dpr = dpr;
 
-// p = 1 junto do jogador e diminui com a distância
-function ruaEscala(z) {
-  return RUA.distanciaFocal / (Math.max(-RUA.distanciaFocal * 0.8, z) + RUA.distanciaFocal);
-}
+  const camada = document.getElementById("labHudCanvas");
 
-function ruaPonto(x, z) {
-  const j = ruaJogo;
-  const p = ruaEscala(z);
-
-  return { x: j.cx + x * p * j.S, y: j.horizonte + (j.chao - j.horizonte) * p, p };
-}
-
-// ----- Controles -----
-
-function ruaComando(acao) {
-  const j = ruaJogo;
-
-  if (j.estado !== "jogando" || !j.e) return;
-
-  if (acao === "esquerda") ruaMudarPista(j.e, -1);
-  else if (acao === "direita") ruaMudarPista(j.e, 1);
-  else if (acao === "cima") ruaPular(j.e);
-  else if (acao === "baixo") ruaAbaixar(j.e);
-}
-
-function ruaTecla(evento) {
-  if (!ruaTelaAberta()) return;
-
-  const k = evento.key;
-  const mapa = { ArrowLeft: "esquerda", a: "esquerda", A: "esquerda", ArrowRight: "direita", d: "direita", D: "direita", ArrowUp: "cima", w: "cima", W: "cima", " ": "cima", ArrowDown: "baixo", s: "baixo", S: "baixo" };
-
-  if (k === "p" || k === "P" || k === "Escape") {
-    if (ruaJogo.estado === "jogando") ruaPausar();
-    else if (ruaJogo.estado === "pausado") ruaRetomar();
-
-    return;
+  if (camada) {
+    camada.width = Math.round(larguraDaTela * dpr);
+    camada.height = Math.round(alturaDaTela * dpr);
   }
 
-  if (!mapa[k] || ruaJogo.estado !== "jogando") return;
-
-  ruaComando(mapa[k]);
-
-  if (typeof evento.preventDefault === "function") evento.preventDefault();
+  labVinhetaCache = { w: 0, h: 0, grad: null };
 }
 
-function ruaLigarEntrada() {
-  if (ruaJogo.entradaLigada) return;
+// Baixa ou sobe a qualidade sozinha conforme a velocidade dos quadros.
+function labAjustarQualidade(instante) {
+  const j = labJogo;
 
-  ruaJogo.entradaLigada = true;
-  document.addEventListener("keydown", ruaTecla);
+  if (!j.medida) j.medida = { n: 0, soma: 0, ultimo: 0, calma: 0 };
 
-  const tela = document.getElementById("ruaScreen");
+  const m = j.medida;
+  const passou = m.ultimo ? instante - m.ultimo : 0;
 
-  if (!tela) return;
+  m.ultimo = instante;
 
-  // Deslizar o dedo: esquerda, direita, cima (pular) e baixo (cair rápido). Um toque rápido também pula
-  const LIMITE = 26;
+  if (passou <= 0 || passou > 250) return;
 
-  tela.addEventListener("pointerdown", (ev) => {
-    if (ruaJogo.estado !== "jogando") return;
-    if (ev.target && ev.target.closest && ev.target.closest("button")) return;
+  m.n++;
+  m.soma += passou;
 
-    ruaJogo.toque = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, feito: false };
-  });
+  if (m.n < 40) return;
 
-  tela.addEventListener("pointermove", (ev) => {
-    const t = ruaJogo.toque;
+  const media = m.soma / m.n;
 
-    if (!t || t.id !== ev.pointerId || t.feito) return;
+  m.n = 0;
+  m.soma = 0;
 
-    const dx = ev.clientX - t.x;
-    const dy = ev.clientY - t.y;
+  const atual = j.qualidade || 1;
+  let nova = atual;
 
-    if (Math.abs(dx) < LIMITE && Math.abs(dy) < LIMITE) return;
+  if (media > 26) {
+    nova = Math.max(LAB.tela.qualidadeMinima, atual * 0.85);
+    m.calma = 0;
+  } else if (media < 17.5 && ++m.calma >= 5) {
+    nova = Math.min(1, atual * 1.12);
+    m.calma = 0;
+  } else if (media >= 17.5) {
+    m.calma = 0;
+  }
 
-    t.feito = true;
-    ruaComando(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "esquerda" : "direita") : dy < 0 ? "cima" : "baixo");
-  });
-
-  for (const nome of ["pointerup", "pointercancel"]) {
-    tela.addEventListener(nome, (ev) => {
-      const t = ruaJogo.toque;
-
-      if (t && t.id === ev.pointerId && !t.feito && nome === "pointerup") ruaComando("cima");
-
-      ruaJogo.toque = null;
-    });
+  if (Math.abs(nova - atual) > 0.01) {
+    j.qualidade = nova;
+    labAjustarTamanho();
   }
 }
 
 // ----- Laço -----
 
-function ruaLaco(instante) {
-  const j = ruaJogo;
+// Um quadro do laço de animação.
+function labLaco(instante) {
+  const j = labJogo;
 
-  if (j.estado !== "jogando") {
+  if (j.estado !== "jogando" && j.estado !== "susto") {
     j.quadroPedido = 0;
 
     return;
   }
 
-  const dt = Math.min(0.033, Math.max(0, (instante - j.ultimoInstante) / 1000));
+  const dt = Math.min(0.05, Math.max(0, (instante - j.ultimoInstante) / 1000));
 
   j.ultimoInstante = instante;
 
   try {
-    ruaPasso(j.e, dt);
+    labAjustarQualidade(instante);
 
-    // depois de bater, mostra a queda em câmera lenta antes da tela final
-    if (j.e.estado === "fim" && ruaAnimaFim(j.e, dt)) {
-      j.e.eventos = [];
-      ruaTerminar();
+    if (j.estado === "jogando") {
+      labAtualizar(j, dt);
+    } else {
+      j.tempo += dt;
+      j.susto -= dt;
 
-      return;
+      if (j.susto <= 0) {
+        labTerminar(false, true);
+      }
     }
 
-    for (const ev of j.e.eventos) ruaSom(ev);
-
-    j.e.eventos = [];
-    ruaDesenhar();
+    labDesenharQuadro();
   } catch (erro) {
     console.error(erro);
     j.estado = "pausado";
-    ruaMostrarPainel("pausa");
+    labMostrarPainel("pausa");
 
     return;
   }
 
-  j.quadroPedido = requestAnimationFrame(ruaLaco);
+  if (j.estado === "jogando" || j.estado === "susto") j.quadroPedido = requestAnimationFrame(labLaco);
 }
 
-function ruaIniciarLaco() {
-  if (ruaJogo.quadroPedido) cancelAnimationFrame(ruaJogo.quadroPedido);
+// Liga o laço de animação.
+function labIniciarLaco() {
+  if (labJogo.quadroPedido) cancelAnimationFrame(labJogo.quadroPedido);
 
-  ruaJogo.ultimoInstante = performance.now();
-  ruaJogo.quadroPedido = requestAnimationFrame(ruaLaco);
+  labJogo.ultimoInstante = performance.now();
+  labJogo.quadroPedido = requestAnimationFrame(labLaco);
 }
+//@@ARQUIVO js/labirinto/jogo/telas.js
+/* js/labirinto/jogo/telas.js
+   LABIRINTO SOMBRIO: telas de início, pausa, vitória e derrota; começar nível, pausar, retomar e terminar; captura do mouse.
+*/
 
 // ----- Telas: início, pausa e fim -----
 
-function ruaTelaAberta() {
-  const tela = document.getElementById("ruaScreen");
+// A tela do labirinto está aberta (visível)?
+function labTelaAberta() {
+  const tela = document.getElementById("labirintoScreen");
 
   return Boolean(tela) && !tela.classList.contains("hidden");
 }
 
-function ruaEhToque() {
+// O aparelho é de toque?
+function labEhToque() {
   try {
     return Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
   } catch (erro) {
@@ -3235,76 +4862,92 @@ function ruaEhToque() {
   }
 }
 
-function ruaMostrarPainel(modo) {
-  const j = ruaJogo;
-  const painel = document.getElementById("ruaPainel");
+// Mostra o painel de início, pausa, vitória ou derrota (ou nenhum).
+function labMostrarPainel(modo) {
+  const j = labJogo;
+  const painel = document.getElementById("labPainel");
 
   if (!painel) return;
+
+  if (modo !== null) j.painel = modo;
 
   painel.classList.toggle("hidden", modo === null);
 
   const mostrar = {
-    ruaSubtitulo: modo === "inicio",
-    ruaControles: modo === "inicio" || modo === "pausa",
-    ruaResultado: modo === "fim",
-    ruaComecarBtn: modo === "inicio",
-    ruaRetomarBtn: modo === "pausa",
-    ruaNovaBtn: modo === "pausa" || modo === "fim",
+    labSubtitulo: modo === "inicio",
+    labControles: modo === "inicio" || modo === "pausa",
+    labResultado: modo === "vitoria" || modo === "derrota",
+    labComecarBtn: modo === "inicio",
+    labRetomarBtn: modo === "pausa",
+    labProximoBtn: modo === "vitoria",
+    labTentarBtn: modo === "derrota",
+    labNovaBtn: modo === "pausa" || modo === "vitoria",
   };
 
   for (const [id, visivel] of Object.entries(mostrar)) document.getElementById(id)?.classList.toggle("hidden", !visivel);
 
-  const titulo = document.getElementById("ruaTitulo");
+  const titulo = document.getElementById("labTitulo");
 
   if (titulo) {
-    const [chave, texto] = modo === "fim" ? ["rua.bateu", traduzir("rua.bateu")] : modo === "pausa" ? ["tiro.pausado", traduzir("tiro.pausado")] : ["rua.titulo", traduzir("rua.titulo")];
+    const titulos = {
+      vitoria: ["labirinto.escapou", traduzir("labirinto.escapou")],
+      derrota: ["labirinto.pego", traduzir("labirinto.pego")],
+      pausa: ["tiro.pausado", traduzir("tiro.pausado")],
+      inicio: ["labirinto.titulo", traduzir("labirinto.titulo")],
+    };
+    const [chave, texto] = titulos[modo] || titulos.inicio;
 
     titulo.setAttribute("data-i18n", chave);
     titulo.textContent = texto;
   }
 
-  const controles = document.getElementById("ruaControles");
+  const controles = document.getElementById("labControles");
 
-  if (controles) controles.textContent = ruaEhToque() ? traduzir("rua.controlesToque") : traduzir("rua.controlesPc");
+  if (controles) controles.textContent = labEhToque() ? traduzir("labirinto.controlesToque") : traduzir("labirinto.controlesPc");
 
-  const resultado = document.getElementById("ruaResultado");
+  const resultado = document.getElementById("labResultado");
 
-  if (resultado && j.e && modo === "fim") {
-    const e = j.e;
-    const quem = { lixeira: "rua.bateuLixeira", pedestre: "rua.bateuPedestre", poste: "rua.bateuPoste", carro: "rua.bateuCarro", caminhao: "rua.bateuCaminhao", barreira: "rua.bateuBarreira", buraco: "rua.bateuBuraco", moto: "rua.bateuMoto", robo: "rua.bateuRobo" };
-    const textos = {
-      "rua.bateuLixeira": traduzir("rua.bateuLixeira"),
-      "rua.bateuPedestre": traduzir("rua.bateuPedestre"),
-      "rua.bateuPoste": traduzir("rua.bateuPoste"),
-      "rua.bateuCarro": traduzir("rua.bateuCarro"),
-      "rua.bateuCaminhao": traduzir("rua.bateuCaminhao"),
-      "rua.bateuBarreira": traduzir("rua.bateuBarreira"),
-      "rua.bateuBuraco": traduzir("rua.bateuBuraco"),
-      "rua.bateuMoto": traduzir("rua.bateuMoto"),
-      "rua.bateuRobo": traduzir("rua.bateuRobo"),
-    };
-    const linhas = [textos[quem[e.batida]] || "", traduzir("rua.resultado", { p: ruaPontos(e), m: Math.floor(e.dist), c: e.moedasColetadas })];
-
-    linhas.push(j.novoRecorde ? traduzir("rua.novoRecorde", { n: j.melhor }) : traduzir("rua.recorde", { n: j.melhor }));
-    resultado.textContent = linhas.join(" ").trim();
+  if (resultado && j.resultado) {
+    resultado.textContent = modo === "vitoria"
+      ? traduzir("labirinto.resultadoVitoria", { n: j.resultado.nivel, t: labFormatarTempo(j.resultado.tempo) })
+      : traduzir("labirinto.resultadoDerrota", { n: j.resultado.nivel, r: j.melhor });
   }
 
-  document.getElementById("ruaPausaBtn")?.classList.toggle("hidden", modo !== null);
+  document.getElementById("labPausaBtn")?.classList.toggle("hidden", modo !== null);
+  document.getElementById("labToque")?.classList.toggle("hidden", modo !== null);
 
-  const primeiro = document.getElementById(modo === "pausa" ? "ruaRetomarBtn" : modo === "fim" ? "ruaNovaBtn" : "ruaComecarBtn");
+  const primeiro = document.getElementById(modo === "pausa" ? "labRetomarBtn" : modo === "vitoria" ? "labProximoBtn" : modo === "derrota" ? "labTentarBtn" : "labComecarBtn");
 
   if (modo !== null && primeiro && typeof primeiro.focus === "function") primeiro.focus();
 }
 
-function ruaComecar() {
-  const j = ruaJogo;
+// Formata segundos como minutos:segundos.
+function labFormatarTempo(s) {
+  const t = Math.max(0, Math.floor(s));
 
-  ruaAjustarTamanho();
-  j.e = ruaNovoEstado(Math.floor(Math.random() * 1e9));
-  j.novoRecorde = false;
-  j.toque = null;
-  j.estado = "jogando";
-  ruaMostrarPainel(null);
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+}
+
+// Pede para o navegador prender o mouse (olhar com o mouse no computador).
+function labPedirMouse() {
+  const canvas = document.getElementById("labCanvas");
+
+  if (labEhToque()) return;
+
+  try {
+    if (canvas && canvas.requestPointerLock) canvas.requestPointerLock();
+  } catch (erro) {
+    // sem pointer lock: setas e Q/E giram
+  }
+}
+
+// Começa o nível dado a partir do painel.
+function labComecarNivel(nivel) {
+  labGarantirRecursos();
+  labNovoNivel(nivel);
+  labAjustarTamanho();
+  labJogo.estado = "jogando";
+  labMostrarPainel(null);
 
   try {
     liberarAudioSintetizado();
@@ -3312,314 +4955,135 @@ function ruaComecar() {
     // o som é um extra
   }
 
-  ruaIniciarLaco();
+  labAviso(() => (nivel === 1 ? traduzir("labirinto.dicaInicio", { n: labJogo.chavesTotal }) : traduzir("labirinto.dicaNivel", { n: labJogo.chavesTotal })), 4);
+  labIniciarLaco();
+  labPedirMouse();
 }
 
-function ruaPausar() {
-  if (ruaJogo.estado !== "jogando") return;
+// Pausa a partida.
+function labPausar() {
+  if (labJogo.estado !== "jogando") return;
 
-  ruaJogo.estado = "pausado";
-  ruaJogo.toque = null;
-  ruaMostrarPainel("pausa");
-}
+  labJogo.estado = "pausado";
+  labLimparEntrada();
 
-function ruaRetomar() {
-  if (ruaJogo.estado !== "pausado") return;
-
-  ruaJogo.estado = "jogando";
-  ruaMostrarPainel(null);
-  ruaIniciarLaco();
-}
-
-function ruaTerminar() {
-  const j = ruaJogo;
-  const pontos = ruaPontos(j.e);
-
-  j.estado = "fim";
-  j.toque = null;
-
-  if (pontos > j.melhor) {
-    j.melhor = pontos;
-    j.novoRecorde = pontos > 0;
-    ruaSalvarMelhor(pontos);
+  try {
+    if (document.exitPointerLock) document.exitPointerLock();
+  } catch (erro) {
+    // nada a soltar
   }
 
-  ruaDesenhar();
-  ruaMostrarPainel("fim");
+  labMostrarPainel("pausa");
 }
 
-function abrirRua() {
-  const tela = document.getElementById("ruaScreen");
+// Volta da pausa.
+function labRetomar() {
+  if (labJogo.estado !== "pausado") return;
+
+  labJogo.estado = "jogando";
+  labMostrarPainel(null);
+  labIniciarLaco();
+  labPedirMouse();
+}
+
+// Encerra a partida (vitória ou derrota), grava o melhor nível e mostra o painel de fim.
+function labTerminar(vitoria, jaNoSusto) {
+  const j = labJogo;
+
+  j.estado = "fim";
+  labLimparEntrada();
+
+  try {
+    if (document.exitPointerLock) document.exitPointerLock();
+  } catch (erro) {
+    // nada a soltar
+  }
+
+  j.resultado = { nivel: j.nivel, tempo: j.tempoDeNivel };
+
+  if (vitoria) {
+    labSomVitoria();
+
+    if (j.nivel > j.melhor) {
+      j.melhor = j.nivel;
+      labSalvarMelhor(j.melhor);
+    }
+  }
+
+  labDesenharQuadro();
+  labMostrarPainel(vitoria ? "vitoria" : "derrota");
+}
+//@@ARQUIVO js/labirinto/jogo/abrir.js
+/* js/labirinto/jogo/abrir.js
+   LABIRINTO SOMBRIO: abrir e fechar a tela do labirinto e a preparação feita uma vez ao carregar a página.
+*/
+
+// Abre a tela do labirinto (chamada pela escolha de jogos).
+function abrirLabirinto() {
+  const tela = document.getElementById("labirintoScreen");
 
   if (!tela) return;
 
-  ruaLigarEntrada();
+  labLigarEntrada();
+  labGarantirRecursos();
   tela.classList.remove("hidden");
-  ruaJogo.melhor = ruaLerMelhor();
-  ruaAjustarTamanho();
-  ruaJogo.e = ruaNovoEstado(2026);
-  ruaJogo.estado = "inicio";
-  ruaDesenhar();
-  ruaMostrarPainel("inicio");
+  labJogo.melhor = labLerMelhor();
+  labJogo.nivel = 1;
+  labNovoNivel(1);
+  labAjustarTamanho();
+  labJogo.estado = "inicio";
+  labJogo.lanterna = true;
+  labDesenharQuadro();
+  labMostrarPainel("inicio");
+  document.getElementById("labToque")?.classList.toggle("tiro-toque-visivel", labEhToque());
 }
 
-function fecharRua() {
-  const tela = document.getElementById("ruaScreen");
+// Fecha a tela do labirinto e volta à escolha de jogos.
+function fecharLabirinto() {
+  const tela = document.getElementById("labirintoScreen");
 
-  ruaJogo.estado = "parado";
+  labJogo.estado = "parado";
 
-  if (ruaJogo.quadroPedido) cancelAnimationFrame(ruaJogo.quadroPedido);
+  if (labJogo.quadroPedido) cancelAnimationFrame(labJogo.quadroPedido);
 
-  ruaJogo.quadroPedido = 0;
-  ruaJogo.toque = null;
+  labJogo.quadroPedido = 0;
+  labLimparEntrada();
+
+  try {
+    if (document.exitPointerLock) document.exitPointerLock();
+  } catch (erro) {
+    // nada a soltar
+  }
 
   if (tela) tela.classList.add("hidden");
 }
 
-function iniciarRua() {
+// Prepara o labirinto uma vez ao carregar a página: pega os elementos e liga os botões.
+function iniciarLabirinto() {
   const ligar = (id, aoClicar) => document.getElementById(id)?.addEventListener("click", aoClicar);
 
-  ligar("ruaComecarBtn", ruaComecar);
-  ligar("ruaRetomarBtn", ruaRetomar);
-  ligar("ruaNovaBtn", ruaComecar);
-  ligar("ruaPausaBtn", ruaPausar);
-  ligar("ruaSairBtn", fecharRua);
+  ligar("labComecarBtn", () => labComecarNivel(1));
+  ligar("labRetomarBtn", labRetomar);
+  ligar("labProximoBtn", () => labComecarNivel(labJogo.nivel + 1));
+  ligar("labTentarBtn", () => labComecarNivel(labJogo.nivel));
+  ligar("labNovaBtn", () => labComecarNivel(1));
+  ligar("labSairBtn", fecharLabirinto);
 
   window.addEventListener("resize", () => {
-    if (!ruaTelaAberta()) return;
+    if (!labTelaAberta()) return;
 
-    ruaAjustarTamanho();
+    labAjustarTamanho();
 
-    if (ruaJogo.estado !== "jogando") ruaDesenhar();
+    if (labJogo.estado !== "jogando") labDesenharQuadro();
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) ruaPausar();
+    if (document.hidden) labPausar();
   });
 
   if (typeof aoMudarIdioma === "function") {
     aoMudarIdioma(() => {
-      if (ruaTelaAberta() && ruaJogo.estado !== "jogando") ruaMostrarPainel(ruaJogo.estado === "pausado" ? "pausa" : ruaJogo.estado === "fim" ? "fim" : "inicio");
+      if (labTelaAberta() && labJogo.estado !== "jogando") labMostrarPainel(labJogo.estado === "pausado" ? "pausa" : labJogo.painel);
     });
   }
 }
-//@@ARQUIVO js/inicio/atualizacao.js
-/* js/inicio/atualizacao.js
-   Aviso de NOVA VERSÃO. De tempos em tempos o jogo carrega ultima-versao.js (por <script>, sem
-   rede "de programa": nada de fetch) e compara com VERSAO_DO_JOGO. Se houver versão mais nova,
-   aparece uma janelinha; "Atualizar agora" recarrega a página já com os arquivos novos.
-
-   O progresso NÃO é apagado: moedas, carros, recordes, missões e opções ficam no localStorage do
-   navegador, que a recarga não toca. Este arquivo nunca escreve nem apaga nada lá.
-
-   Sem internet (ou no app Android, que não tem o marcador) o carregamento falha em silêncio.
-*/
-
-const ATUALIZACAO = {
-  intervaloMs: 10 * 60 * 1000,     // confere de novo a cada 10 min
-  parametro: "atualizado",         // ?atualizado=4.38.0 faz o navegador buscar o index.html novo
-};
-
-const estadoDaAtualizacao = { avisada: "", adiada: "", janela: null, verificando: false };
-
-// "4.10.0" > "4.9.2"? compara número a número
-function versaoEhMaisNova(nova, atual) {
-  const a = String(nova).split(".").map((n) => parseInt(n, 10) || 0);
-  const b = String(atual).split(".").map((n) => parseInt(n, 10) || 0);
-
-  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
-    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
-  }
-
-  return false;
-}
-
-// Só interrompe o jogador na escolha de jogos (nunca no meio de uma partida)
-function jogadorEstaNoHub() {
-  const hub = document.getElementById("hubScreen");
-
-  return !!hub && !hub.classList.contains("hidden");
-}
-
-function recarregarComVersaoNova(versao) {
-  try {
-    const url = new URL(window.location.href);
-
-    url.searchParams.set(ATUALIZACAO.parametro, versao);
-    window.location.replace(url.toString());
-  } catch (erro) {
-    window.location.reload();
-  }
-}
-
-function fecharAvisoDeAtualizacao() {
-  if (estadoDaAtualizacao.janela) estadoDaAtualizacao.janela.remove();
-  estadoDaAtualizacao.janela = null;
-}
-
-function mostrarAvisoDeAtualizacao(versao) {
-  if (estadoDaAtualizacao.janela) return;
-
-  const fundo = document.createElement("div");
-  const caixa = document.createElement("div");
-  const titulo = document.createElement("h2");
-  const texto = document.createElement("p");
-  const botoes = document.createElement("div");
-  const atualizar = document.createElement("button");
-  const depois = document.createElement("button");
-
-  fundo.className = "atualizacao-fundo";
-  caixa.className = "atualizacao-caixa";
-  caixa.setAttribute("role", "alertdialog");
-  caixa.setAttribute("aria-live", "polite");
-  botoes.className = "atualizacao-botoes";
-  atualizar.type = "button";
-  depois.type = "button";
-  atualizar.className = "atualizacao-atualizar";
-  depois.className = "atualizacao-depois";
-
-  const escrever = () => {
-    titulo.textContent = traduzir("atualizacao.titulo");
-    texto.textContent = traduzir("atualizacao.texto", { versao });
-    atualizar.textContent = traduzir("atualizacao.botao");
-    depois.textContent = traduzir("atualizacao.depois");
-  };
-
-  escrever();
-  if (typeof aoMudarIdioma === "function") aoMudarIdioma(() => { if (estadoDaAtualizacao.janela) escrever(); });
-
-  atualizar.addEventListener("click", () => recarregarComVersaoNova(versao));
-  depois.addEventListener("click", () => {
-    estadoDaAtualizacao.adiada = versao;
-    fecharAvisoDeAtualizacao();
-  });
-
-  botoes.append(atualizar, depois);
-  caixa.append(titulo, texto, botoes);
-  fundo.append(caixa);
-  document.body.append(fundo);
-  estadoDaAtualizacao.janela = fundo;
-  estadoDaAtualizacao.avisada = versao;
-}
-
-// Carrega o marcador e, se houver versão mais nova, avisa
-function verificarAtualizacao() {
-  try {
-    conferirNovaVersao();
-  } catch (erro) {
-    estadoDaAtualizacao.verificando = false;     // o aviso é um extra: nunca derruba o jogo
-  }
-}
-
-function conferirNovaVersao() {
-  const e = estadoDaAtualizacao;
-
-  if (e.verificando || e.janela) return;
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
-
-  e.verificando = true;
-
-  const marcador = document.createElement("script");
-
-  marcador.src = `ultima-versao.js?t=${Date.now()}`;
-  marcador.onload = () => {
-    e.verificando = false;
-    marcador.remove();
-
-    const nova = window.ULTIMA_VERSAO_DO_JOGO;
-
-    if (!nova || !versaoEhMaisNova(nova, VERSAO_DO_JOGO)) return;
-    if (e.adiada === nova) return;                 // o jogador disse "Depois": só volta a avisar na próxima visita
-    if (!jogadorEstaNoHub()) return;               // não interrompe partida; tenta de novo na próxima checagem
-
-    mostrarAvisoDeAtualizacao(nova);
-  };
-  marcador.onerror = () => {
-    e.verificando = false;
-    marcador.remove();
-  };
-
-  const destino = document.head || document.body;
-
-  if (!destino) {
-    e.verificando = false;
-    return;
-  }
-
-  destino.append(marcador);
-}
-
-function iniciarAtualizacao() {
-  // Tira o "?atualizado=..." do endereço (o progresso não depende dele)
-  try {
-    const url = new URL(window.location.href);
-
-    if (url.searchParams.has(ATUALIZACAO.parametro)) {
-      url.searchParams.delete(ATUALIZACAO.parametro);
-      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-    }
-  } catch (erro) {
-    // endereço estranho: segue
-  }
-
-  const primeira = setTimeout(verificarAtualizacao, 2500);
-  const periodica = setInterval(verificarAtualizacao, ATUALIZACAO.intervaloMs);
-
-  // (nos testes, em Node, os temporizadores não podem segurar o processo aberto)
-  [primeira, periodica].forEach((t) => { if (t && typeof t.unref === "function") t.unref(); });
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) verificarAtualizacao();
-  });
-}
-//@@ARQUIVO js/inicio/pronto.js
-/* js/inicio/pronto.js
-   ÚLTIMO script a carregar: se chegou aqui, todos os outros já rodaram.
-   Prepara a cena inicial e libera o botão JOGAR (antes disso o menu fica
-   inerte, mostrando "Carregando…").
-*/
-
-function prepararJogo() {
-  try {
-    // Algum arquivo falhou: mantém o menu bloqueado e explica
-    if (falhasDoJogo.length) {
-      const aviso = document.getElementById("carregamentoAviso");
-      if (aviso) {
-        // A chave fica no elemento: se o idioma mudar, o texto acompanha
-        aviso.setAttribute("data-i18n", "carregamento.falha");
-        aviso.textContent = traduzir("carregamento.falha");
-      }
-      return;
-    }
-
-    const rotuloVersao = document.getElementById("versaoDoJogo");
-    const mostrarVersao = () => {
-      if (rotuloVersao) rotuloVersao.textContent = traduzir("menu.versao", { versao: VERSAO_DO_JOGO });
-    };
-
-    mostrarVersao();
-    aoMudarIdioma(mostrarVersao);
-    atualizarUnidadesNoHud();
-
-    if (typeof iniciarOpcoes === "function") iniciarOpcoes();
-    if (typeof iniciarControle === "function") iniciarControle();
-    if (typeof iniciarTiro === "function") iniciarTiro();
-    if (typeof iniciarDefesa === "function") iniciarDefesa();
-    if (typeof iniciarInvestidor === "function") iniciarInvestidor();
-    if (typeof iniciarLabirinto === "function") iniciarLabirinto();
-    if (typeof iniciarRua === "function") iniciarRua();
-    if (typeof iniciarAtualizacao === "function") iniciarAtualizacao();
-    if (typeof iniciarHub === "function") iniciarHub();
-    if (typeof iniciarSelecaoDeCarro === "function") iniciarSelecaoDeCarro();
-    if (typeof iniciarMissoes === "function") iniciarMissoes();
-    if (typeof iniciarOficina === "function") iniciarOficina();
-    if (typeof iniciarLayout === "function") iniciarLayout();
-    if (typeof iniciarCena === "function") iniciarCena();
-
-    window.jogoPronto = true;
-    document.body.classList.remove("carregando");
-  } catch (erro) {
-    mostrarErroNaTela(traduzir("erro.preparar"), erro);
-  }
-}
-
-prepararJogo();
