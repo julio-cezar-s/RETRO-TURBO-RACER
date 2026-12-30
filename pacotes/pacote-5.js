@@ -3300,7 +3300,7 @@ function iniciarDefesa() {
 /* js/defesa/vista.js
    CÂMERA INCLINADA da defesa de torres (4.42.0). O chão é visto de cima, mas achatado na vertical (visão 3/4, como nos
    jogos de torre clássicos); torres e robôs ficam EM PÉ sobre o chão, vistos de frente, desenhados em
-   torres-desenho.js e robos-desenho.js. O mundo do jogo (colunas, linhas, caminho, alcances) continua o mesmo: só
+   torres-desenho.js e robos-desenho/. O mundo do jogo (colunas, linhas, caminho, alcances) continua o mesmo: só
    muda como ele é projetado na tela.
 
    Projeção:   tela.x = ox + x * cel      tela.y = oy + y * cel * inclinacao
@@ -4113,11 +4113,9 @@ function defesaTorreApoio(ctx, t, cx, cy, cel, n, cor) {
     defesaCirculo(ctx, cx + cel * 0.27, cy + cel * 0.32, cel * 0.03, Math.sin(tempo * 6) > 0 ? "#ff3b3b" : "#5a1a1a");
   }
 }
-//@@ARQUIVO js/defesa/robos-desenho.js
-/* js/defesa/robos-desenho.js
-   ROBÔS EM PÉ (câmera inclinada, 4.42.0), vistos de lado/de frente. O desenho é feito num sistema local com a origem nos
-   PÉS do robô (y negativo sobe) e o robô "olhando" para +x; quando anda para a esquerda o desenho é espelhado, e
-   quando anda para cima ou para baixo na tela aparece de frente (olhos no meio).
+//@@ARQUIVO js/defesa/robos-desenho/pecas.js
+/* js/defesa/robos-desenho/pecas.js
+   PEÇAS DE AÇO dos robôs: pinça, perna articulada e corpo oval (usadas pelos desenhos de cada tipo).
 */
 
 // Pinça de aço: duas garras curvas que se abrem e fecham (abre: 0 = fechada, 1 = bem aberta)
@@ -4253,329 +4251,355 @@ function defesaOval(ctx, x, y, rx, ry, cor, contorno, linha = 1.5) {
     for (const a of [0.2, 0.5, 0.8]) defesaCirculo(ctx, x + Math.cos(Math.PI * a) * rx * 0.78, y + Math.sin(Math.PI * a) * ry * 0.78, Math.max(0.8, rx * 0.035), "#cfd8ee");
   }
 }
+//@@ARQUIVO js/defesa/robos-desenho/voadores.js
+/* js/defesa/robos-desenho/voadores.js
+   Desenho dos robôs que voam: o batedor (drone) e o zangão (voador blindado). Recebem o contexto comum c montado em desenhar.js.
+*/
 
-// Altura aproximada de cada robô (em raios), para a barra de vida
-const DEFESA_ALTURA_DOS_ROBOS = { batedor: 2.6, zangao: 2.4, soldado: 2.8, tanque: 2.5, chefe: 3.3, escudeiro: 2.8, curandeiro: 2.8, fantasma: 2.9, divisor: 2.3, filhote: 2.1 };
+// Batedor: drone com corpo redondo, dois rotores girando, pinças recolhidas e antena com luz.
+function defesaRoboBatedor(ctx, r, c) {
+  const { t, rad, cor, olho, altura, ex } = c;
 
-function defesaDesenharRobo(ctx, r, cel, ox, oy) {
-  const modelo = DEFESA_ROBOS[r.tipo];
-  const k = DEFESA_VISTA.inclinacao;
-  const t = defesaJogo.relogio;
-  const x = ox + r.x * cel;
-  const y = oy + r.y * cel * k;
-  const rad = modelo.raio * cel;
-  const frio = r.lentoTempo > 0;
-  const cor = r.cor || modelo.cor;
-  const olho = frio ? "#bff0ff" : "#ff2e63";
-  const passo = r.d * 3.2 + r.fase;
-  const cosA = Math.cos(r.ang);
-  const lado = cosA < 0 ? -1 : 1;
-  const frontal = Math.abs(cosA) < 0.35 ? 0 : 1;          // andando para cima/baixo: olhos no meio
-  const voa = Boolean(modelo.voa);
-  const altura = voa ? rad * (1.2 + 0.12 * Math.sin(t * 5 + r.fase)) : 0;
-  const trote = voa ? 0 : Math.abs(Math.sin(passo)) * rad * 0.07;
+  // drone: corpo redondo flutuando, dois rotores girando nos lados
+  const cy = -altura - rad * 0.6;
 
-  // sombra no chão (menor e mais fraca para quem voa)
-  defesaNoChao(ctx, x, y, () => {
-    if (voa) defesaSombraSuave(ctx, 0, 0, rad * 0.9, 0.32);
-    else defesaSombraSuave(ctx, rad * 0.1, rad * 0.1, rad * 1.5, 0.55);
-  });
+  for (const lx of [-1, 1]) {
+    const px = lx * rad * 0.95;
+    const py = cy - rad * 0.2;
+    const giro = Math.sin(t * 40 + lx) * 0.5 + 0.5;
 
-  ctx.save();
-  ctx.globalAlpha = r.oculto ? 0.2 + 0.08 * Math.sin(t * 14) : modelo.furtivo ? 0.9 : 1;     // furtivo: some e reaparece
-  ctx.translate(x, y);
-  ctx.scale(lado, 1);
-  defesaRotacao = 0;
-
-  const ex = frontal ? 1 : 0;                              // 1: olhos para a frente (+x), 0: de frente para quem joga
-
-  if (r.tipo === "batedor") {
-    // drone: corpo redondo flutuando, dois rotores girando nos lados
-    const cy = -altura - rad * 0.6;
-
-    for (const lx of [-1, 1]) {
-      const px = lx * rad * 0.95;
-      const py = cy - rad * 0.2;
-      const giro = Math.sin(t * 40 + lx) * 0.5 + 0.5;
-
-      defesaLinha(ctx, 0, cy, px, py, rad * 0.14, "#2a3350");
-      ctx.fillStyle = "rgba(190,215,255,0.25)";
-      ctx.beginPath();
-      ctx.ellipse(px, py - rad * 0.05, rad * 0.62, rad * 0.16, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = `rgba(235,244,255,${0.55 + giro * 0.4})`;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(px - rad * 0.55 * (0.4 + giro * 0.6), py - rad * 0.05);
-      ctx.lineTo(px + rad * 0.55 * (0.4 + giro * 0.6), py - rad * 0.05);
-      ctx.stroke();
-    }
-
-    // pinças recolhidas embaixo, como o trem de pouso de um drone
-    for (const lx of [-1, 1]) {
-      defesaPerna(ctx, lx * rad * 0.3, cy + rad * 0.45, lx * rad * 0.55, cy + rad * 1.05 + Math.sin(t * 4 + lx) * rad * 0.06, rad * 0.14 * lx, rad * 0.1, "#1f2740", 0.25 + 0.2 * Math.sin(t * 5 + lx));
-    }
-
-    defesaCirculo(ctx, 0, cy, rad * 0.64, cor, "#14301f", 1.5);
-    defesaOlho(ctx, rad * 0.3 * ex, cy - rad * 0.02, rad * 0.22, olho);
-
-    // antena com luz piscando e um facho de busca para o chão
-    defesaLinha(ctx, -rad * 0.2, cy - rad * 0.6, -rad * 0.45, cy - rad * 1.1, Math.max(1, rad * 0.06), "#9fb4d8");
-    defesaCirculo(ctx, -rad * 0.45, cy - rad * 1.1, rad * 0.09, Math.sin(t * 9 + r.fase) > 0 ? "#ff5470" : "#5a2030");
-    ctx.fillStyle = "rgba(255,255,200,0.1)";
+    defesaLinha(ctx, 0, cy, px, py, rad * 0.14, "#2a3350");
+    ctx.fillStyle = "rgba(190,215,255,0.25)";
     ctx.beginPath();
-    ctx.moveTo(rad * 0.2, cy + rad * 0.5);
-    ctx.lineTo(rad * 0.9, -altura * 0.1);
-    ctx.lineTo(-rad * 0.3, -altura * 0.1);
-    ctx.closePath();
+    ctx.ellipse(px, py - rad * 0.05, rad * 0.62, rad * 0.16, 0, 0, Math.PI * 2);
     ctx.fill();
-  } else if (r.tipo === "zangao") {
-    // voador blindado: asas batendo, corpo em gota e ferrão
-    const cy = -altura - rad * 0.55;
-    const bate = Math.sin(t * 22 + r.fase);
-
-    ctx.fillStyle = "rgba(190,220,255,0.45)";
-    for (const [dx, esc] of [[-0.25, 0.8], [0.1, 1]]) {
-      ctx.beginPath();
-      ctx.ellipse(dx * rad, cy - rad * (0.55 + 0.15 * bate), rad * 0.9 * esc, rad * (0.22 + 0.2 * Math.abs(bate)), -0.15, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    defesaLinha(ctx, -rad * 0.9, cy + rad * 0.05, -rad * 1.35, cy + rad * 0.25, rad * 0.16, "#2a3350");
-    for (const lx of [-0.5, 0, 0.5]) {
-      defesaPerna(ctx, lx * rad, cy + rad * 0.35, lx * rad * 1.2 + rad * 0.15, cy + rad * 1.0 + Math.sin(t * 6 + lx * 4) * rad * 0.07, rad * 0.1, rad * 0.09, "#3a2410", 0.3);
-    }
-
-    defesaOval(ctx, 0, cy, rad * 1.0, rad * 0.6, cor, "#3a2410", 1.5);
-    defesaCirculo(ctx, rad * 0.55 * (ex ? 1 : 0.2), cy - rad * 0.05, rad * 0.3, "#2a3350");
-    defesaOlho(ctx, rad * 0.62 * ex, cy - rad * 0.05, rad * 0.16, olho);
-
-    // listras de alerta no abdômen e ponta do ferrão brilhando
-    ctx.strokeStyle = "rgba(60,30,8,0.75)";
-    ctx.lineWidth = Math.max(1.5, rad * 0.13);
-
-    for (const dx of [-0.55, -0.15]) {
-      ctx.beginPath();
-      ctx.ellipse(dx * rad, cy, rad * 0.14, rad * 0.5, 0, -Math.PI / 2, Math.PI / 2);
-      ctx.stroke();
-    }
-
-    defesaBrilho(ctx, -rad * 1.38, cy + rad * 0.26, rad * 0.3, "#ff5470", 0.5 + 0.3 * Math.sin(t * 8));
-  } else if (r.tipo === "soldado") {
-    // bípede: pernas alternando, tronco, cabeça com visor e braço armado
-    const s = Math.sin(passo);
-    const quadril = -rad * 0.95 - trote;
-
-    for (const [fase, cp] of [[-1, "#1f2740"], [1, "#2a3350"]]) {
-      const levanta = Math.max(0, Math.cos(passo * fase)) * rad * 0.3;
-
-      defesaPerna(ctx, fase * rad * 0.05, quadril, s * fase * rad * 0.7, -levanta, rad * 0.28, rad * 0.2, cp);
-    }
-
-    defesaLinha(ctx, rad * 0.15, quadril - rad * 0.45, rad * 0.95 * (ex ? 1 : 0.4), quadril - rad * 0.2, rad * 0.16, "#3a4566");
-    defesaLinha(ctx, rad * 0.5 * (ex ? 1 : 0.4), quadril - rad * 0.22, rad * 1.1 * (ex ? 1 : 0.4), quadril - rad * 0.2, rad * 0.1, "#cfd8ee");
-    defesaOval(ctx, 0, quadril - rad * 0.55, rad * 0.6, rad * 0.7, cor, "#4a2a0c", 1.5);
-    defesaOval(ctx, rad * 0.05 * ex, quadril - rad * 0.5, rad * 0.32, rad * 0.4, "#c97a2e");
-    defesaCirculo(ctx, rad * 0.1 * ex, quadril - rad * 1.45, rad * 0.4, "#6b7388", "#2a3350", 1.5);
-    defesaOlho(ctx, rad * 0.3 * ex, quadril - rad * 1.45, rad * 0.17, olho);
-
-    // crista do capacete, mochila e ombreira
-    defesaLinha(ctx, rad * 0.05 * ex, quadril - rad * 1.8, -rad * 0.2, quadril - rad * 1.65, rad * 0.1, "#ff5470");
-    defesaOval(ctx, -rad * 0.5, quadril - rad * 0.65, rad * 0.2, rad * 0.4, "#4a5575", "#1f2740", 1);
-    defesaOval(ctx, rad * 0.25 * ex, quadril - rad * 0.95, rad * 0.22, rad * 0.16, "#c97a2e", "#4a2a0c", 1);
-  } else if (r.tipo === "tanque") {
-    // aranha pesada: quatro pernas de cada lado, corpo oval e torre
-    const quadril = -rad * 0.85 - trote;
-    const pernas = (cp, lado2, esc) => {
-      for (let i = 0; i < 4; i += 1) {
-        const fase = Math.sin(passo * 0.9 + i * 1.6 + (lado2 > 0 ? 1.2 : 0));
-        const hx = (i - 1.5) * rad * 0.5;
-        const levanta = Math.max(0, Math.cos(passo * 0.9 + i * 1.6 + (lado2 > 0 ? 1.2 : 0))) * rad * 0.22;
-
-        defesaPerna(ctx, hx, quadril, hx + (i - 1.5) * rad * 0.3 * esc + fase * rad * 0.28, -levanta, rad * 0.4 * esc, rad * 0.15, cp);
-      }
-    };
-
-    pernas("#2e0e16", -1, 1.1);                            // pernas do lado de lá
-    defesaOval(ctx, 0, quadril - rad * 0.1, rad * 1.05, rad * 0.62, cor, "#4a1520", 2);
-    pernas("#4a1520", 1, 1.25);                            // pernas do lado de cá, na frente do corpo
-
-    // duas garras grandes na frente, abrindo e fechando como as de um caranguejo
-    for (const [lado2, dyp] of [[-1, -0.2], [1, 0.05]]) {
-      const ab = 0.55 + 0.45 * Math.sin(t * 3.2 + lado2 * 1.4 + r.fase);
-      const gx = (ex ? 1.55 : 0.5) * rad;
-
-      defesaPerna(ctx, rad * 0.75 * (ex ? 1 : 0.5), quadril - rad * (0.25 - dyp), gx, -rad * (0.55 - dyp * 0.6) - Math.abs(Math.sin(passo)) * rad * 0.08, rad * 0.35 * lado2, rad * 0.17, lado2 < 0 ? "#2e0e16" : "#5a1a28", ab);
-    }
-    defesaOval(ctx, -rad * 0.1, quadril - rad * 0.62, rad * 0.45, rad * 0.32, "#7a2335", "#2a0c14", 1.5);
-    defesaLinha(ctx, rad * 0.1, quadril - rad * 0.65, rad * 1.0 * (ex ? 1 : 0.4), quadril - rad * 0.58, rad * 0.16, "#cfd8ee");
-    defesaOlho(ctx, rad * 0.62 * ex, quadril - rad * 0.2, rad * 0.14, olho);
-
-    // placas laterais, rebites e fumaça do escapamento
-    defesaOval(ctx, 0, quadril - rad * 0.02, rad * 0.78, rad * 0.14, "#7a2335", "#2a0c14", 1);
-
-    for (let i = -2; i <= 2; i += 1) defesaCirculo(ctx, i * rad * 0.33, quadril - rad * 0.02, rad * 0.04, "#cfd8ee");
-
-    for (let i = 0; i < 2; i += 1) {
-      const f = (t * 1.1 + i * 0.5 + r.fase) % 1;
-
-      ctx.fillStyle = `rgba(70,70,80,${0.4 * (1 - f)})`;
-      ctx.beginPath();
-      ctx.arc(-rad * 1.1 - f * rad * 0.4, quadril - rad * (0.5 + f * 0.8), rad * (0.1 + f * 0.2), 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (r.tipo === "escudeiro" || r.tipo === "curandeiro") {
-    // bípedes de apoio: o escudeiro leva um painel de energia, o curandeiro uma cruz e uma mochila com antena
-    const s = Math.sin(passo);
-    const quadril = -rad * 0.95 - trote;
-    const medico = r.tipo === "curandeiro";
-
-    for (const [fase, cp] of [[-1, "#1f2740"], [1, "#2a3350"]]) {
-      const levanta = Math.max(0, Math.cos(passo * fase)) * rad * 0.28;
-
-      defesaPerna(ctx, fase * rad * 0.05, quadril, s * fase * rad * 0.65, -levanta, rad * 0.28, rad * 0.19, cp);
-    }
-
-    if (medico) {
-      defesaLinha(ctx, -rad * 0.35, quadril - rad * 0.7, -rad * 0.6, quadril - rad * 1.5, Math.max(1, rad * 0.06), "#9fb4d8");
-      defesaCirculo(ctx, -rad * 0.6, quadril - rad * 1.5, rad * 0.09, Math.sin(t * 6) > 0 ? "#7dffb0" : "#1f5a40");
-    }
-
-    defesaOval(ctx, 0, quadril - rad * 0.55, rad * 0.58, rad * 0.68, medico ? "#e9fff6" : cor, medico ? "#1f5a40" : "#14305a", 1.5);
-
-    if (medico) {
-      defesaLinha(ctx, 0, quadril - rad * 0.8, 0, quadril - rad * 0.3, rad * 0.14, "#2fcf8a");
-      defesaLinha(ctx, -rad * 0.25, quadril - rad * 0.55, rad * 0.25, quadril - rad * 0.55, rad * 0.14, "#2fcf8a");
-    }
-
-    defesaCirculo(ctx, rad * 0.1 * ex, quadril - rad * 1.45, rad * 0.38, medico ? "#f4fffb" : "#6b7388", medico ? "#2fcf8a" : "#14305a", 1.5);
-    defesaOlho(ctx, rad * 0.28 * ex, quadril - rad * 1.45, rad * 0.16, medico ? (frio ? "#bff0ff" : "#2fcf8a") : olho);
-
-    if (!medico) {
-      // painel de energia: fica opaco com o escudo cheio e some conforme ele acaba
-      const forca = r.escudoMax ? Math.max(0, r.escudo / r.escudoMax) : 0;
-      const px = rad * 0.95 * ex;
-
-      defesaBrilho(ctx, px, quadril - rad * 0.75, rad * 1.1, r.flashEscudo > 0 ? "#ffffff" : "#5aa9ff", 0.15 + 0.35 * forca);
-      ctx.fillStyle = `rgba(110,185,255,${0.15 + 0.5 * forca})`;
-      ctx.strokeStyle = r.flashEscudo > 0 ? "#ffffff" : `rgba(190,225,255,${0.4 + 0.5 * forca})`;
-      ctx.lineWidth = Math.max(1.5, rad * 0.08);
-      ctx.beginPath();
-      ctx.ellipse(px, quadril - rad * 0.75, rad * 0.3, rad * 0.95, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = `rgba(255,255,255,${0.25 * forca})`;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(px, quadril - rad * 1.6);
-      ctx.lineTo(px, quadril - rad * 0.1);
-      ctx.stroke();
-    }
-  } else if (r.tipo === "fantasma") {
-    // espectro encapuzado: manto ondulando sem pernas e olhos brilhando
-    const cy = -rad * 1.2 - Math.sin(t * 3 + r.fase) * rad * 0.1;
-
-    ctx.fillStyle = defesaMisturar(cor, "#0b1020", 0.35);
-    ctx.strokeStyle = cor;
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = `rgba(235,244,255,${0.55 + giro * 0.4})`;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(-rad * 0.55, cy + rad * 1.0);
-
-    for (let i = 0; i <= 6; i += 1) {
-      ctx.lineTo(-rad * 0.55 + (i / 6) * rad * 1.1, cy + rad * (0.95 + (i % 2 ? 0.28 : 0) + 0.08 * Math.sin(t * 8 + i)));
-    }
-
-    ctx.quadraticCurveTo(rad * 0.7, cy - rad * 0.2, rad * 0.05 * ex, cy - rad * 0.95);
-    ctx.quadraticCurveTo(-rad * 0.7, cy - rad * 0.2, -rad * 0.55, cy + rad * 1.0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    defesaCirculo(ctx, rad * 0.05 * ex, cy - rad * 0.3, rad * 0.34, "#0b1020");
-    defesaBrilho(ctx, rad * 0.05 * ex, cy - rad * 0.3, rad * 0.6, olho, 0.35);
-    defesaCirculo(ctx, rad * (0.05 * ex - 0.12), cy - rad * 0.3, rad * 0.07, olho);
-    defesaCirculo(ctx, rad * (0.05 * ex + 0.12), cy - rad * 0.3, rad * 0.07, olho);
-  } else if (r.tipo === "divisor") {
-    // duas metades coladas por uma fenda rosa que brilha; quatro pés curtos
-    const quadril = -rad * 0.55 - trote;
-    const infla = 1 + 0.05 * Math.sin(t * 6 + r.fase);
-
-    for (const lx of [-1, 1]) {
-      const pe = Math.sin(passo + lx) * rad * 0.18;
-
-      defesaPerna(ctx, lx * rad * 0.35, quadril, lx * rad * 0.4 + pe, 0, rad * 0.15, rad * 0.15, "#2a1a36");
-    }
-
-    defesaOval(ctx, -rad * 0.42, quadril - rad * 0.55, rad * 0.62 * infla, rad * 0.7 * infla, "#c24fa8", "#3a1030", 1.5);
-    defesaOval(ctx, rad * 0.42, quadril - rad * 0.55, rad * 0.62 * infla, rad * 0.7 * infla, cor, "#3a1030", 1.5);
-    defesaLinha(ctx, 0, quadril - rad * 1.2, 0, quadril - rad * 0.05, Math.max(1.5, rad * 0.07), "#fff0fb");
-    defesaBrilho(ctx, 0, quadril - rad * 0.6, rad * 0.7, "#ff7ad9", 0.3 + 0.2 * Math.sin(t * 7));
-    defesaOlho(ctx, rad * (0.5 * ex - 0.35 * (1 - ex)), quadril - rad * 0.7, rad * 0.14, olho);
-    defesaOlho(ctx, rad * (0.8 * ex + 0.35 * (1 - ex)), quadril - rad * 0.7, rad * 0.14, olho);
-  } else if (r.tipo === "filhote") {
-    // cria miúda do divisor
-    const quadril = -rad * 0.4 - trote;
-
-    for (const lx of [-1, 1]) defesaPerna(ctx, lx * rad * 0.3, quadril, lx * rad * 0.3 + Math.sin(passo * 1.6 + lx) * rad * 0.3, 0, rad * 0.12, rad * 0.16, "#2a1a36");
-
-    defesaOval(ctx, 0, quadril - rad * 0.55, rad * 0.8, rad * 0.75, cor, "#3a1030", 1.2);
-    defesaOlho(ctx, rad * 0.3 * ex, quadril - rad * 0.65, rad * 0.2, olho);
-  } else {
-    // chefe: mecha com seis patas, ombros com canhões e núcleo brilhante
-    const quadril = -rad * 1.0 - trote;
-    const pernas = (cp, lado2, esc) => {
-      for (let i = 0; i < 3; i += 1) {
-        const ph = passo * 0.7 + i * 2.1 + (lado2 > 0 ? 1.4 : 0);
-        const hx = (i - 1) * rad * 0.75;
-
-        defesaPerna(ctx, hx, quadril, hx + (i - 1) * rad * 0.35 * esc + Math.sin(ph) * rad * 0.35, -Math.max(0, Math.cos(ph)) * rad * 0.3, rad * 0.5 * esc, rad * 0.22, cp);
-      }
-    };
-
-    pernas("#241540", -1, 1.1);
-    defesaLinha(ctx, -rad * 0.2, quadril - rad * 1.55, rad * 1.1 * (ex ? 1 : 0.4), quadril - rad * 1.4, rad * 0.22, "#8e98b4");
-    defesaOval(ctx, 0, quadril - rad * 0.55, rad * 1.0, rad * 0.95, cor, "#2a1450", 2.5);
-    pernas("#3a2060", 1, 1.25);
-    defesaOval(ctx, rad * 0.05 * ex, quadril - rad * 0.55, rad * 0.62, rad * 0.6, "#8a4ad0", "#2a1450", 2);
-    defesaCirculo(ctx, rad * 0.05 * ex, quadril - rad * 0.55, rad * (0.3 + 0.05 * Math.sin(t * 6)), frio ? "#bff0ff" : "#ff5a7a");
-    defesaLinha(ctx, rad * 0.2, quadril - rad * 1.2, rad * 1.25 * (ex ? 1 : 0.4), quadril - rad * 1.12, rad * 0.24, "#cfd8ee");
-    // garras de aço nos braços, na frente do corpo
-    for (const lado2 of [-1, 1]) {
-      const ab = 0.5 + 0.5 * Math.sin(t * 2.4 + lado2 * 1.7 + r.fase);
-
-      defesaPerna(ctx, rad * 0.45 * (ex ? 1 : 0.4), quadril - rad * 1.0, (ex ? 1.75 : 0.9) * rad, -rad * (0.7 + 0.1 * lado2), rad * 0.5 * lado2, rad * 0.22, lado2 < 0 ? "#241540" : "#3a2060", ab);
-    }
-
-    defesaCirculo(ctx, rad * 0.1 * ex, quadril - rad * 1.45, rad * 0.35, "#1a1030", "#4a2a80", 1.5);
-    defesaOlho(ctx, rad * 0.16 * ex, quadril - rad * 1.45, rad * 0.12, olho);
-
-    // coroa de espinhos na cor do chefe e linhas de energia pelo corpo
-    for (let i = -2; i <= 2; i += 1) {
-      const h = rad * (0.45 - Math.abs(i) * 0.08);
-
-      ctx.fillStyle = cor;
-      ctx.strokeStyle = "#1a1030";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(rad * 0.1 * ex + i * rad * 0.16 - rad * 0.07, quadril - rad * 1.72);
-      ctx.lineTo(rad * 0.1 * ex + i * rad * 0.16, quadril - rad * 1.72 - h);
-      ctx.lineTo(rad * 0.1 * ex + i * rad * 0.16 + rad * 0.07, quadril - rad * 1.72);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    ctx.strokeStyle = defesaRgba(frio ? "#bff0ff" : cor, 0.5 + 0.3 * Math.sin(t * 4));
-    ctx.lineWidth = Math.max(1, rad * 0.05);
-    ctx.beginPath();
-    ctx.arc(0, quadril - rad * 0.55, rad * 0.8, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.moveTo(px - rad * 0.55 * (0.4 + giro * 0.6), py - rad * 0.05);
+    ctx.lineTo(px + rad * 0.55 * (0.4 + giro * 0.6), py - rad * 0.05);
     ctx.stroke();
   }
 
-  ctx.restore();
-  ctx.globalAlpha = 1;
-  defesaRotacao = 0;
+  // pinças recolhidas embaixo, como o trem de pouso de um drone
+  for (const lx of [-1, 1]) {
+    defesaPerna(ctx, lx * rad * 0.3, cy + rad * 0.45, lx * rad * 0.55, cy + rad * 1.05 + Math.sin(t * 4 + lx) * rad * 0.06, rad * 0.14 * lx, rad * 0.1, "#1f2740", 0.25 + 0.2 * Math.sin(t * 5 + lx));
+  }
 
-  const centro = y - altura - rad * 1.1;
+  defesaCirculo(ctx, 0, cy, rad * 0.64, cor, "#14301f", 1.5);
+  defesaOlho(ctx, rad * 0.3 * ex, cy - rad * 0.02, rad * 0.22, olho);
+
+  // antena com luz piscando e um facho de busca para o chão
+  defesaLinha(ctx, -rad * 0.2, cy - rad * 0.6, -rad * 0.45, cy - rad * 1.1, Math.max(1, rad * 0.06), "#9fb4d8");
+  defesaCirculo(ctx, -rad * 0.45, cy - rad * 1.1, rad * 0.09, Math.sin(t * 9 + r.fase) > 0 ? "#ff5470" : "#5a2030");
+  ctx.fillStyle = "rgba(255,255,200,0.1)";
+  ctx.beginPath();
+  ctx.moveTo(rad * 0.2, cy + rad * 0.5);
+  ctx.lineTo(rad * 0.9, -altura * 0.1);
+  ctx.lineTo(-rad * 0.3, -altura * 0.1);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Zangão: voador blindado com asas batendo, corpo em gota e ferrão brilhante.
+function defesaRoboZangao(ctx, r, c) {
+  const { t, rad, cor, olho, altura, ex } = c;
+
+  // voador blindado: asas batendo, corpo em gota e ferrão
+  const cy = -altura - rad * 0.55;
+  const bate = Math.sin(t * 22 + r.fase);
+
+  ctx.fillStyle = "rgba(190,220,255,0.45)";
+  for (const [dx, esc] of [[-0.25, 0.8], [0.1, 1]]) {
+    ctx.beginPath();
+    ctx.ellipse(dx * rad, cy - rad * (0.55 + 0.15 * bate), rad * 0.9 * esc, rad * (0.22 + 0.2 * Math.abs(bate)), -0.15, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  defesaLinha(ctx, -rad * 0.9, cy + rad * 0.05, -rad * 1.35, cy + rad * 0.25, rad * 0.16, "#2a3350");
+  for (const lx of [-0.5, 0, 0.5]) {
+    defesaPerna(ctx, lx * rad, cy + rad * 0.35, lx * rad * 1.2 + rad * 0.15, cy + rad * 1.0 + Math.sin(t * 6 + lx * 4) * rad * 0.07, rad * 0.1, rad * 0.09, "#3a2410", 0.3);
+  }
+
+  defesaOval(ctx, 0, cy, rad * 1.0, rad * 0.6, cor, "#3a2410", 1.5);
+  defesaCirculo(ctx, rad * 0.55 * (ex ? 1 : 0.2), cy - rad * 0.05, rad * 0.3, "#2a3350");
+  defesaOlho(ctx, rad * 0.62 * ex, cy - rad * 0.05, rad * 0.16, olho);
+
+  // listras de alerta no abdômen e ponta do ferrão brilhando
+  ctx.strokeStyle = "rgba(60,30,8,0.75)";
+  ctx.lineWidth = Math.max(1.5, rad * 0.13);
+
+  for (const dx of [-0.55, -0.15]) {
+    ctx.beginPath();
+    ctx.ellipse(dx * rad, cy, rad * 0.14, rad * 0.5, 0, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+  }
+
+  defesaBrilho(ctx, -rad * 1.38, cy + rad * 0.26, rad * 0.3, "#ff5470", 0.5 + 0.3 * Math.sin(t * 8));
+}
+//@@ARQUIVO js/defesa/robos-desenho/andadores.js
+/* js/defesa/robos-desenho/andadores.js
+   Desenho dos robôs que andam: soldado (bípede), tanque (aranha pesada) e os de apoio (escudeiro e curandeiro).
+*/
+
+// Soldado: bípede com pernas alternando, tronco, cabeça com visor e braço armado.
+function defesaRoboSoldado(ctx, r, c) {
+  const { rad, cor, olho, passo, trote, ex } = c;
+
+  // bípede: pernas alternando, tronco, cabeça com visor e braço armado
+  const s = Math.sin(passo);
+  const quadril = -rad * 0.95 - trote;
+
+  for (const [fase, cp] of [[-1, "#1f2740"], [1, "#2a3350"]]) {
+    const levanta = Math.max(0, Math.cos(passo * fase)) * rad * 0.3;
+
+    defesaPerna(ctx, fase * rad * 0.05, quadril, s * fase * rad * 0.7, -levanta, rad * 0.28, rad * 0.2, cp);
+  }
+
+  defesaLinha(ctx, rad * 0.15, quadril - rad * 0.45, rad * 0.95 * (ex ? 1 : 0.4), quadril - rad * 0.2, rad * 0.16, "#3a4566");
+  defesaLinha(ctx, rad * 0.5 * (ex ? 1 : 0.4), quadril - rad * 0.22, rad * 1.1 * (ex ? 1 : 0.4), quadril - rad * 0.2, rad * 0.1, "#cfd8ee");
+  defesaOval(ctx, 0, quadril - rad * 0.55, rad * 0.6, rad * 0.7, cor, "#4a2a0c", 1.5);
+  defesaOval(ctx, rad * 0.05 * ex, quadril - rad * 0.5, rad * 0.32, rad * 0.4, "#c97a2e");
+  defesaCirculo(ctx, rad * 0.1 * ex, quadril - rad * 1.45, rad * 0.4, "#6b7388", "#2a3350", 1.5);
+  defesaOlho(ctx, rad * 0.3 * ex, quadril - rad * 1.45, rad * 0.17, olho);
+
+  // crista do capacete, mochila e ombreira
+  defesaLinha(ctx, rad * 0.05 * ex, quadril - rad * 1.8, -rad * 0.2, quadril - rad * 1.65, rad * 0.1, "#ff5470");
+  defesaOval(ctx, -rad * 0.5, quadril - rad * 0.65, rad * 0.2, rad * 0.4, "#4a5575", "#1f2740", 1);
+  defesaOval(ctx, rad * 0.25 * ex, quadril - rad * 0.95, rad * 0.22, rad * 0.16, "#c97a2e", "#4a2a0c", 1);
+}
+
+// Tanque: aranha pesada com oito pernas, corpo oval, torre e duas garras grandes.
+function defesaRoboTanque(ctx, r, c) {
+  const { t, rad, cor, olho, passo, lado, trote, ex } = c;
+
+  // aranha pesada: quatro pernas de cada lado, corpo oval e torre
+  const quadril = -rad * 0.85 - trote;
+  const pernas = (cp, lado2, esc) => {
+    for (let i = 0; i < 4; i += 1) {
+      const fase = Math.sin(passo * 0.9 + i * 1.6 + (lado2 > 0 ? 1.2 : 0));
+      const hx = (i - 1.5) * rad * 0.5;
+      const levanta = Math.max(0, Math.cos(passo * 0.9 + i * 1.6 + (lado2 > 0 ? 1.2 : 0))) * rad * 0.22;
+
+      defesaPerna(ctx, hx, quadril, hx + (i - 1.5) * rad * 0.3 * esc + fase * rad * 0.28, -levanta, rad * 0.4 * esc, rad * 0.15, cp);
+    }
+  };
+
+  pernas("#2e0e16", -1, 1.1);                            // pernas do lado de lá
+  defesaOval(ctx, 0, quadril - rad * 0.1, rad * 1.05, rad * 0.62, cor, "#4a1520", 2);
+  pernas("#4a1520", 1, 1.25);                            // pernas do lado de cá, na frente do corpo
+
+  // duas garras grandes na frente, abrindo e fechando como as de um caranguejo
+  for (const [lado2, dyp] of [[-1, -0.2], [1, 0.05]]) {
+    const ab = 0.55 + 0.45 * Math.sin(t * 3.2 + lado2 * 1.4 + r.fase);
+    const gx = (ex ? 1.55 : 0.5) * rad;
+
+    defesaPerna(ctx, rad * 0.75 * (ex ? 1 : 0.5), quadril - rad * (0.25 - dyp), gx, -rad * (0.55 - dyp * 0.6) - Math.abs(Math.sin(passo)) * rad * 0.08, rad * 0.35 * lado2, rad * 0.17, lado2 < 0 ? "#2e0e16" : "#5a1a28", ab);
+  }
+  defesaOval(ctx, -rad * 0.1, quadril - rad * 0.62, rad * 0.45, rad * 0.32, "#7a2335", "#2a0c14", 1.5);
+  defesaLinha(ctx, rad * 0.1, quadril - rad * 0.65, rad * 1.0 * (ex ? 1 : 0.4), quadril - rad * 0.58, rad * 0.16, "#cfd8ee");
+  defesaOlho(ctx, rad * 0.62 * ex, quadril - rad * 0.2, rad * 0.14, olho);
+
+  // placas laterais, rebites e fumaça do escapamento
+  defesaOval(ctx, 0, quadril - rad * 0.02, rad * 0.78, rad * 0.14, "#7a2335", "#2a0c14", 1);
+
+  for (let i = -2; i <= 2; i += 1) defesaCirculo(ctx, i * rad * 0.33, quadril - rad * 0.02, rad * 0.04, "#cfd8ee");
+
+  for (let i = 0; i < 2; i += 1) {
+    const f = (t * 1.1 + i * 0.5 + r.fase) % 1;
+
+    ctx.fillStyle = `rgba(70,70,80,${0.4 * (1 - f)})`;
+    ctx.beginPath();
+    ctx.arc(-rad * 1.1 - f * rad * 0.4, quadril - rad * (0.5 + f * 0.8), rad * (0.1 + f * 0.2), 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// Escudeiro (painel de energia) e curandeiro (cruz e mochila com antena).
+function defesaRoboApoio(ctx, r, c) {
+  const { t, rad, frio, cor, olho, passo, trote, ex } = c;
+
+  // bípedes de apoio: o escudeiro leva um painel de energia, o curandeiro uma cruz e uma mochila com antena
+  const s = Math.sin(passo);
+  const quadril = -rad * 0.95 - trote;
+  const medico = r.tipo === "curandeiro";
+
+  for (const [fase, cp] of [[-1, "#1f2740"], [1, "#2a3350"]]) {
+    const levanta = Math.max(0, Math.cos(passo * fase)) * rad * 0.28;
+
+    defesaPerna(ctx, fase * rad * 0.05, quadril, s * fase * rad * 0.65, -levanta, rad * 0.28, rad * 0.19, cp);
+  }
+
+  if (medico) {
+    defesaLinha(ctx, -rad * 0.35, quadril - rad * 0.7, -rad * 0.6, quadril - rad * 1.5, Math.max(1, rad * 0.06), "#9fb4d8");
+    defesaCirculo(ctx, -rad * 0.6, quadril - rad * 1.5, rad * 0.09, Math.sin(t * 6) > 0 ? "#7dffb0" : "#1f5a40");
+  }
+
+  defesaOval(ctx, 0, quadril - rad * 0.55, rad * 0.58, rad * 0.68, medico ? "#e9fff6" : cor, medico ? "#1f5a40" : "#14305a", 1.5);
+
+  if (medico) {
+    defesaLinha(ctx, 0, quadril - rad * 0.8, 0, quadril - rad * 0.3, rad * 0.14, "#2fcf8a");
+    defesaLinha(ctx, -rad * 0.25, quadril - rad * 0.55, rad * 0.25, quadril - rad * 0.55, rad * 0.14, "#2fcf8a");
+  }
+
+  defesaCirculo(ctx, rad * 0.1 * ex, quadril - rad * 1.45, rad * 0.38, medico ? "#f4fffb" : "#6b7388", medico ? "#2fcf8a" : "#14305a", 1.5);
+  defesaOlho(ctx, rad * 0.28 * ex, quadril - rad * 1.45, rad * 0.16, medico ? (frio ? "#bff0ff" : "#2fcf8a") : olho);
+
+  if (!medico) {
+    // painel de energia: fica opaco com o escudo cheio e some conforme ele acaba
+    const forca = r.escudoMax ? Math.max(0, r.escudo / r.escudoMax) : 0;
+    const px = rad * 0.95 * ex;
+
+    defesaBrilho(ctx, px, quadril - rad * 0.75, rad * 1.1, r.flashEscudo > 0 ? "#ffffff" : "#5aa9ff", 0.15 + 0.35 * forca);
+    ctx.fillStyle = `rgba(110,185,255,${0.15 + 0.5 * forca})`;
+    ctx.strokeStyle = r.flashEscudo > 0 ? "#ffffff" : `rgba(190,225,255,${0.4 + 0.5 * forca})`;
+    ctx.lineWidth = Math.max(1.5, rad * 0.08);
+    ctx.beginPath();
+    ctx.ellipse(px, quadril - rad * 0.75, rad * 0.3, rad * 0.95, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(255,255,255,${0.25 * forca})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(px, quadril - rad * 1.6);
+    ctx.lineTo(px, quadril - rad * 0.1);
+    ctx.stroke();
+  }
+}
+//@@ARQUIVO js/defesa/robos-desenho/especiais.js
+/* js/defesa/robos-desenho/especiais.js
+   Desenho dos robôs especiais: fantasma (manto sem pernas), divisor (duas metades) e filhote (cria do divisor).
+*/
+
+// Fantasma: espectro encapuzado, manto ondulando e olhos brilhando.
+function defesaRoboFantasma(ctx, r, c) {
+  const { t, rad, cor, olho, ex } = c;
+
+  // espectro encapuzado: manto ondulando sem pernas e olhos brilhando
+  const cy = -rad * 1.2 - Math.sin(t * 3 + r.fase) * rad * 0.1;
+
+  ctx.fillStyle = defesaMisturar(cor, "#0b1020", 0.35);
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-rad * 0.55, cy + rad * 1.0);
+
+  for (let i = 0; i <= 6; i += 1) {
+    ctx.lineTo(-rad * 0.55 + (i / 6) * rad * 1.1, cy + rad * (0.95 + (i % 2 ? 0.28 : 0) + 0.08 * Math.sin(t * 8 + i)));
+  }
+
+  ctx.quadraticCurveTo(rad * 0.7, cy - rad * 0.2, rad * 0.05 * ex, cy - rad * 0.95);
+  ctx.quadraticCurveTo(-rad * 0.7, cy - rad * 0.2, -rad * 0.55, cy + rad * 1.0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  defesaCirculo(ctx, rad * 0.05 * ex, cy - rad * 0.3, rad * 0.34, "#0b1020");
+  defesaBrilho(ctx, rad * 0.05 * ex, cy - rad * 0.3, rad * 0.6, olho, 0.35);
+  defesaCirculo(ctx, rad * (0.05 * ex - 0.12), cy - rad * 0.3, rad * 0.07, olho);
+  defesaCirculo(ctx, rad * (0.05 * ex + 0.12), cy - rad * 0.3, rad * 0.07, olho);
+}
+
+// Divisor: duas metades coladas por uma fenda rosa que brilha, com quatro pés curtos.
+function defesaRoboDivisor(ctx, r, c) {
+  const { t, rad, cor, olho, passo, trote, ex } = c;
+
+  // duas metades coladas por uma fenda rosa que brilha; quatro pés curtos
+  const quadril = -rad * 0.55 - trote;
+  const infla = 1 + 0.05 * Math.sin(t * 6 + r.fase);
+
+  for (const lx of [-1, 1]) {
+    const pe = Math.sin(passo + lx) * rad * 0.18;
+
+    defesaPerna(ctx, lx * rad * 0.35, quadril, lx * rad * 0.4 + pe, 0, rad * 0.15, rad * 0.15, "#2a1a36");
+  }
+
+  defesaOval(ctx, -rad * 0.42, quadril - rad * 0.55, rad * 0.62 * infla, rad * 0.7 * infla, "#c24fa8", "#3a1030", 1.5);
+  defesaOval(ctx, rad * 0.42, quadril - rad * 0.55, rad * 0.62 * infla, rad * 0.7 * infla, cor, "#3a1030", 1.5);
+  defesaLinha(ctx, 0, quadril - rad * 1.2, 0, quadril - rad * 0.05, Math.max(1.5, rad * 0.07), "#fff0fb");
+  defesaBrilho(ctx, 0, quadril - rad * 0.6, rad * 0.7, "#ff7ad9", 0.3 + 0.2 * Math.sin(t * 7));
+  defesaOlho(ctx, rad * (0.5 * ex - 0.35 * (1 - ex)), quadril - rad * 0.7, rad * 0.14, olho);
+  defesaOlho(ctx, rad * (0.8 * ex + 0.35 * (1 - ex)), quadril - rad * 0.7, rad * 0.14, olho);
+}
+
+// Filhote: cria miúda do divisor.
+function defesaRoboFilhote(ctx, r, c) {
+  const { rad, cor, olho, passo, trote, ex } = c;
+
+  // cria miúda do divisor
+  const quadril = -rad * 0.4 - trote;
+
+  for (const lx of [-1, 1]) defesaPerna(ctx, lx * rad * 0.3, quadril, lx * rad * 0.3 + Math.sin(passo * 1.6 + lx) * rad * 0.3, 0, rad * 0.12, rad * 0.16, "#2a1a36");
+
+  defesaOval(ctx, 0, quadril - rad * 0.55, rad * 0.8, rad * 0.75, cor, "#3a1030", 1.2);
+  defesaOlho(ctx, rad * 0.3 * ex, quadril - rad * 0.65, rad * 0.2, olho);
+}
+//@@ARQUIVO js/defesa/robos-desenho/chefe.js
+/* js/defesa/robos-desenho/chefe.js
+   Desenho do chefe: mecha com seis patas, ombros com canhões e núcleo brilhante.
+*/
+
+// Chefe: mecha com seis patas, garras de aço, coroa de espinhos e linhas de energia na cor do chefe.
+function defesaRoboChefe(ctx, r, c) {
+  const { t, rad, frio, cor, olho, passo, trote, ex } = c;
+
+  // chefe: mecha com seis patas, ombros com canhões e núcleo brilhante
+  const quadril = -rad * 1.0 - trote;
+  const pernas = (cp, lado2, esc) => {
+    for (let i = 0; i < 3; i += 1) {
+      const ph = passo * 0.7 + i * 2.1 + (lado2 > 0 ? 1.4 : 0);
+      const hx = (i - 1) * rad * 0.75;
+
+      defesaPerna(ctx, hx, quadril, hx + (i - 1) * rad * 0.35 * esc + Math.sin(ph) * rad * 0.35, -Math.max(0, Math.cos(ph)) * rad * 0.3, rad * 0.5 * esc, rad * 0.22, cp);
+    }
+  };
+
+  pernas("#241540", -1, 1.1);
+  defesaLinha(ctx, -rad * 0.2, quadril - rad * 1.55, rad * 1.1 * (ex ? 1 : 0.4), quadril - rad * 1.4, rad * 0.22, "#8e98b4");
+  defesaOval(ctx, 0, quadril - rad * 0.55, rad * 1.0, rad * 0.95, cor, "#2a1450", 2.5);
+  pernas("#3a2060", 1, 1.25);
+  defesaOval(ctx, rad * 0.05 * ex, quadril - rad * 0.55, rad * 0.62, rad * 0.6, "#8a4ad0", "#2a1450", 2);
+  defesaCirculo(ctx, rad * 0.05 * ex, quadril - rad * 0.55, rad * (0.3 + 0.05 * Math.sin(t * 6)), frio ? "#bff0ff" : "#ff5a7a");
+  defesaLinha(ctx, rad * 0.2, quadril - rad * 1.2, rad * 1.25 * (ex ? 1 : 0.4), quadril - rad * 1.12, rad * 0.24, "#cfd8ee");
+  // garras de aço nos braços, na frente do corpo
+  for (const lado2 of [-1, 1]) {
+    const ab = 0.5 + 0.5 * Math.sin(t * 2.4 + lado2 * 1.7 + r.fase);
+
+    defesaPerna(ctx, rad * 0.45 * (ex ? 1 : 0.4), quadril - rad * 1.0, (ex ? 1.75 : 0.9) * rad, -rad * (0.7 + 0.1 * lado2), rad * 0.5 * lado2, rad * 0.22, lado2 < 0 ? "#241540" : "#3a2060", ab);
+  }
+
+  defesaCirculo(ctx, rad * 0.1 * ex, quadril - rad * 1.45, rad * 0.35, "#1a1030", "#4a2a80", 1.5);
+  defesaOlho(ctx, rad * 0.16 * ex, quadril - rad * 1.45, rad * 0.12, olho);
+
+  // coroa de espinhos na cor do chefe e linhas de energia pelo corpo
+  for (let i = -2; i <= 2; i += 1) {
+    const h = rad * (0.45 - Math.abs(i) * 0.08);
+
+    ctx.fillStyle = cor;
+    ctx.strokeStyle = "#1a1030";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rad * 0.1 * ex + i * rad * 0.16 - rad * 0.07, quadril - rad * 1.72);
+    ctx.lineTo(rad * 0.1 * ex + i * rad * 0.16, quadril - rad * 1.72 - h);
+    ctx.lineTo(rad * 0.1 * ex + i * rad * 0.16 + rad * 0.07, quadril - rad * 1.72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = defesaRgba(frio ? "#bff0ff" : cor, 0.5 + 0.3 * Math.sin(t * 4));
+  ctx.lineWidth = Math.max(1, rad * 0.05);
+  ctx.beginPath();
+  ctx.arc(0, quadril - rad * 0.55, rad * 0.8, Math.PI * 0.15, Math.PI * 0.85);
+  ctx.stroke();
+}
+//@@ARQUIVO js/defesa/robos-desenho/efeitos.js
+/* js/defesa/robos-desenho/efeitos.js
+   Efeitos por cima do robô: fumaça, gelo, fogo, clarões, escudo, cura e a barra de vida.
+*/
+
+// Efeitos de estado: fumaça de ferido, gelo, queimadura/veneno, vulnerável, clarões, escudo de energia, desvio e cura.
+function defesaRoboEfeitos(ctx, r, c) {
+  const { modelo, k, t, x, y, rad, frio, cel, centro } = c;
 
   // robô muito ferido solta fumaça
   if (r.vida / r.vidaMax < 0.4) {
@@ -4664,6 +4688,11 @@ function defesaDesenharRobo(ctx, r, cel, ox, oy) {
     defesaElipseNoChao(ctx, x, y, cura.raio * cel * (1 - r.curou / 0.5));
     ctx.stroke();
   }
+}
+
+// Barra de vida (e de escudo) acima do robô e o nome do chefe.
+function defesaRoboBarraDeVida(ctx, r, c) {
+  const { x, y, rad, altura, cel } = c;
 
   if (r.vida < r.vidaMax || (r.escudoMax > 0 && r.escudo < r.escudoMax) || r.chefeId) {
     const larg = Math.max(rad * 2, cel * 0.5);
@@ -4687,4 +4716,72 @@ function defesaDesenharRobo(ctx, r, cel, ox, oy) {
       ctx.textAlign = "start";
     }
   }
+}
+//@@ARQUIVO js/defesa/robos-desenho/desenhar.js
+/* js/defesa/robos-desenho/desenhar.js
+   Ponto de entrada do desenho dos robôs: monta o contexto comum, chama o desenho do tipo e depois os efeitos e a barra de vida.
+   ROBÔS EM PÉ (câmera inclinada, 4.42.0), vistos de lado/de frente. O desenho é feito num sistema local com a origem nos
+   PÉS do robô (y negativo sobe) e o robô "olhando" para +x; quando anda para a esquerda o desenho é espelhado, e
+   quando anda para cima ou para baixo na tela aparece de frente (olhos no meio).
+*/
+
+// Altura aproximada de cada robô (em raios), para a barra de vida
+const DEFESA_ALTURA_DOS_ROBOS = { batedor: 2.6, zangao: 2.4, soldado: 2.8, tanque: 2.5, chefe: 3.3, escudeiro: 2.8, curandeiro: 2.8, fantasma: 2.9, divisor: 2.3, filhote: 2.1 };
+
+// Desenha um robô na tela (r = robô, cel = tamanho da célula, ox/oy = deslocamento do mapa).
+function defesaDesenharRobo(ctx, r, cel, ox, oy) {
+  const modelo = DEFESA_ROBOS[r.tipo];
+  const k = DEFESA_VISTA.inclinacao;
+  const t = defesaJogo.relogio;
+  const x = ox + r.x * cel;
+  const y = oy + r.y * cel * k;
+  const rad = modelo.raio * cel;
+  const frio = r.lentoTempo > 0;
+  const cor = r.cor || modelo.cor;
+  const olho = frio ? "#bff0ff" : "#ff2e63";
+  const passo = r.d * 3.2 + r.fase;
+  const cosA = Math.cos(r.ang);
+  const lado = cosA < 0 ? -1 : 1;
+  const frontal = Math.abs(cosA) < 0.35 ? 0 : 1;          // andando para cima/baixo: olhos no meio
+  const voa = Boolean(modelo.voa);
+  const altura = voa ? rad * (1.2 + 0.12 * Math.sin(t * 5 + r.fase)) : 0;
+  const trote = voa ? 0 : Math.abs(Math.sin(passo)) * rad * 0.07;
+
+  // sombra no chão (menor e mais fraca para quem voa)
+  defesaNoChao(ctx, x, y, () => {
+    if (voa) defesaSombraSuave(ctx, 0, 0, rad * 0.9, 0.32);
+    else defesaSombraSuave(ctx, rad * 0.1, rad * 0.1, rad * 1.5, 0.55);
+  });
+
+  ctx.save();
+  ctx.globalAlpha = r.oculto ? 0.2 + 0.08 * Math.sin(t * 14) : modelo.furtivo ? 0.9 : 1;     // furtivo: some e reaparece
+  ctx.translate(x, y);
+  ctx.scale(lado, 1);
+  defesaRotacao = 0;
+
+  const ex = frontal ? 1 : 0;                              // 1: olhos para a frente (+x), 0: de frente para quem joga
+
+  // contexto comum entregue às funções de cada tipo
+  const c = { modelo, k, t, x, y, rad, frio, cor, olho, passo, cosA, lado, frontal, voa, altura, trote, ex, cel, ox, oy };
+
+  if (r.tipo === "batedor") defesaRoboBatedor(ctx, r, c);
+  else if (r.tipo === "zangao") defesaRoboZangao(ctx, r, c);
+  else if (r.tipo === "soldado") defesaRoboSoldado(ctx, r, c);
+  else if (r.tipo === "tanque") defesaRoboTanque(ctx, r, c);
+  else if (r.tipo === "escudeiro" || r.tipo === "curandeiro") defesaRoboApoio(ctx, r, c);
+  else if (r.tipo === "fantasma") defesaRoboFantasma(ctx, r, c);
+  else if (r.tipo === "divisor") defesaRoboDivisor(ctx, r, c);
+  else if (r.tipo === "filhote") defesaRoboFilhote(ctx, r, c);
+  else defesaRoboChefe(ctx, r, c);
+
+
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  defesaRotacao = 0;
+
+  const centro = y - altura - rad * 1.1;
+
+  c.centro = centro;
+  defesaRoboEfeitos(ctx, r, c);
+  defesaRoboBarraDeVida(ctx, r, c);
 }
