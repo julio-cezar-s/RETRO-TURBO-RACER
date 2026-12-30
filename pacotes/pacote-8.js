@@ -2427,14 +2427,10 @@ function labTexTecido() {
 function labCriarTexturasDeMoveis() {
   return [labTexMadeira([118, 80, 48], 81), labTexMadeira([80, 52, 30], 83), labTexCaixote(), labTexBarril(), labTexCouro([110, 26, 26], 85), labTexCouro([36, 78, 48], 86), labTexTecido()];
 }
-//@@ARQUIVO js/labirinto/moveis/desenho.js
-/* js/labirinto/moveis/desenho.js
-   DESENHO DOS MÓVEIS EM 3D: para cada pixel da área do móvel na tela, um raio sai da câmera e é cortado contra as
-   caixas (e o cilindro do barril) do modelo, que ficam presas ao mundo com posição e giro fixos. Assim a cadeira
-   não "vira" para quem olha: ela é um objeto parado, visto de qualquer lado. A luz é a mesma das paredes
-   (penumbra azulada + cone da lanterna com queda por distância), com sombreado pelo ângulo da face.
-   Chamado por motor.js depois de paredes e chão e antes das figuras; guarda a profundidade por pixel em m.zmov
-   para que a criatura, as chaves e as pilhas fiquem atrás dos móveis quando for o caso.
+//@@ARQUIVO js/labirinto/moveis/geometria.js
+/* js/labirinto/moveis/geometria.js
+   GEOMETRIA DOS MÓVEIS: cortes de raio contra caixas e cilindro (barril) e a área da tela que cobre cada móvel.
+   Usado por desenho.js; o resultado dos cortes fica em labCorte (objeto único, para não criar lixo por pixel).
 */
 
 const labCorte = { t: 0, eixo: 0, sinal: 1 };
@@ -2627,6 +2623,121 @@ function labAreaDoMovel(c, mv, mod) {
 
   return { x0, x1, y0, y1 };
 }
+//@@ARQUIVO js/labirinto/moveis/superficie.js
+/* js/labirinto/moveis/superficie.js
+   COR DA SUPERFÍCIE DOS MÓVEIS: dado o ponto onde o raio bateu, descobre a cor da textura (madeira, ferro do barril)
+   e a normal da face. Escreve em labSup (objeto único, reaproveitado a cada pixel). A luz é aplicada por desenho.js.
+*/
+
+// Resultado: cor (r, g, b de 0 a 255) e normal (nx, ny, nz) do ponto atingido
+const labSup = { r: 0, g: 0, b: 0, nx: 0, ny: 0, nz: 0 };
+
+// Barril: tampa de cima (eixo 2) com buraco escuro no meio, ou lado com aros de ferro; hx, hy, hz = ponto no móvel
+function labSuperficieDoCilindro(cil, eixo, hx, hy, hz, madeiras) {
+  let r;
+  let g;
+  let b;
+
+  if (eixo === 2) {
+    const raio = Math.sqrt(hx * hx + hy * hy);
+
+    labSup.nx = 0;
+    labSup.ny = 0;
+    labSup.nz = 1;
+
+    if (raio < cil.r * 0.8) {
+      r = 40;
+      g = 24;
+      b = 11;
+    } else {
+      const t = madeiras[1][(((hy * 700) & 127) << 7) | ((hx * 700) & 127)];
+
+      r = t & 255;
+      g = (t >>> 8) & 255;
+      b = (t >>> 16) & 255;
+    }
+  } else {
+    labSup.nx = hx / cil.r;
+    labSup.ny = hy / cil.r;
+    labSup.nz = 0;
+
+    const rel = hz / cil.h;
+
+    if ((rel > 0.1 && rel < 0.17) || (rel > 0.4 && rel < 0.47) || (rel > 0.66 && rel < 0.73) || (rel > 0.9 && rel < 0.96)) {
+      r = 78;
+      g = 80;
+      b = 86;
+    } else {
+      const ang = Math.atan2(hy, hx);
+      const t = madeiras[3][(((hz / cil.h) * 127) & 127) * LAB_TEX + (((ang / Math.PI) * 64 + 64) & 127)];
+
+      r = t & 255;
+      g = (t >>> 8) & 255;
+      b = (t >>> 16) & 255;
+    }
+  }
+
+  labSup.r = r;
+  labSup.g = g;
+  labSup.b = b;
+}
+
+// Caixa: textura da face atingida (eixo 0/1 = lados, 2 = topo/base), com o tom próprio da caixa
+function labSuperficieDaCaixa(caixa, melhorEixo, melhorSinal, hx, hy, hz, madeiras) {
+  labSup.nx = melhorEixo === 0 ? melhorSinal : 0;
+  labSup.ny = melhorEixo === 1 ? melhorSinal : 0;
+  labSup.nz = melhorEixo === 2 ? melhorSinal : 0;
+
+  let u;
+  let v;
+  let su;
+  let sv;
+  let u0;
+
+  if (melhorEixo === 0) {
+    u = hy; v = hz; su = caixa.y1 - caixa.y0; sv = caixa.z1 - caixa.z0; u0 = caixa.y0;
+  } else if (melhorEixo === 1) {
+    u = hx; v = hz; su = caixa.x1 - caixa.x0; sv = caixa.z1 - caixa.z0; u0 = caixa.x0;
+  } else {
+    u = hx; v = hy; su = caixa.x1 - caixa.x0; sv = caixa.y1 - caixa.y0; u0 = caixa.x0;
+  }
+
+  const tom = caixa.tom;
+  const tex = caixa.tex;
+  let tx;
+  let ty;
+
+  if (tex === 2) {
+    // caixote: a textura cobre a face inteira
+    const vv = melhorEixo === 2 ? hy - caixa.y0 : hz - caixa.z0;
+
+    tx = (((u - u0) / Math.max(0.001, su)) * 127) & 127;
+    ty = ((vv / Math.max(0.001, sv)) * 127) & 127;
+  } else if (su >= sv) {
+    tx = (v * 760) & 127;
+    ty = (u * 760) & 127;
+  } else {
+    tx = (u * 760) & 127;
+    ty = (v * 760) & 127;
+  }
+
+  const t = madeiras[tex][(ty << 7) | tx];
+
+  labSup.r = (t & 255) * tom;
+  labSup.g = ((t >>> 8) & 255) * tom;
+  labSup.b = ((t >>> 16) & 255) * tom;
+}
+//@@ARQUIVO js/labirinto/moveis/desenho.js
+/* js/labirinto/moveis/desenho.js
+   DESENHO DOS MÓVEIS EM 3D: para cada pixel da área do móvel na tela, um raio sai da câmera e é cortado contra as
+   caixas (e o cilindro do barril) do modelo, que ficam presas ao mundo com posição e giro fixos. Assim a cadeira
+   não "vira" para quem olha: ela é um objeto parado, visto de qualquer lado. A luz é a mesma das paredes
+   (penumbra azulada + cone da lanterna com queda por distância), com sombreado pelo ângulo da face.
+   Chamado por motor.js depois de paredes e chão e antes das figuras; guarda a profundidade por pixel em m.zmov
+   para que a criatura, as chaves e as pilhas fiquem atrás dos móveis quando for o caso.
+   As contas de geometria estão em geometria.js e as cores das superfícies em superficie.js.
+*/
+
 
 // c: { m (motor), p (parâmetros do quadro), dirX, dirY, planoX, planoY, fov, hz, luz: {...}, tex }
 function labDesenharMoveis(c) {
@@ -2716,8 +2827,6 @@ function labDesenharMoveis(c) {
       for (let y = yIni; y < yFim; y++) {
         const dz = (c.hz - y) / h;
         let achou = false;
-        let tex = 0;
-        let tom = 1;
         let caixa = null;
 
         labCorte.t = 1e9;
@@ -2757,99 +2866,16 @@ function labDesenharMoveis(c) {
         const hx = ox + melhorT * ldx;
         const hy = oy + melhorT * ldy;
         const hz = oz + melhorT * dz;
-        let r;
-        let g;
-        let b;
-        let nx;
-        let ny;
-        let nz;
+        // cor da textura e normal da face atingida (resultado em labSup)
+        if (ehCilindro) labSuperficieDoCilindro(mod.cilindro, melhorEixo, hx, hy, hz, madeiras);
+        else labSuperficieDaCaixa(caixa, melhorEixo, melhorSinal, hx, hy, hz, madeiras);
 
-        if (ehCilindro) {
-          const cil = mod.cilindro;
-
-          if (melhorEixo === 2) {
-            const raio = Math.sqrt(hx * hx + hy * hy);
-
-            nx = 0;
-            ny = 0;
-            nz = 1;
-
-            if (raio < cil.r * 0.8) {
-              r = 40;
-              g = 24;
-              b = 11;
-            } else {
-              const t = madeiras[1][(((hy * 700) & 127) << 7) | ((hx * 700) & 127)];
-
-              r = t & 255;
-              g = (t >>> 8) & 255;
-              b = (t >>> 16) & 255;
-            }
-          } else {
-            nx = hx / cil.r;
-            ny = hy / cil.r;
-            nz = 0;
-
-            const rel = hz / cil.h;
-
-            if ((rel > 0.1 && rel < 0.17) || (rel > 0.4 && rel < 0.47) || (rel > 0.66 && rel < 0.73) || (rel > 0.9 && rel < 0.96)) {
-              r = 78;
-              g = 80;
-              b = 86;
-            } else {
-              const ang = Math.atan2(hy, hx);
-              const t = madeiras[3][(((hz / cil.h) * 127) & 127) * LAB_TEX + (((ang / Math.PI) * 64 + 64) & 127)];
-
-              r = t & 255;
-              g = (t >>> 8) & 255;
-              b = (t >>> 16) & 255;
-            }
-          }
-        } else {
-          nx = melhorEixo === 0 ? melhorSinal : 0;
-          ny = melhorEixo === 1 ? melhorSinal : 0;
-          nz = melhorEixo === 2 ? melhorSinal : 0;
-
-          let u;
-          let v;
-          let su;
-          let sv;
-          let u0;
-
-          if (melhorEixo === 0) {
-            u = hy; v = hz; su = caixa.y1 - caixa.y0; sv = caixa.z1 - caixa.z0; u0 = caixa.y0;
-          } else if (melhorEixo === 1) {
-            u = hx; v = hz; su = caixa.x1 - caixa.x0; sv = caixa.z1 - caixa.z0; u0 = caixa.x0;
-          } else {
-            u = hx; v = hy; su = caixa.x1 - caixa.x0; sv = caixa.y1 - caixa.y0; u0 = caixa.x0;
-          }
-
-          tom = caixa.tom;
-          tex = caixa.tex;
-
-          let tx;
-          let ty;
-
-          if (tex === 2) {
-            // caixote: a textura cobre a face inteira
-            const vv = melhorEixo === 2 ? hy - caixa.y0 : hz - caixa.z0;
-
-            tx = (((u - u0) / Math.max(0.001, su)) * 127) & 127;
-            ty = ((vv / Math.max(0.001, sv)) * 127) & 127;
-          } else if (su >= sv) {
-            tx = (v * 760) & 127;
-            ty = (u * 760) & 127;
-          } else {
-            tx = (u * 760) & 127;
-            ty = (v * 760) & 127;
-          }
-
-          const t = madeiras[tex][(ty << 7) | tx];
-
-          r = (t & 255) * tom;
-          g = ((t >>> 8) & 255) * tom;
-          b = ((t >>> 16) & 255) * tom;
-        }
+        let r = labSup.r;
+        let g = labSup.g;
+        let b = labSup.b;
+        const nx = labSup.nx;
+        const ny = labSup.ny;
+        const nz = labSup.nz;
 
         // normal no mundo (gira pelo ângulo do móvel) e ângulo com o raio: faces de frente ficam mais claras
         const nwx = ca * nx - sa * ny;
