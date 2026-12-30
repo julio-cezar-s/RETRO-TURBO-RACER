@@ -1,7 +1,7 @@
 /* js/defesa/vista.js
    CÂMERA INCLINADA da defesa de torres (4.42.0). O chão é visto de cima, mas achatado na vertical (visão 3/4, como nos
    jogos de torre clássicos); torres e robôs ficam EM PÉ sobre o chão, vistos de frente, desenhados em
-   torres-desenho.js e robos-desenho/. O mundo do jogo (colunas, linhas, caminho, alcances) continua o mesmo: só
+   torres-desenho/ e robos-desenho/. O mundo do jogo (colunas, linhas, caminho, alcances) continua o mesmo: só
    muda como ele é projetado na tela.
 
    Projeção:   tela.x = ox + x * cel      tela.y = oy + y * cel * inclinacao

@@ -3300,7 +3300,7 @@ function iniciarDefesa() {
 /* js/defesa/vista.js
    CÂMERA INCLINADA da defesa de torres (4.42.0). O chão é visto de cima, mas achatado na vertical (visão 3/4, como nos
    jogos de torre clássicos); torres e robôs ficam EM PÉ sobre o chão, vistos de frente, desenhados em
-   torres-desenho.js e robos-desenho/. O mundo do jogo (colunas, linhas, caminho, alcances) continua o mesmo: só
+   torres-desenho/ e robos-desenho/. O mundo do jogo (colunas, linhas, caminho, alcances) continua o mesmo: só
    muda como ele é projetado na tela.
 
    Projeção:   tela.x = ox + x * cel      tela.y = oy + y * cel * inclinacao
@@ -3613,11 +3613,9 @@ function defesaDesenharCenario(ctx) {
     ctx.fill();
   });
 }
-//@@ARQUIVO js/defesa/torres-desenho.js
-/* js/defesa/torres-desenho.js
-   TORRES EM PÉ (câmera inclinada, 4.42.0). (x, y) é o ponto do chão onde a torre está. A torre tem pedestal (cilindro),
-   cabeça redonda e cano(s) que apontam para o alvo; o cano é projetado na tela (um cano apontado para a frente fica curto).
-   A aparência muda a cada nível: 1 simples, 2 blindada com anel e canos reforçados, 3 dourada com brilho.
+//@@ARQUIVO js/defesa/torres-desenho/cano.js
+/* js/defesa/torres-desenho/cano.js
+   Cano de torre projetado na tela.
 */
 
 // Cano: de (x, y) para a direção (dx, dy) já projetada na tela; `lado` desloca o cano para o lado (canos paralelos)
@@ -3634,21 +3632,14 @@ function defesaCanoEmPe(ctx, x, y, ang, comp, largura, cor, recuo, lado = 0) {
 
   return { x: x0 + dx * comp, y: y0 + dy * comp };
 }
+//@@ARQUIVO js/defesa/torres-desenho/base.js
+/* js/defesa/torres-desenho/base.js
+   Base de toda torre: sombra, placa de aço, anel de melhoria, pedestal e luzes de nível.
+*/
 
-function defesaDesenharTorre(ctx, t, x, y, cel, alpha = 1) {
-  const k = DEFESA_VISTA.inclinacao;
-  const dados = DEFESA_TORRES[t.tipo];
-  const n = t.nivel || 1;
-  const tempo = defesaJogo.relogio;
-  const recuo = (t.coice || 0) * cel * 0.5;
-  const cor = dados.cor;
-  const ouro = "#ffd23f";
-  const ang = t.ang;
-  const paraTras = Math.sin(ang) < 0;          // cano apontando para o fundo do mapa: fica atrás da cabeça
-  const alturaPedestal = cel * (0.2 + 0.035 * (n - 1));
-  const raio = cel * 0.34;
-
-  ctx.globalAlpha = alpha;
+// Desenha a parte de baixo da torre (do chão até o pedestal).
+function defesaTorreBase(ctx, t, c) {
+  const { k, n, tempo, cor, ouro, alturaPedestal, raio, x, y, cel } = c;
 
   // sombra no chão e aura do nível 3
   defesaNoChao(ctx, x, y, () => {
@@ -3717,228 +3708,138 @@ function defesaDesenharTorre(ctx, t, x, y, cel, alpha = 1) {
 
     defesaCirculo(ctx, x + Math.cos(a) * raio * 1.0, y - alturaPedestal * 0.18 + Math.sin(a) * raio * k * 1.0, cel * 0.022, acesa ? (n >= 3 ? ouro : cor) : "#2a3350");
   }
-
-  const cx = x;
-  const cy = y - alturaPedestal - cel * 0.12;          // centro da cabeça
-
-  if (t.tipo === "gelo") {
-    // cristal de gelo flutuando sobre o pedestal, com estilhaços girando em volta
-    const alt = cel * (0.3 + 0.05 * n);
-    const largura = alt * 0.55;
-    const flutua = Math.sin(tempo * 2.2) * cel * 0.02;
-    const topoY = cy - alt * 1.1 + flutua;
-    const baseY = cy + alt * 0.1 + flutua;
-    const cacos = n === 1 ? 0 : n === 2 ? 3 : 5;
-
-    const orbita = (frente) => {
-      for (let i = 0; i < cacos; i += 1) {
-        const a = tempo * (n >= 3 ? 1.6 : 0.8) + (i / cacos) * Math.PI * 2;
-
-        if ((Math.sin(a) >= 0) !== frente) continue;
-
-        defesaCirculo(ctx, cx + Math.cos(a) * cel * 0.3, cy - alt * 0.4 + Math.sin(a) * cel * 0.3 * k + flutua, cel * 0.05, n >= 3 ? "#ffffff" : cor);
-      }
-    };
-
-    defesaBrilho(ctx, cx, cy - alt * 0.5, cel * (0.45 + 0.05 * n), "#8fd9ff", 0.35);
-    orbita(false);
-
-    const g = ctx.createLinearGradient(cx - largura, 0, cx + largura, 0);
-
-    g.addColorStop(0, "#ffffff");
-    g.addColorStop(0.5, "#bfeeff");
-    g.addColorStop(1, "#5aa8d6");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(cx, topoY);
-    ctx.lineTo(cx + largura, (topoY + baseY) / 2);
-    ctx.lineTo(cx, baseY);
-    ctx.lineTo(cx - largura, (topoY + baseY) / 2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = cor;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(255,255,255,0.7)";
-    ctx.beginPath();
-    ctx.moveTo(cx, topoY);
-    ctx.lineTo(cx, baseY);
-    ctx.moveTo(cx - largura, (topoY + baseY) / 2);
-    ctx.lineTo(cx + largura, (topoY + baseY) / 2);
-    ctx.stroke();
-    orbita(true);
-  } else if (t.tipo === "laser") {
-    defesaTorreLaser(ctx, t, cx, cy, cel, n, cor);
-  } else if (t.tipo === "tesla") {
-    defesaTorreTesla(ctx, t, cx, cy, cel, n, cor);
-  } else if (t.tipo === "chama") {
-    defesaTorreChama(ctx, t, cx, cy, cel, n, cor, recuo);
-  } else if (t.tipo === "apoio") {
-    defesaTorreApoio(ctx, t, cx, cy, cel, n, cor);
-  } else {
-    const cabeca = cel * ({ atiradora: 0.17, metralhadora: 0.17, canhao: 0.2, sniper: 0.15 }[t.tipo] + 0.015 * n);
-    let ponta = { x: cx, y: cy };
-
-    const canos = () => {
-      if (t.tipo === "atiradora") {
-        ponta = defesaCanoEmPe(ctx, cx, cy, ang, cel * (0.34 + 0.05 * n), cel * (0.1 + 0.02 * n), cor, recuo);
-
-        if (n >= 2) {
-          defesaCanoEmPe(ctx, cx, cy, ang, cel * 0.26, cel * 0.06, "#cfd8ee", recuo, -cel * 0.12);
-          defesaCanoEmPe(ctx, cx, cy, ang, cel * 0.26, cel * 0.06, "#cfd8ee", recuo, cel * 0.12);
-        }
-
-        if (n >= 3) defesaCirculo(ctx, ponta.x, ponta.y, cel * 0.06, ouro);
-      } else if (t.tipo === "metralhadora") {
-        const qtd = n + 1;
-
-        for (let i = 0; i < qtd; i += 1) {
-          ponta = defesaCanoEmPe(ctx, cx, cy, ang, cel * 0.36, cel * 0.065, i % 2 ? "#cfd8ee" : cor, recuo, (i - (qtd - 1) / 2) * cel * 0.1);
-        }
-      } else if (t.tipo === "canhao") {
-        ponta = defesaCanoEmPe(ctx, cx, cy, ang, cel * (0.3 + 0.04 * n), cel * (0.2 + 0.02 * n), cor, recuo);
-        defesaCirculo(ctx, ponta.x, ponta.y, cel * 0.1, "#2a1608", "#ffb27a", 1.5);
-
-        if (n >= 3) {
-          defesaCanoEmPe(ctx, cx, cy, ang, cel * 0.22, cel * 0.1, ouro, recuo, -cel * 0.2);
-          defesaCanoEmPe(ctx, cx, cy, ang, cel * 0.22, cel * 0.1, ouro, recuo, cel * 0.2);
-        }
-      } else if (t.tipo === "sniper") {
-        ponta = defesaCanoEmPe(ctx, cx, cy, ang, cel * (0.46 + 0.06 * n), cel * 0.07, cor, recuo);
-
-        if (n >= 3) {
-          ctx.strokeStyle = "rgba(255,60,60,0.4)";
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(ponta.x, ponta.y);
-          ctx.lineTo(ponta.x + Math.cos(ang) * cel * 1.4, ponta.y + Math.sin(ang) * k * cel * 1.4);
-          ctx.stroke();
-        }
-      }
-    };
-
-    if (paraTras) canos();
-
-    defesaCirculo(ctx, cx, cy, cabeca, "#141b30", cor, 1.5);
-    defesaCirculo(ctx, cx - cabeca * 0.2, cy - cabeca * 0.25, cabeca * 0.5, defesaMisturar(cor, "#1b2440", 0.4));
-
-    if (t.tipo === "sniper") {
-      // luneta no alto da cabeça
-      defesaLinha(ctx, cx - cabeca * 0.7, cy - cabeca * 1.05, cx + cabeca * 0.7, cy - cabeca * 1.05, cel * 0.07, "#cfd8ee");
-      defesaCirculo(ctx, cx + cabeca * 0.75, cy - cabeca * 1.05, cel * 0.04, "#0b1020", "#cfd8ee", 1);
-    }
-
-    if (n >= 2 && t.tipo !== "sniper") defesaCirculo(ctx, cx - cabeca * 0.95, cy - cabeca * 0.2, cel * 0.05, n >= 3 ? ouro : "#cfd8ee");
-
-    if (!paraTras) canos();
-
-    // clarão na boca do cano logo depois do tiro
-    if (t.coice > 0) {
-      const f = Math.min(1, t.coice / 0.12);
-
-      defesaBrilho(ctx, ponta.x + Math.cos(ang) * cel * 0.1, ponta.y + Math.sin(ang) * k * cel * 0.1, cel * (0.18 + 0.22 * f), "#ffe9a8", 0.9 * f);
-    }
-  }
-
-  // antena com luz piscando (nível 2 em diante) e faíscas douradas em órbita (nível 3)
-  if (n >= 2 && t.tipo !== "gelo" && t.tipo !== "tesla") {
-    defesaLinha(ctx, cx - cel * 0.2, cy - cel * 0.02, cx - cel * 0.26, cy - cel * 0.34, Math.max(1, cel * 0.02), "#9fb4d8");
-    defesaCirculo(ctx, cx - cel * 0.26, cy - cel * 0.34, cel * 0.028, Math.sin(tempo * 5) > 0 ? "#ff5470" : "#5a2030");
-  }
-
-  if (n >= 3) {
-    for (let i = 0; i < 2; i += 1) {
-      const a = tempo * 2.2 + i * Math.PI;
-
-      defesaBrilho(ctx, cx + Math.cos(a) * cel * 0.3, cy - cel * 0.1 + Math.sin(a) * cel * 0.3 * k, cel * 0.07, ouro, 0.9);
-    }
-  }
-
-  // ramo escolhido no nível 3: emblema flutuando sobre a torre (triângulo = ramo A, losango = ramo B)
-  if (t.ramo) {
-    const ey = cy - cel * 0.66 + Math.sin(tempo * 2.5) * cel * 0.02;
-    const er = cel * 0.065;
-
-    defesaBrilho(ctx, cx, ey, cel * 0.2, ouro, 0.45);
-    ctx.fillStyle = ouro;
-    ctx.strokeStyle = "#3a2a08";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-
-    if (t.ramo === "a") {
-      ctx.moveTo(cx, ey - er);
-      ctx.lineTo(cx + er, ey + er * 0.8);
-      ctx.lineTo(cx - er, ey + er * 0.8);
-    } else {
-      ctx.moveTo(cx, ey - er);
-      ctx.lineTo(cx + er * 0.8, ey);
-      ctx.lineTo(cx, ey + er);
-      ctx.lineTo(cx - er * 0.8, ey);
-    }
-
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  if (t.foco) {
-    // mira vermelha no chão em volta da torre: está priorizando os robôs grandes
-    ctx.strokeStyle = "rgba(255,70,90,0.9)";
-    ctx.lineWidth = Math.max(1.5, cel * 0.04);
-    ctx.setLineDash([cel * 0.1, cel * 0.08]);
-    defesaElipseNoChao(ctx, x, y, cel * 0.46);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    defesaCirculo(ctx, x + cel * 0.3, y - alturaPedestal - cel * 0.3, cel * 0.06, "#ff465a");
-  }
-
-  // ataque de robô grande: clarão, barra de integridade, fumaça e fogo quando está quase caindo
-  if (t.flashDano > 0) defesaBrilho(ctx, x, y - cel * 0.4, cel * 0.6, "#ff4d6d", 0.55 * (t.flashDano / 0.2));
-
-  if (t.vida < t.vidaMax) {
-    const frac = Math.max(0, t.vida / t.vidaMax);
-    const larg = cel * 0.62;
-    const by = cy - cel * 0.92;
-
-    ctx.fillStyle = "rgba(0,0,0,0.65)";
-    ctx.fillRect(cx - larg / 2 - 1, by - 1, larg + 2, 6);
-    ctx.fillStyle = frac > 0.5 ? "#7dffb0" : frac > 0.25 ? "#ffd23f" : "#ff5470";
-    ctx.fillRect(cx - larg / 2, by, larg * frac, 4);
-
-    if (frac < 0.5) {
-      for (let i = 0; i < 2; i += 1) {
-        const f = (tempo * 1.2 + i * 0.5) % 1;
-
-        ctx.fillStyle = `rgba(55,55,65,${0.5 * (1 - f)})`;
-        ctx.beginPath();
-        ctx.arc(cx + Math.sin(tempo * 4 + i) * cel * 0.06, cy - cel * (0.1 + f * 0.5), cel * (0.05 + f * 0.1), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    if (frac < 0.25 && Math.sin(tempo * 20) > 0) defesaBrilho(ctx, cx + cel * 0.08, cy - cel * 0.05, cel * 0.2, "#ff9a3a", 0.8);
-  }
-
-  // desligada por pulso EMP: faíscas azuis e um "X" apagado
-  if (t.desligada > 0) {
-    defesaBrilho(ctx, x, y - cel * 0.4, cel * 0.5, "#8fd9ff", 0.3 + 0.2 * Math.sin(tempo * 30));
-    ctx.strokeStyle = "rgba(190,230,255,0.9)";
-    ctx.lineWidth = Math.max(1, cel * 0.02);
-
-    for (let i = 0; i < 3; i += 1) {
-      const a = Math.random() * Math.PI * 2;
-
-      ctx.beginPath();
-      ctx.moveTo(x + Math.cos(a) * cel * 0.1, y - cel * 0.4 + Math.sin(a) * cel * 0.1);
-      ctx.lineTo(x + Math.cos(a + 0.4) * cel * 0.3, y - cel * 0.4 + Math.sin(a + 0.4) * cel * 0.3);
-      ctx.stroke();
-    }
-  }
-
-  ctx.globalAlpha = 1;
 }
+//@@ARQUIVO js/defesa/torres-desenho/gelo.js
+/* js/defesa/torres-desenho/gelo.js
+   Torre de gelo: cristal flutuante com estilhaços em órbita.
+*/
 
-// ----- Torres novas (4.43.0) -----
+// Cristal de gelo flutuando sobre o pedestal, com estilhaços girando em volta.
+function defesaTorreGelo(ctx, t, c) {
+  const { k, n, tempo, cor, cel, cx, cy } = c;
+
+  // cristal de gelo flutuando sobre o pedestal, com estilhaços girando em volta
+  const alt = cel * (0.3 + 0.05 * n);
+  const largura = alt * 0.55;
+  const flutua = Math.sin(tempo * 2.2) * cel * 0.02;
+  const topoY = cy - alt * 1.1 + flutua;
+  const baseY = cy + alt * 0.1 + flutua;
+  const cacos = n === 1 ? 0 : n === 2 ? 3 : 5;
+
+  const orbita = (frente) => {
+    for (let i = 0; i < cacos; i += 1) {
+      const a = tempo * (n >= 3 ? 1.6 : 0.8) + (i / cacos) * Math.PI * 2;
+
+      if ((Math.sin(a) >= 0) !== frente) continue;
+
+      defesaCirculo(ctx, cx + Math.cos(a) * cel * 0.3, cy - alt * 0.4 + Math.sin(a) * cel * 0.3 * k + flutua, cel * 0.05, n >= 3 ? "#ffffff" : cor);
+    }
+  };
+
+  defesaBrilho(ctx, cx, cy - alt * 0.5, cel * (0.45 + 0.05 * n), "#8fd9ff", 0.35);
+  orbita(false);
+
+  const g = ctx.createLinearGradient(cx - largura, 0, cx + largura, 0);
+
+  g.addColorStop(0, "#ffffff");
+  g.addColorStop(0.5, "#bfeeff");
+  g.addColorStop(1, "#5aa8d6");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(cx, topoY);
+  ctx.lineTo(cx + largura, (topoY + baseY) / 2);
+  ctx.lineTo(cx, baseY);
+  ctx.lineTo(cx - largura, (topoY + baseY) / 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,0.7)";
+  ctx.beginPath();
+  ctx.moveTo(cx, topoY);
+  ctx.lineTo(cx, baseY);
+  ctx.moveTo(cx - largura, (topoY + baseY) / 2);
+  ctx.lineTo(cx + largura, (topoY + baseY) / 2);
+  ctx.stroke();
+  orbita(true);
+}
+//@@ARQUIVO js/defesa/torres-desenho/arma.js
+/* js/defesa/torres-desenho/arma.js
+   Torres com cano: atiradora, metralhadora, canhão e sniper.
+*/
+
+// Cabeça e canos que apontam para o alvo, com o clarão da boca do cano.
+function defesaTorreArma(ctx, t, c) {
+  const { k, n, recuo, cor, ouro, ang, paraTras, x, y, cel, cx, cy } = c;
+
+  const cabeca = cel * ({ atiradora: 0.17, metralhadora: 0.17, canhao: 0.2, sniper: 0.15 }[t.tipo] + 0.015 * n);
+  let ponta = { x: cx, y: cy };
+
+  const canos = () => {
+    if (t.tipo === "atiradora") {
+      ponta = defesaCanoEmPe(ctx, cx, cy, ang, cel * (0.34 + 0.05 * n), cel * (0.1 + 0.02 * n), cor, recuo);
+
+      if (n >= 2) {
+        defesaCanoEmPe(ctx, cx, cy, ang, cel * 0.26, cel * 0.06, "#cfd8ee", recuo, -cel * 0.12);
+        defesaCanoEmPe(ctx, cx, cy, ang, cel * 0.26, cel * 0.06, "#cfd8ee", recuo, cel * 0.12);
+      }
+
+      if (n >= 3) defesaCirculo(ctx, ponta.x, ponta.y, cel * 0.06, ouro);
+    } else if (t.tipo === "metralhadora") {
+      const qtd = n + 1;
+
+      for (let i = 0; i < qtd; i += 1) {
+        ponta = defesaCanoEmPe(ctx, cx, cy, ang, cel * 0.36, cel * 0.065, i % 2 ? "#cfd8ee" : cor, recuo, (i - (qtd - 1) / 2) * cel * 0.1);
+      }
+    } else if (t.tipo === "canhao") {
+      ponta = defesaCanoEmPe(ctx, cx, cy, ang, cel * (0.3 + 0.04 * n), cel * (0.2 + 0.02 * n), cor, recuo);
+      defesaCirculo(ctx, ponta.x, ponta.y, cel * 0.1, "#2a1608", "#ffb27a", 1.5);
+
+      if (n >= 3) {
+        defesaCanoEmPe(ctx, cx, cy, ang, cel * 0.22, cel * 0.1, ouro, recuo, -cel * 0.2);
+        defesaCanoEmPe(ctx, cx, cy, ang, cel * 0.22, cel * 0.1, ouro, recuo, cel * 0.2);
+      }
+    } else if (t.tipo === "sniper") {
+      ponta = defesaCanoEmPe(ctx, cx, cy, ang, cel * (0.46 + 0.06 * n), cel * 0.07, cor, recuo);
+
+      if (n >= 3) {
+        ctx.strokeStyle = "rgba(255,60,60,0.4)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(ponta.x, ponta.y);
+        ctx.lineTo(ponta.x + Math.cos(ang) * cel * 1.4, ponta.y + Math.sin(ang) * k * cel * 1.4);
+        ctx.stroke();
+      }
+    }
+  };
+
+  if (paraTras) canos();
+
+  defesaCirculo(ctx, cx, cy, cabeca, "#141b30", cor, 1.5);
+  defesaCirculo(ctx, cx - cabeca * 0.2, cy - cabeca * 0.25, cabeca * 0.5, defesaMisturar(cor, "#1b2440", 0.4));
+
+  if (t.tipo === "sniper") {
+    // luneta no alto da cabeça
+    defesaLinha(ctx, cx - cabeca * 0.7, cy - cabeca * 1.05, cx + cabeca * 0.7, cy - cabeca * 1.05, cel * 0.07, "#cfd8ee");
+    defesaCirculo(ctx, cx + cabeca * 0.75, cy - cabeca * 1.05, cel * 0.04, "#0b1020", "#cfd8ee", 1);
+  }
+
+  if (n >= 2 && t.tipo !== "sniper") defesaCirculo(ctx, cx - cabeca * 0.95, cy - cabeca * 0.2, cel * 0.05, n >= 3 ? ouro : "#cfd8ee");
+
+  if (!paraTras) canos();
+
+  // clarão na boca do cano logo depois do tiro
+  if (t.coice > 0) {
+    const f = Math.min(1, t.coice / 0.12);
+
+    defesaBrilho(ctx, ponta.x + Math.cos(ang) * cel * 0.1, ponta.y + Math.sin(ang) * k * cel * 0.1, cel * (0.18 + 0.22 * f), "#ffe9a8", 0.9 * f);
+  }
+}
+//@@ARQUIVO js/defesa/torres-desenho/novas.js
+/* js/defesa/torres-desenho/novas.js
+   Torres novas (4.43.0): laser, tesla, lança-chamas e apoio.
+*/
 
 // Laser: cabeça escura com lente que gira para o alvo; a lente acende e cresce quando o feixe esquenta
 function defesaTorreLaser(ctx, t, cx, cy, cel, n, cor) {
@@ -4112,6 +4013,160 @@ function defesaTorreApoio(ctx, t, cx, cy, cel, n, cor) {
     });
     defesaCirculo(ctx, cx + cel * 0.27, cy + cel * 0.32, cel * 0.03, Math.sin(tempo * 6) > 0 ? "#ff3b3b" : "#5a1a1a");
   }
+}
+//@@ARQUIVO js/defesa/torres-desenho/enfeites.js
+/* js/defesa/torres-desenho/enfeites.js
+   Enfeites e estados por cima da torre: antena, faíscas, emblema do ramo, foco, dano, vida e EMP.
+*/
+
+// Antena piscando (nível 2+), faíscas douradas (nível 3) e emblema do ramo escolhido.
+function defesaTorreEnfeites(ctx, t, c) {
+  const { k, n, tempo, ouro, cel, cx, cy } = c;
+
+  // antena com luz piscando (nível 2 em diante) e faíscas douradas em órbita (nível 3)
+  if (n >= 2 && t.tipo !== "gelo" && t.tipo !== "tesla") {
+    defesaLinha(ctx, cx - cel * 0.2, cy - cel * 0.02, cx - cel * 0.26, cy - cel * 0.34, Math.max(1, cel * 0.02), "#9fb4d8");
+    defesaCirculo(ctx, cx - cel * 0.26, cy - cel * 0.34, cel * 0.028, Math.sin(tempo * 5) > 0 ? "#ff5470" : "#5a2030");
+  }
+
+  if (n >= 3) {
+    for (let i = 0; i < 2; i += 1) {
+      const a = tempo * 2.2 + i * Math.PI;
+
+      defesaBrilho(ctx, cx + Math.cos(a) * cel * 0.3, cy - cel * 0.1 + Math.sin(a) * cel * 0.3 * k, cel * 0.07, ouro, 0.9);
+    }
+  }
+
+  // ramo escolhido no nível 3: emblema flutuando sobre a torre (triângulo = ramo A, losango = ramo B)
+  if (t.ramo) {
+    const ey = cy - cel * 0.66 + Math.sin(tempo * 2.5) * cel * 0.02;
+    const er = cel * 0.065;
+
+    defesaBrilho(ctx, cx, ey, cel * 0.2, ouro, 0.45);
+    ctx.fillStyle = ouro;
+    ctx.strokeStyle = "#3a2a08";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+
+    if (t.ramo === "a") {
+      ctx.moveTo(cx, ey - er);
+      ctx.lineTo(cx + er, ey + er * 0.8);
+      ctx.lineTo(cx - er, ey + er * 0.8);
+    } else {
+      ctx.moveTo(cx, ey - er);
+      ctx.lineTo(cx + er * 0.8, ey);
+      ctx.lineTo(cx, ey + er);
+      ctx.lineTo(cx - er * 0.8, ey);
+    }
+
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+// Foco, clarão de dano, barra de integridade, fumaça/fogo e pulso EMP.
+function defesaTorreEstados(ctx, t, c) {
+  const { tempo, alturaPedestal, x, y, cel, cx, cy } = c;
+
+  if (t.foco) {
+    // mira vermelha no chão em volta da torre: está priorizando os robôs grandes
+    ctx.strokeStyle = "rgba(255,70,90,0.9)";
+    ctx.lineWidth = Math.max(1.5, cel * 0.04);
+    ctx.setLineDash([cel * 0.1, cel * 0.08]);
+    defesaElipseNoChao(ctx, x, y, cel * 0.46);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    defesaCirculo(ctx, x + cel * 0.3, y - alturaPedestal - cel * 0.3, cel * 0.06, "#ff465a");
+  }
+
+  // ataque de robô grande: clarão, barra de integridade, fumaça e fogo quando está quase caindo
+  if (t.flashDano > 0) defesaBrilho(ctx, x, y - cel * 0.4, cel * 0.6, "#ff4d6d", 0.55 * (t.flashDano / 0.2));
+
+  if (t.vida < t.vidaMax) {
+    const frac = Math.max(0, t.vida / t.vidaMax);
+    const larg = cel * 0.62;
+    const by = cy - cel * 0.92;
+
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.fillRect(cx - larg / 2 - 1, by - 1, larg + 2, 6);
+    ctx.fillStyle = frac > 0.5 ? "#7dffb0" : frac > 0.25 ? "#ffd23f" : "#ff5470";
+    ctx.fillRect(cx - larg / 2, by, larg * frac, 4);
+
+    if (frac < 0.5) {
+      for (let i = 0; i < 2; i += 1) {
+        const f = (tempo * 1.2 + i * 0.5) % 1;
+
+        ctx.fillStyle = `rgba(55,55,65,${0.5 * (1 - f)})`;
+        ctx.beginPath();
+        ctx.arc(cx + Math.sin(tempo * 4 + i) * cel * 0.06, cy - cel * (0.1 + f * 0.5), cel * (0.05 + f * 0.1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    if (frac < 0.25 && Math.sin(tempo * 20) > 0) defesaBrilho(ctx, cx + cel * 0.08, cy - cel * 0.05, cel * 0.2, "#ff9a3a", 0.8);
+  }
+
+  // desligada por pulso EMP: faíscas azuis e um "X" apagado
+  if (t.desligada > 0) {
+    defesaBrilho(ctx, x, y - cel * 0.4, cel * 0.5, "#8fd9ff", 0.3 + 0.2 * Math.sin(tempo * 30));
+    ctx.strokeStyle = "rgba(190,230,255,0.9)";
+    ctx.lineWidth = Math.max(1, cel * 0.02);
+
+    for (let i = 0; i < 3; i += 1) {
+      const a = Math.random() * Math.PI * 2;
+
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a) * cel * 0.1, y - cel * 0.4 + Math.sin(a) * cel * 0.1);
+      ctx.lineTo(x + Math.cos(a + 0.4) * cel * 0.3, y - cel * 0.4 + Math.sin(a + 0.4) * cel * 0.3);
+      ctx.stroke();
+    }
+  }
+
+}
+//@@ARQUIVO js/defesa/torres-desenho/desenhar.js
+/* js/defesa/torres-desenho/desenhar.js
+   TORRES EM PÉ (câmera inclinada, 4.42.0). (x, y) é o ponto do chão onde a torre está. A torre tem pedestal (cilindro),
+   cabeça redonda e cano(s) que apontam para o alvo; o cano é projetado na tela (um cano apontado para a frente fica curto).
+   A aparência muda a cada nível: 1 simples, 2 blindada com anel e canos reforçados, 3 dourada com brilho.
+   Ponto de entrada: monta o contexto comum e chama a base, o desenho do tipo, os enfeites e os estados.
+*/
+
+// Desenha uma torre em pé no ponto (x, y) do chão.
+function defesaDesenharTorre(ctx, t, x, y, cel, alpha = 1) {
+  const k = DEFESA_VISTA.inclinacao;
+  const dados = DEFESA_TORRES[t.tipo];
+  const n = t.nivel || 1;
+  const tempo = defesaJogo.relogio;
+  const recuo = (t.coice || 0) * cel * 0.5;
+  const cor = dados.cor;
+  const ouro = "#ffd23f";
+  const ang = t.ang;
+  const paraTras = Math.sin(ang) < 0;          // cano apontando para o fundo do mapa: fica atrás da cabeça
+  const alturaPedestal = cel * (0.2 + 0.035 * (n - 1));
+  const raio = cel * 0.34;
+
+  ctx.globalAlpha = alpha;
+
+  const cx = x;
+  const cy = y - alturaPedestal - cel * 0.12;          // centro da cabeça
+
+  // contexto comum entregue às partes
+  const c = { k, dados, n, tempo, recuo, cor, ouro, ang, paraTras, alturaPedestal, raio, x, y, cel, cx, cy };
+
+  defesaTorreBase(ctx, t, c);
+
+  if (t.tipo === "gelo") defesaTorreGelo(ctx, t, c);
+  else if (t.tipo === "laser") defesaTorreLaser(ctx, t, cx, cy, cel, n, cor);
+  else if (t.tipo === "tesla") defesaTorreTesla(ctx, t, cx, cy, cel, n, cor);
+  else if (t.tipo === "chama") defesaTorreChama(ctx, t, cx, cy, cel, n, cor, recuo);
+  else if (t.tipo === "apoio") defesaTorreApoio(ctx, t, cx, cy, cel, n, cor);
+  else defesaTorreArma(ctx, t, c);
+
+  defesaTorreEnfeites(ctx, t, c);
+  defesaTorreEstados(ctx, t, c);
+
+  ctx.globalAlpha = 1;
 }
 //@@ARQUIVO js/defesa/robos-desenho/pecas.js
 /* js/defesa/robos-desenho/pecas.js
