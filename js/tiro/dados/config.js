@@ -7,7 +7,7 @@
 
    Os dados ficam na pasta js/tiro/dados/ (4.58.2): config · mapa · texturas-base · texturas-parede-a/b ·
    texturas-piso · sprites · sprites-pessoas · sprites-itens. Outros arquivos: motor.js (desenho 3D) ·
-   inimigos.js (IA, ondas, itens) · entrada.js (teclado, mouse e toque) · jogo/ (partida, arma, HUD e telas)
+   inimigos/ (IA, ondas, itens) · entrada.js (teclado, mouse e toque) · jogo/ (partida, arma, HUD e telas)
 */
 
 const TIRO = {

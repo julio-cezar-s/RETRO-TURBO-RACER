@@ -8,7 +8,7 @@
 
    Os dados ficam na pasta js/tiro/dados/ (4.58.2): config · mapa · texturas-base · texturas-parede-a/b ·
    texturas-piso · sprites · sprites-pessoas · sprites-itens. Outros arquivos: motor.js (desenho 3D) ·
-   inimigos.js (IA, ondas, itens) · entrada.js (teclado, mouse e toque) · jogo/ (partida, arma, HUD e telas)
+   inimigos/ (IA, ondas, itens) · entrada.js (teclado, mouse e toque) · jogo/ (partida, arma, HUD e telas)
 */
 
 const TIRO = {
@@ -1184,8 +1184,9 @@ function tiroRenderizarMundo(ctx, W, H, jogo) {
   tiroDesenharSprites(ctx, W, H, jogo, deslocamento);
   tiroDesenharAcabamento(ctx, W, H, deslocamento);
 }
-//@@ARQUIVO js/tiro/inimigos.js
-/* js/tiro/inimigos.js
+//@@ARQUIVO js/tiro/inimigos/criar.js
+/* js/tiro/inimigos/criar.js
+   Criar inimigos e reações ao tiro do jogador.
    INIMIGOS, ITENS E ONDAS. Duas pessoas:
      - CAPANGA ("drone" no código): rápido, fraco, corre em zigue-zague até você e bate de perto;
      - SOLDADO ("atirador"): lento, resistente, mantém distância, mira (um aviso de meio segundo) e atira.
@@ -1194,6 +1195,7 @@ function tiroRenderizarMundo(ctx, W, H, jogo) {
    Cada onda traz mais inimigos. Ao morrer, às vezes soltam munição, kit de vida ou itens da mochila (granada, bomba, faca, atordoante).
 */
 
+// Cria um inimigo do tipo dado (capanga ou soldado) na posição x, y, com os atributos do tipo.
 function tiroNovoInimigo(tipo, x, y) {
   const p = TIRO.inimigos[tipo];
 
@@ -1286,7 +1288,12 @@ function tiroExecutarReacao(e, jogo) {
   e.lado = lado;
   if (e.estado === "mirando") e.estado = "ativo";
 }
+//@@ARQUIVO js/tiro/inimigos/atualizar.js
+/* js/tiro/inimigos/atualizar.js
+   Atualização de cada inimigo por quadro e separação dos corpos.
+*/
 
+// Atualiza um inimigo a cada quadro: reação, movimento, mira, tiro, ataque e animação.
 function tiroAtualizarInimigo(e, jogo, dt) {
   const p = TIRO.inimigos[e.tipo];
 
@@ -1450,6 +1457,10 @@ function tiroSepararCorpos(jogo) {
     if (d > 0.0001 && d < minimo) tiroMoverCorpo(e, (dx / d) * (minimo - d), (dy / d) * (minimo - d), TIRO.inimigos[e.tipo].raio);
   }
 }
+//@@ARQUIVO js/tiro/inimigos/dano.js
+/* js/tiro/inimigos/dano.js
+   Sorteio do item que o inimigo solta, dano no jogador e nos inimigos, e a atualização de todos os inimigos.
+*/
 
 // O que um inimigo solta (munição e kit são os mais comuns; explosivos e facas, mais raros)
 function tiroSortearItem(sorte = Math.random) {
@@ -1464,6 +1475,7 @@ function tiroSortearItem(sorte = Math.random) {
   return "bomba";
 }
 
+// Tira vida do jogador (com clarão de dano) e trata a morte.
 function tiroDanoNoJogador(jogo, dano) {
   if (jogo.vida <= 0) return;
 
@@ -1494,15 +1506,21 @@ function tiroDanoNoInimigo(jogo, e, dano) {
   return true;
 }
 
+// Atualiza todos os inimigos e separa os corpos sobrepostos.
 function tiroAtualizarInimigos(jogo, dt) {
   for (const e of jogo.inimigos) tiroAtualizarInimigo(e, jogo, dt);
 
   tiroSepararCorpos(jogo);
   jogo.inimigos = jogo.inimigos.filter((e) => e.estado !== "morrendo" || e.tempoDeMorte < TIRO.morte);
 }
+//@@ARQUIVO js/tiro/inimigos/itens.js
+/* js/tiro/inimigos/itens.js
+   Itens no chão e uso do kit de vida.
+*/
 
 // ----- Itens -----
 
+// Atualiza os itens soltos no chão: pega ao chegar perto e some com o tempo.
 function tiroAtualizarItens(jogo) {
   const restantes = [];
 
@@ -1568,9 +1586,14 @@ function tiroUsarKit(jogo) {
 
   return true;
 }
+//@@ARQUIVO js/tiro/inimigos/ondas.js
+/* js/tiro/inimigos/ondas.js
+   Ondas: tamanho, pontos de nascimento e controle da onda.
+*/
 
 // ----- Ondas -----
 
+// Quantidade de inimigos da onda.
 function tiroTamanhoDaOnda(onda) {
   return TIRO.ondas.base + (onda - 1) * TIRO.ondas.porOnda;
 }
@@ -1598,6 +1621,7 @@ function tiroPontoDeNascimento(jogo) {
   return lista[Math.floor(Math.random() * lista.length)];
 }
 
+// Começa uma onda nova, preparando a fila de inimigos.
 function tiroIniciarOnda(jogo) {
   jogo.onda += 1;
   jogo.paraNascer = tiroTamanhoDaOnda(jogo.onda);
@@ -1607,6 +1631,7 @@ function tiroIniciarOnda(jogo) {
   tiroLiberarArmas(jogo);
 }
 
+// Controla a fila de nascimentos e o fim da onda atual.
 function tiroAtualizarOndas(jogo, dt) {
   const vivos = jogo.inimigos.filter((e) => e.estado !== "morrendo").length;
 
