@@ -786,6 +786,299 @@ const INVESTIDOR_HTML = `<div class="inv">
 </div>
 <div class="foot" style="display:none"><button id="theme">Alternar tema</button><button id="reset">Apagar progresso</button></div>
 </div>`;
+//@@ARQUIVO js/investidor/efeitos/calculo.js
+// Investidor — efeitos de realismo (4.61.0): contas puras, sem tocar na tela (por isso são fáceis de testar).
+// O desenho dos efeitos mora em particulas.js (elementos soltos), grafico.js (brilho do gráfico) e geral.js (liga tudo).
+
+// ===== Ajustes =====
+
+const INV_FX = {
+  maxParticulas: 48, // teto de partículas vivas ao mesmo tempo (protege celulares fracos)
+  moedasPorClique: 6, // moedas que saltam ao tocar em Trabalhar
+  confetes: 28, // confete numa conquista ou aposentadoria
+  variacaoMinima: 1e-9, // abaixo disso o preço é considerado igual (não pisca)
+  reduzido: 0.25, // com "reduzir movimento" sobra 25% das partículas
+};
+
+// ===== Funções =====
+
+// Direção da mudança de um valor: "up", "down" ou "" (igual ou inválido).
+function invFxDirecao(antes, depois) {
+  if (!Number.isFinite(antes) || !Number.isFinite(depois) || antes === 0) return "";
+
+  const rel = (depois - antes) / Math.abs(antes);
+
+  if (Math.abs(rel) < INV_FX.variacaoMinima) return "";
+
+  return rel > 0 ? "up" : "down";
+}
+
+// Quantas partículas valem a pena: respeita o teto, o que já está vivo e o modo "reduzir movimento".
+function invFxQuantidade(pedido, vivas, reduzido) {
+  const alvo = Math.round(pedido * (reduzido ? INV_FX.reduzido : 1));
+
+  return Math.max(0, Math.min(alvo, INV_FX.maxParticulas - vivas));
+}
+
+// Moedas que saltam: sobem com leve abertura para os lados, giram e caem (valores para variáveis CSS).
+function invFxMoedas(n, sorte) {
+  const lista = [];
+
+  for (let i = 0; i < n; i++) {
+    const lado = (sorte() - 0.5) * 2; // -1..1
+
+    lista.push({
+      dx: Math.round(lado * (28 + sorte() * 34)), // px para o lado
+      dy: -Math.round(46 + sorte() * 52), // px para cima (pico do salto)
+      giro: Math.round((sorte() - 0.5) * 720), // graus
+      atraso: Math.round(sorte() * 70), // ms
+      tam: Math.round(9 + sorte() * 5), // px
+    });
+  }
+
+  return lista;
+}
+
+// Confete: abre em leque para cima e cai com a gravidade (o CSS faz a queda).
+function invFxConfete(n, sorte) {
+  const cores = ["#3ddc84", "#e6c35c", "#4aa3ff", "#ff6b5b", "#c58bff"];
+  const lista = [];
+
+  for (let i = 0; i < n; i++) {
+    const ang = -Math.PI / 2 + (sorte() - 0.5) * 2.2; // leque de ~126° para cima
+    const forca = 90 + sorte() * 150;
+
+    lista.push({
+      dx: Math.round(Math.cos(ang) * forca),
+      dy: Math.round(Math.sin(ang) * forca),
+      giro: Math.round((sorte() - 0.5) * 900),
+      atraso: Math.round(sorte() * 120),
+      tam: Math.round(5 + sorte() * 4),
+      cor: cores[Math.floor(sorte() * cores.length) % cores.length],
+    });
+  }
+
+  return lista;
+}
+
+// Pontos do gráfico (log10) já em pixels. Devolve null se faltar dado; usado para achar a ponta da linha.
+function invFxPontosGrafico(h, largura, altura, margem) {
+  if (!h || h.length < 2 || !(largura > 0) || !(altura > 0)) return null;
+
+  const ph = altura - 24;
+  const pw = largura - margem * 2;
+  const L = h.map((v) => Math.log10(v + 1));
+  let mx = Math.max.apply(null, L);
+  const mn = Math.min.apply(null, L);
+
+  if (mx - mn < 0.3) mx = mn + 0.3;
+
+  return L.map((v, i) => ({ x: margem + (pw * i) / (L.length - 1), y: 8 + ph * (1 - (v - mn) / (mx - mn)) }));
+}
+
+// Ruído para o grão de filme: lado*lado pixels cinza com alfa aleatório (devolve null se o canvas não puder).
+function invFxRuido(lado, sorte) {
+  const cv = document.createElement("canvas");
+
+  cv.width = cv.height = lado;
+
+  const c = cv.getContext && cv.getContext("2d");
+  const img = c && c.createImageData ? c.createImageData(lado, lado) : null;
+
+  if (!img || !img.data) return null;
+
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = Math.floor(sorte() * 255);
+
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 255;
+  }
+
+  c.putImageData(img, 0, 0);
+
+  return cv.toDataURL ? cv.toDataURL("image/png") : null;
+}
+//@@ARQUIVO js/investidor/efeitos/particulas.js
+// Investidor — efeitos de realismo: partículas feitas de elementos soltos dentro do Shadow DOM (moedas e confete).
+// O movimento é todo em CSS (css/investidor/jogo.css, classes .fx-moeda e .fx-confete): o JS só cria e apaga.
+
+// Elementos vivos agora (para respeitar o teto e poder limpar ao fechar).
+const invFxVivas = [];
+
+// "Reduzir movimento" do aparelho.
+function invFxReduzido() {
+  try {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  } catch (e) {
+    return false;
+  }
+}
+
+// Cria uma partícula na posição (x, y) da janela. dados vem de invFxMoedas/invFxConfete.
+function invFxSoltar(classe, x, y, d, duracao) {
+  const raiz = typeof inv_raiz !== "undefined" && inv_raiz && inv_raiz.querySelector ? inv_raiz.querySelector(".inv") : null;
+
+  if (!raiz) return;
+
+  const el = document.createElement("i");
+
+  el.className = classe;
+  el.setAttribute("aria-hidden", "true");
+  el.style.cssText =
+    "left:" + x + "px;top:" + y + "px;width:" + d.tam + "px;height:" + (classe === "fx-confete" ? Math.round(d.tam * 1.6) : d.tam) + "px;" +
+    "--dx:" + d.dx + "px;--dy:" + d.dy + "px;--giro:" + d.giro + "deg;animation-delay:" + d.atraso + "ms;" +
+    (d.cor ? "background:" + d.cor + ";" : "");
+  raiz.appendChild(el);
+  invFxVivas.push(el);
+
+  setTimeout(() => {
+    el.remove();
+    const i = invFxVivas.indexOf(el);
+
+    if (i >= 0) invFxVivas.splice(i, 1);
+  }, duracao + d.atraso + 60);
+}
+
+// Moedas saltando do ponto do toque.
+function invFxSoltarMoedas(x, y, sorte) {
+  const n = invFxQuantidade(INV_FX.moedasPorClique, invFxVivas.length, invFxReduzido());
+
+  invFxMoedas(n, sorte).forEach((d) => invFxSoltar("fx-moeda", x, y, d, 800));
+}
+
+// Confete saindo de um ponto (conquista, aposentadoria).
+function invFxSoltarConfete(x, y, sorte) {
+  const n = invFxQuantidade(INV_FX.confetes, invFxVivas.length, invFxReduzido());
+
+  invFxConfete(n, sorte).forEach((d) => invFxSoltar("fx-confete", x, y, d, 1500));
+}
+
+// Apaga tudo que está voando.
+function invFxApagarParticulas() {
+  while (invFxVivas.length) invFxVivas.pop().remove();
+}
+//@@ARQUIVO js/investidor/efeitos/grafico.js
+// Investidor — efeitos de realismo: brilho do gráfico de patrimônio (degradê sob a linha, luz na linha e ponto na ponta).
+// É chamado no fim de inv_drawChart (js/investidor/jogo/mercado.js), por cima do desenho original.
+
+// Pinta o degradê, o halo e o ponto final. c = contexto 2D já escalado; pts = invFxPontosGrafico.
+function invFxGraficoBrilho(c, pts, cor, altura) {
+  if (!c || !pts || pts.length < 2 || typeof c.createLinearGradient !== "function") return;
+
+  const fim = pts[pts.length - 1];
+  const base = altura - 16;
+
+  // degradê que some para baixo (dá volume à área sob a linha)
+  const g = c.createLinearGradient(0, 8, 0, base);
+
+  g.addColorStop(0, cor);
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  c.save();
+  c.globalAlpha = 0.2;
+  c.beginPath();
+  pts.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)));
+  c.lineTo(fim.x, base);
+  c.lineTo(pts[0].x, base);
+  c.closePath();
+  c.fillStyle = g;
+  c.fill();
+  c.restore();
+
+  // halo de luz na linha
+  c.save();
+  c.globalAlpha = 0.45;
+  c.shadowColor = cor;
+  c.shadowBlur = 10;
+  c.strokeStyle = cor;
+  c.lineWidth = 2;
+  c.lineJoin = "round";
+  c.beginPath();
+  pts.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)));
+  c.stroke();
+  c.restore();
+
+  // ponto brilhante na ponta (o "agora")
+  c.save();
+  c.fillStyle = cor;
+  c.shadowColor = cor;
+  c.shadowBlur = 12;
+  c.beginPath();
+  c.arc(fim.x, fim.y, 3.2, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+}
+//@@ARQUIVO js/investidor/efeitos/geral.js
+// Investidor — efeitos de realismo (4.61.0): liga os efeitos ao jogo.
+// Ganchos: inv_pop (clique), inv_updMkt (preços), inv_awardAch e aposentadoria (confete), inv_buy (compra),
+// inv_drawChart (gráfico) e inv_fechar (limpeza). O resto (sombras, brilho do botão, grão) é CSS puro.
+
+// Último sentido de cada papel, para só piscar quando o preço de fato mudou.
+const invFxUltimoPreco = {};
+
+// Reinicia uma animação CSS de classe no elemento (tira, força o recálculo e põe de volta).
+function invFxPiscar(el, classe) {
+  if (!el || !el.classList) return;
+
+  el.classList.remove(classe);
+  void el.offsetWidth;
+  el.classList.add(classe);
+}
+
+// Clique em Trabalhar: moedas saltam e o dinheiro dá um pulso.
+function invFxClique(e) {
+  const x = (e && e.clientX) || innerWidth / 2;
+  const y = (e && e.clientY) || innerHeight / 2;
+
+  invFxSoltarMoedas(x, y, Math.random);
+
+  if (!invFxReduzido()) invFxPiscar(inv_$("money"), "fx-pulso");
+}
+
+// Preço do papel i mudou: o rótulo pisca verde (subiu) ou vermelho (caiu).
+function invFxPreco(i, preco) {
+  const antes = invFxUltimoPreco[i];
+
+  invFxUltimoPreco[i] = preco;
+
+  const dir = invFxDirecao(antes, preco);
+
+  if (!dir || invFxReduzido()) return;
+
+  invFxPiscar(inv_$("mp" + i), dir === "up" ? "fx-sobe" : "fx-desce");
+}
+
+// Compra feita: anel de luz no botão do ativo.
+function invFxCompra(i) {
+  if (!invFxReduzido()) invFxPiscar(inv_$("as" + i), "fx-compra");
+}
+
+// Conquista ou aposentadoria: confete saindo do topo da tela.
+function invFxComemorar() {
+  invFxSoltarConfete(innerWidth / 2, Math.round(innerHeight * 0.3), Math.random);
+}
+
+// Gráfico: brilho por cima do desenho original (ver inv_drawChart).
+function invFxGrafico(c, h, w, ht, cor) {
+  invFxGraficoBrilho(c, invFxPontosGrafico(h, w, ht, 8), cor, ht);
+}
+
+// Ao fechar o jogo: apaga partículas e esquece os preços.
+function invFxLimpar() {
+  invFxApagarParticulas();
+
+  for (const k in invFxUltimoPreco) delete invFxUltimoPreco[k];
+}
+
+// Gera o grão uma vez e entrega ao CSS pela variável --fx-grao (roda na construção do jogo).
+function invFxPreparar() {
+  try {
+    const url = invFxRuido(96, Math.random);
+
+    if (url) inv_host.style.setProperty("--fx-grao", 'url("' + url + '")');
+  } catch (e) {
+    /* sem grão: o resto dos efeitos continua */
+  }
+}
 //@@ARQUIVO js/investidor/jogo/variaveis.js
 // Investidor Idle — variáveis globais do jogo (todas com prefixo inv_).
 // Os valores iniciais são atribuídos pelas funções inv_iniciar... de cada parte.
@@ -1006,7 +1299,7 @@ box.appendChild(b);
 function inv_buy(i){
 var n=inv_qty===0?inv_maxN(i):inv_qty;if(!(n>=1))return;
 var c=inv_costN(i,n);if(!(c<=inv_S.m))return;
-inv_S.m-=c;inv_S.own[i]+=n;inv_log('Compra','{n}× {a}',-c,{n:n,a:inv_A[i].n});inv_buildUps();inv_update();inv_sfx('buy');
+inv_S.m-=c;inv_S.own[i]+=n;inv_log('Compra','{n}× {a}',-c,{n:n,a:inv_A[i].n});inv_buildUps();inv_update();inv_sfx('buy');invFxCompra(i);
 }
 
 // Monta a lista de upgrades disponíveis.
@@ -1081,6 +1374,7 @@ L.forEach(function(v,i){var x=pad+pw*i/(L.length-1),y=8+ph*(1-(v-mn)/(mx-mn));if
 c.strokeStyle=ac;c.lineWidth=2.5;c.lineJoin="round";c.stroke();
 c.lineTo(pad+pw,8+ph);c.lineTo(pad,8+ph);c.closePath();
 c.globalAlpha=0.12;c.fillStyle=ac;c.fill();c.globalAlpha=1;
+invFxGrafico(c,h,w,ht,ac);
 c.fillStyle=mut;c.textAlign="left";
 c.fillText(inv_T("Escala logarítmica · últimos ~{n} min",{n:Math.max(1,Math.round(h.length*3/60))}),pad,ht-6);
 }
@@ -1169,7 +1463,7 @@ inv_ensure();
 inv_M.forEach(function(m,i){
 var el=inv_$('mp'+i);if(!el)return;
 var p=inv_S.pr[i],ch=inv_prev?(p/inv_prev[i]-1)*100:0,u=inv_S.v.u[i],cost=inv_S.v.c[i],val=u*p,pl=val-cost;
-el.innerHTML='<b class="'+(ch>=0?'gain':'loss')+'">'+(ch>=0?'▲ ':'▼ ')+inv_price(p)+'</b>';
+el.innerHTML='<b class="'+(ch>=0?'gain':'loss')+'">'+(ch>=0?'▲ ':'▼ ')+inv_price(p)+'</b>';invFxPreco(i,p);
 inv_$('mi'+i).innerHTML=u>0?inv_T('Você tem {u} · preço médio {pm} · valor {v} · {r}',{u:inv_dec(u,3),pm:inv_price(cost/u),v:inv_brl(val),r:'<b class="'+(pl>=0?'gain':'loss')+'">'+inv_T(pl>=0?'lucro':'prejuízo')+' '+inv_brl(Math.abs(pl))+' ('+inv_pc(cost>0?pl/cost*100:0)+')</b>'}):inv_T('Sem posição.');
 inv_$('mba'+i).disabled=inv_$('mbb'+i).disabled=inv_S.m<1;
 inv_$('mvs'+i).disabled=u<=0;
@@ -1415,6 +1709,7 @@ var d=document.createElement('div');
 d.textContent='+'+inv_brl(v);
 d.style.cssText='position:fixed;left:'+((e&&e.clientX)||innerWidth/2)+'px;top:'+((e&&e.clientY)||innerHeight/2)+'px;pointer-events:none;font-weight:800;color:var(--ac);z-index:9;transform:translate(-50%,-50%);animation:fl .9s ease-out forwards';
 inv_raiz.querySelector(".inv").appendChild(d);setTimeout(function(){d.remove()},900);
+invFxClique(e);
 }
 
 // Troca a aba visível (0, 1 ou 2).
@@ -1437,6 +1732,7 @@ if(inv_AC[id])return;inv_AC[id]=1;
 var a=inv_AL.filter(function(x){return x.id===id})[0];
 if(a)inv_banner(inv_T('🏆 Conquista: {n}',{n:inv_T(a.n)}),'up',6000);
 inv_achRender();
+invFxComemorar();
 }
 
 // Roda as verificações periódicas (conquistas, ranking, Selic, missões, dicas).
@@ -1812,7 +2108,7 @@ function inv_iniciarConfiguracao() {
    var g=inv_legado()-inv_S.pp;if(g<1)return;
    if(Date.now()>inv_armP){inv_armP=Date.now()+3000;inv_$("pres").textContent=inv_T("Toque de novo para confirmar");return}
    inv_S={m:0,tot:0,own:inv_A.map(function(){return 0}),up:{},pp:inv_S.pp+g,t:Date.now()};inv_log('Aposentadoria','Legado +{g}',0,{g:g});
-   inv_armP=0;inv_buildUps();inv_update();inv_save();inv_banner(inv_T("Nova vida! Legado +{g}",{g:g}),"up",5000);
+   inv_armP=0;inv_buildUps();inv_update();inv_save();inv_banner(inv_T("Nova vida! Legado +{g}",{g:g}),"up",5000);invFxComemorar();
   };
 
   inv_$("reset").onclick=function(){
@@ -1896,6 +2192,7 @@ function inv_fechar() {
   if (inv_timer) clearInterval(inv_timer);
 
   inv_timer = 0;
+  invFxLimpar();
   inv_save();
 }
 
@@ -1946,6 +2243,7 @@ function investidorConstruir(host) {
   inv_iniciarSomRanking();
   inv_iniciarConfiguracao();
   inv_iniciarIdioma();
+  invFxPreparar();
   return { abrir: inv_abrir, fechar: inv_fechar };
 }
 

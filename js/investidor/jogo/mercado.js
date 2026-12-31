@@ -27,6 +27,7 @@ L.forEach(function(v,i){var x=pad+pw*i/(L.length-1),y=8+ph*(1-(v-mn)/(mx-mn));if
 c.strokeStyle=ac;c.lineWidth=2.5;c.lineJoin="round";c.stroke();
 c.lineTo(pad+pw,8+ph);c.lineTo(pad,8+ph);c.closePath();
 c.globalAlpha=0.12;c.fillStyle=ac;c.fill();c.globalAlpha=1;
+invFxGrafico(c,h,w,ht,ac);
 c.fillStyle=mut;c.textAlign="left";
 c.fillText(inv_T("Escala logarítmica · últimos ~{n} min",{n:Math.max(1,Math.round(h.length*3/60))}),pad,ht-6);
 }
@@ -115,7 +116,7 @@ inv_ensure();
 inv_M.forEach(function(m,i){
 var el=inv_$('mp'+i);if(!el)return;
 var p=inv_S.pr[i],ch=inv_prev?(p/inv_prev[i]-1)*100:0,u=inv_S.v.u[i],cost=inv_S.v.c[i],val=u*p,pl=val-cost;
-el.innerHTML='<b class="'+(ch>=0?'gain':'loss')+'">'+(ch>=0?'▲ ':'▼ ')+inv_price(p)+'</b>';
+el.innerHTML='<b class="'+(ch>=0?'gain':'loss')+'">'+(ch>=0?'▲ ':'▼ ')+inv_price(p)+'</b>';invFxPreco(i,p);
 inv_$('mi'+i).innerHTML=u>0?inv_T('Você tem {u} · preço médio {pm} · valor {v} · {r}',{u:inv_dec(u,3),pm:inv_price(cost/u),v:inv_brl(val),r:'<b class="'+(pl>=0?'gain':'loss')+'">'+inv_T(pl>=0?'lucro':'prejuízo')+' '+inv_brl(Math.abs(pl))+' ('+inv_pc(cost>0?pl/cost*100:0)+')</b>'}):inv_T('Sem posição.');
 inv_$('mba'+i).disabled=inv_$('mbb'+i).disabled=inv_S.m<1;
 inv_$('mvs'+i).disabled=u<=0;

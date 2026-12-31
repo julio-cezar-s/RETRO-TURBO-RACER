@@ -55,6 +55,7 @@ var d=document.createElement('div');
 d.textContent='+'+inv_brl(v);
 d.style.cssText='position:fixed;left:'+((e&&e.clientX)||innerWidth/2)+'px;top:'+((e&&e.clientY)||innerHeight/2)+'px;pointer-events:none;font-weight:800;color:var(--ac);z-index:9;transform:translate(-50%,-50%);animation:fl .9s ease-out forwards';
 inv_raiz.querySelector(".inv").appendChild(d);setTimeout(function(){d.remove()},900);
+invFxClique(e);
 }
 
 // Troca a aba visível (0, 1 ou 2).
@@ -77,6 +78,7 @@ if(inv_AC[id])return;inv_AC[id]=1;
 var a=inv_AL.filter(function(x){return x.id===id})[0];
 if(a)inv_banner(inv_T('🏆 Conquista: {n}',{n:inv_T(a.n)}),'up',6000);
 inv_achRender();
+invFxComemorar();
 }
 
 // Roda as verificações periódicas (conquistas, ranking, Selic, missões, dicas).

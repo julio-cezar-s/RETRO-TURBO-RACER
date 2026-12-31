@@ -156,7 +156,7 @@ function inv_iniciarConfiguracao() {
    var g=inv_legado()-inv_S.pp;if(g<1)return;
    if(Date.now()>inv_armP){inv_armP=Date.now()+3000;inv_$("pres").textContent=inv_T("Toque de novo para confirmar");return}
    inv_S={m:0,tot:0,own:inv_A.map(function(){return 0}),up:{},pp:inv_S.pp+g,t:Date.now()};inv_log('Aposentadoria','Legado +{g}',0,{g:g});
-   inv_armP=0;inv_buildUps();inv_update();inv_save();inv_banner(inv_T("Nova vida! Legado +{g}",{g:g}),"up",5000);
+   inv_armP=0;inv_buildUps();inv_update();inv_save();inv_banner(inv_T("Nova vida! Legado +{g}",{g:g}),"up",5000);invFxComemorar();
   };
 
   inv_$("reset").onclick=function(){

@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.60.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.61.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -284,6 +284,8 @@ Sons do tiro (desde a 4.23.1): estampido próprio de cada arma (com a bombeada d
 **Corre-Corre, o sexto jogo (desde a 4.49.0, no lugar do Pulo Infinito):** corrida infinita a pé numa rua de 3 pistas, vista por trás. Deslize o dedo para os lados para trocar de pista, para cima (ou toque) para pular e para baixo para cair rápido; no PC use setas ou A, D, W e espaço, e P pausa. Desvie de lixeiras (dá para pular), pedestres (que andam na sua direção), postes, carros e caminhões, e junte moedas. A velocidade cresce com a distância e sempre sobra uma pista passável. O recorde em pontos (metros + moedas) é salvo. Código em `js/rua/` (`dados.js`, `motor.js` com as regras testáveis, `desenho.js` com o desenho em alta resolução e `jogo.js`) e `css/estilos/rua.css`.
 
 **Mais fases na defesa (desde a 4.47.0):** agora são **8 fases**. As três novas são o **Pântano** (lama, juncos e esporos brilhando; 22 ondas), a **Cidade** em ruínas (concreto rachado, postes e poeira; 24 ondas) e o **Espaço** (rochas roxas, cristais e estrelas; 26 ondas). Cada uma tem caminho próprio, mais longo, robôs mais fortes (1,9 / 2,05 / 2,2 de vida) e mais sucata inicial (260 / 280 / 300). Seguem liberadas uma a uma ao vencer a anterior, e o recorde é guardado por fase. Dados em `DEFESA_FASES` (`js/defesa/dados.js`) e ambientes em `DEFESA_TEMAS` (`js/defesa/jogo.js`).
+
+**Efeitos de realismo no Investidor (desde a 4.61.0):** `js/investidor/efeitos/` + fim de `css/investidor/jogo.css` — moedas que saltam ao tocar em Trabalhar, confete em conquista e aposentadoria, preço do mercado que pisca verde/vermelho, anel de luz ao comprar, brilho que passa no botão, gráfico com degradê, halo e ponto na ponta, cartões com profundidade, vinheta e grão de filme. Respeita "reduzir movimento" e limita as partículas vivas. Testes em `tests/31-efeitos-investidor.test.js`.
 
 **Efeitos de realismo no Tiro (desde a 4.60.0):** `js/tiro/efeitos/` — fumaça que sobe do cano, fagulhas e cartuchos de latão que saltam, caem e quicam; brilho do cano com raio horizontal de lente; poeira que acende com o clarão; câmera com coice, passos, inclinação ao virar, tremor ao levar dano e tontura com vida baixa; granulado de filme e cor que some e ganha contraste com a vida baixa. Respeita "reduzir movimento". Testes em `tests/30-efeitos-tiro.test.js`.
 

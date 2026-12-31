@@ -36,7 +36,7 @@ box.appendChild(b);
 function inv_buy(i){
 var n=inv_qty===0?inv_maxN(i):inv_qty;if(!(n>=1))return;
 var c=inv_costN(i,n);if(!(c<=inv_S.m))return;
-inv_S.m-=c;inv_S.own[i]+=n;inv_log('Compra','{n}× {a}',-c,{n:n,a:inv_A[i].n});inv_buildUps();inv_update();inv_sfx('buy');
+inv_S.m-=c;inv_S.own[i]+=n;inv_log('Compra','{n}× {a}',-c,{n:n,a:inv_A[i].n});inv_buildUps();inv_update();inv_sfx('buy');invFxCompra(i);
 }
 
 // Monta a lista de upgrades disponíveis.

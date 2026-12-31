@@ -64,6 +64,7 @@ function inv_fechar() {
   if (inv_timer) clearInterval(inv_timer);
 
   inv_timer = 0;
+  invFxLimpar();
   inv_save();
 }
 

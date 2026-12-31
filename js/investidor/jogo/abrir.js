@@ -21,6 +21,7 @@ function investidorConstruir(host) {
   inv_iniciarSomRanking();
   inv_iniciarConfiguracao();
   inv_iniciarIdioma();
+  invFxPreparar();
   return { abrir: inv_abrir, fechar: inv_fechar };
 }
 
