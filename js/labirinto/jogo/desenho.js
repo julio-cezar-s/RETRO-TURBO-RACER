@@ -47,6 +47,7 @@ function labDesenharQuadro() {
 
   labRenderizar({ mapa: j.mapa, x: j.x, y: j.y, ang: j.ang, balanco, olho: 0.5 + j.z * LAB.pulo.efeitoNaCamera, lanterna: luz, tex: j.tex, figuras, moveis: j.mapa.moveis, modelosDeMoveis: j.modelosDeMoveis, tempo: j.tempo });
 
+  labEfeitosQuadro(j, luz);
   labDesenharHud();
 }
 
@@ -114,10 +115,8 @@ function labDesenharHud() {
     return;
   }
 
-  // granulado de filme (muito leve)
-  g.fillStyle = "rgba(255,255,255,0.025)";
-
-  for (let i = 0; i < 40; i++) g.fillRect(Math.random() * cw, Math.random() * ch, 1.5, 1.5);
+  // sombra do chão e granulado de filme (efeitos/acabamento.js)
+  labEfeitosAcabamentoHud(g, cw, ch);
 
   const fonte = "ui-monospace, Menlo, Consolas, monospace";
   const pad = 12;

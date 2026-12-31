@@ -27,6 +27,7 @@ function fecharLabirinto() {
   const tela = document.getElementById("labirintoScreen");
 
   labJogo.estado = "parado";
+  labEfeitosLimpar();
 
   if (labJogo.quadroPedido) cancelAnimationFrame(labJogo.quadroPedido);
 

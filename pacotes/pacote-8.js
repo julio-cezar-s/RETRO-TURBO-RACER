@@ -4008,6 +4008,380 @@ function labLigarEntrada() {
   labLigarBotao("labCorrerBtn", () => { labEntrada.correr = true; }, () => { labEntrada.correr = false; });
   labLigarBotao("labPausaBtn", () => labPausar());
 }
+//@@ARQUIVO js/labirinto/efeitos/poeira.js
+/* js/labirinto/efeitos/poeira.js
+   EFEITOS DO LABIRINTO (4.59.0): poeira flutuando no ar. Partículas minúsculas ficam à deriva na frente da câmera e só
+   aparecem onde o cone da lanterna as ilumina, como poeira num feixe de luz. Giram com a câmera (paralaxe) e escoam
+   para as bordas quando você anda para a frente. Aqui ficam só as contas (sem desenhar): luz.js desenha.
+*/
+
+const LAB_POEIRA = {
+  quantidade: 46,        // partículas (cai pela metade quando a qualidade automática baixa)
+  derivaMax: 0.012,      // deriva lenta, em telas por segundo
+  paralaxe: 0.55,        // quanto a poeira acompanha a virada da câmera (telas por radiano)
+  fluxo: 0.075,          // escoamento para as bordas por velocidade andando
+  centroY: 0.56,         // mesmo centro do cone da lanterna do motor
+};
+
+// Cria uma partícula num ponto qualquer da tela. z: profundidade (perto = grande, rápida e mais clara).
+function labPoeiraNova(sorte, naBorda = false) {
+  const p = { x: sorte(), y: sorte(), z: 0.25 + sorte() * 0.75, vx: (sorte() - 0.5) * LAB_POEIRA.derivaMax, vy: (sorte() - 0.5) * LAB_POEIRA.derivaMax * 0.6, fase: sorte() * 6.283 };
+
+  if (naBorda) {
+    // reaparece perto do centro, de onde o ar "vem" quando você anda para a frente
+    p.x = 0.5 + (sorte() - 0.5) * 0.25;
+    p.y = LAB_POEIRA.centroY + (sorte() - 0.5) * 0.25;
+  }
+
+  return p;
+}
+
+// Garante a quantidade certa de partículas (muda quando a qualidade muda).
+function labPoeiraPreparar(lista, quantidade, sorte = Math.random) {
+  while (lista.length < quantidade) lista.push(labPoeiraNova(sorte));
+  if (lista.length > quantidade) lista.length = quantidade;
+}
+
+// Anda um passo: deriva, paralaxe da virada (dAng em radianos), escoamento pela velocidade (0 a 1) e reaparecimento.
+function labPoeiraPasso(lista, dt, dAng, velocidade, sorte = Math.random) {
+  for (let i = 0; i < lista.length; i++) {
+    const p = lista[i];
+    const perto = 0.4 + p.z;
+
+    p.fase += dt * (0.6 + p.z);
+    p.x += (p.vx + Math.cos(p.fase) * 0.004) * dt - dAng * LAB_POEIRA.paralaxe * perto;
+    p.y += (p.vy + Math.sin(p.fase * 0.8) * 0.003) * dt;
+
+    // andando, o ar passa por você: as partículas se afastam do centro
+    const fluxo = velocidade * LAB_POEIRA.fluxo * perto * dt;
+
+    p.x += (p.x - 0.5) * fluxo * 2.2;
+    p.y += (p.y - LAB_POEIRA.centroY) * fluxo * 2.2;
+
+    if (p.x < -0.05 || p.x > 1.05 || p.y < -0.05 || p.y > 1.05) lista[i] = labPoeiraNova(sorte, velocidade > 0.15);
+  }
+}
+
+// Quanto o cone da lanterna ilumina o ponto (x, y) da tela (0 a 1), com a mesma forma do cone do motor.
+function labPoeiraLuz(x, y, proporcao) {
+  const dx = (x - 0.5) * proporcao;
+  const dy = y - LAB_POEIRA.centroY;
+  let t = 1 - Math.sqrt(dx * dx * 0.85 + dy * dy * 1.25) / LAB_LUZ.raioDoCone;
+
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+
+  return t * t * (3 - 2 * t);
+}
+//@@ARQUIVO js/labirinto/efeitos/camera.js
+/* js/labirinto/efeitos/camera.js
+   EFEITOS DO LABIRINTO (4.59.0): movimentos de câmera. Respiração parada, balanço dos passos (mais forte correndo),
+   inclinação ao virar rápido, tremor do medo e pancada no susto. Só calcula (labCameraPose) e aplica como transform CSS
+   nas camadas do desenho; respeita "reduzir movimento" do aparelho.
+*/
+
+const LAB_CAMERA = {
+  respiraY: 1.1,       // px de subida e descida da respiração
+  respiraRoll: 0.12,   // graus
+  passoY: 3.2,         // px do balanço dos passos (com velocidade 1)
+  passoRoll: 0.55,     // graus de inclinação lateral nos passos
+  viraRoll: 0.9,       // graus ao virar a 4 rad/s
+  medoPx: 2.2,         // tremor máximo do medo, em px
+  sustoPx: 11,         // tremor do susto, em px
+  escala: 1.045,       // zoom leve para as bordas não aparecerem ao mexer
+};
+
+// Calcula a pose da câmera: { x, y (px), roll (graus), escala }. tempo em segundos; v = velocidade (0 a 1);
+// dAng = giro em rad/s; balanco (-1 a 1) vem do movimento; sorte devolve 0..1 (injetável nos testes).
+function labCameraPose(e, sorte = Math.random) {
+  const c = LAB_CAMERA;
+  const f = e.reduzir ? 0.2 : 1;
+  const parado = 1 - Math.min(1, e.velocidade);
+  let x = 0;
+  let y = Math.sin(e.tempo * 1.7) * c.respiraY * parado;
+  let roll = Math.sin(e.tempo * 1.1) * c.respiraRoll * parado;
+
+  y += Math.abs(e.balanco) * c.passoY * e.velocidade * (e.correndo ? 1.5 : 1);
+  roll += e.balanco * c.passoRoll * e.velocidade * (e.correndo ? 1.4 : 1);
+  roll += Math.max(-1.4, Math.min(1.4, e.giro / 4)) * -c.viraRoll;
+
+  const medo = Math.max(0, e.perigo - 0.35) / 0.65;
+
+  x += (sorte() - 0.5) * 2 * c.medoPx * medo * medo;
+  y += (sorte() - 0.5) * 2 * c.medoPx * medo * medo;
+
+  if (e.susto) {
+    x += (sorte() - 0.5) * 2 * c.sustoPx;
+    y += (sorte() - 0.5) * 2 * c.sustoPx;
+    roll += (sorte() - 0.5) * 2.4;
+  }
+
+  return { x: x * f, y: y * f, roll: roll * f, escala: c.escala };
+}
+
+// Aplica a pose como transform CSS nas camadas (o HUD fica parado, para o texto não tremer).
+function labCameraAplicar(camadas, pose) {
+  const t = pose ? `translate(${pose.x.toFixed(2)}px, ${pose.y.toFixed(2)}px) rotate(${pose.roll.toFixed(3)}deg) scale(${pose.escala})` : "";
+
+  for (const camada of camadas) if (camada && camada.style) camada.style.transform = t;
+}
+//@@ARQUIVO js/labirinto/efeitos/luz.js
+/* js/labirinto/efeitos/luz.js
+   EFEITOS DO LABIRINTO (4.59.0): luz por cima da imagem 3D, numa camada própria (#labFxCanvas) por cima da imagem
+   (cores claras e quentes com transparência, que clareiam a cena). Desenha o brilho quente da lanterna (bloom), a poeira iluminada e o clarão
+   avermelhado do medo. Quando a lanterna está apagada ou a bateria acabou, quase nada aparece.
+*/
+
+const LAB_BRILHO = {
+  raioDaLuz: 0.95,       // raio do brilho em alturas da tela
+  forca: 0.16,           // intensidade do brilho da lanterna (0 a 1)
+  corLuz: "255, 214, 150",
+  poeiraAlfa: 0.55,      // clareza máxima de cada grão
+};
+
+let labFxCache = { w: 0, h: 0, brilho: null };
+
+// Sincroniza o tamanho da camada de luz com o HUD e devolve o contexto 2D (ou null se não houver).
+function labFxContexto(camada, hud) {
+  if (!camada || !camada.getContext || !hud) return null;
+
+  if (camada.width !== hud.width || camada.height !== hud.height) {
+    camada.width = hud.width;
+    camada.height = hud.height;
+    labFxCache = { w: 0, h: 0, brilho: null };
+  }
+
+  return camada.getContext("2d");
+}
+
+// Brilho quente no centro (o gradiente é guardado: só refaz se o tamanho mudar).
+function labFxBrilho(g, w, h) {
+  if (labFxCache.w !== w || labFxCache.h !== h) {
+    const grad = g.createRadialGradient(w / 2, h * LAB_POEIRA.centroY, 0, w / 2, h * LAB_POEIRA.centroY, h * LAB_BRILHO.raioDaLuz);
+
+    grad.addColorStop(0, `rgba(${LAB_BRILHO.corLuz}, 1)`);
+    grad.addColorStop(0.35, `rgba(${LAB_BRILHO.corLuz}, 0.35)`);
+    grad.addColorStop(1, `rgba(${LAB_BRILHO.corLuz}, 0)`);
+    labFxCache = { w, h, brilho: grad };
+  }
+
+  return labFxCache.brilho;
+}
+
+// Desenha a camada de luz. luz = intensidade da lanterna (0 a 1+); perigo (0 a 1); dpr para o tamanho dos grãos.
+function labFxDesenhar(g, w, h, luz, perigo, poeira, tempo, dpr) {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, w, h);
+
+  const forte = Math.max(0, Math.min(1.4, luz));
+
+  if (forte > 0.02) {
+    g.globalAlpha = Math.min(1, LAB_BRILHO.forca * forte * (0.9 + 0.1 * Math.sin(tempo * 9)));
+    g.fillStyle = labFxBrilho(g, w, h);
+    g.fillRect(0, 0, w, h);
+
+    // grãos de poeira, só onde o cone ilumina
+    const proporcao = w / h;
+
+    g.fillStyle = `rgb(${LAB_BRILHO.corLuz})`;
+
+    for (const p of poeira) {
+      const claro = labPoeiraLuz(p.x, p.y, proporcao) * forte;
+
+      if (claro < 0.04) continue;
+
+      g.globalAlpha = Math.min(1, claro * LAB_BRILHO.poeiraAlfa * (0.5 + p.z * 0.7) * (0.75 + 0.25 * Math.sin(p.fase * 3)));
+      g.beginPath();
+      g.arc(p.x * w, p.y * h, Math.max(0.6, (0.7 + p.z * 1.5) * dpr), 0, 6.283);
+      g.fill();
+    }
+  }
+
+  // clarão avermelhado nas bordas quando a criatura está perto (soma com a vinheta vermelha do HUD)
+  if (perigo > 0.3) {
+    const v = g.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, Math.hypot(w, h) * 0.55);
+
+    v.addColorStop(0, "rgba(255,40,30,0)");
+    v.addColorStop(1, "rgba(255,40,30,0.55)");
+    g.globalAlpha = (perigo - 0.3) * 0.35 * (0.6 + 0.4 * Math.sin(tempo * (5 + perigo * 7)));
+    g.fillStyle = v;
+    g.fillRect(0, 0, w, h);
+  }
+
+  g.globalAlpha = 1;
+}
+//@@ARQUIVO js/labirinto/efeitos/acabamento.js
+/* js/labirinto/efeitos/acabamento.js
+   EFEITOS DO LABIRINTO (4.59.0): acabamento de imagem. Granulado de filme de verdade (uma textura de ruído que se mexe
+   a cada quadro, no lugar dos 40 pontinhos de antes), correção de cor que esfria e dessatura quando o perigo sobe,
+   e uma sombra suave embaixo da tela (o "chão" escuro perto dos pés).
+*/
+
+const LAB_ACABAMENTO = {
+  ladoDoRuido: 128,       // a textura de ruído é de 128 x 128 px
+  alfaDoGrao: 0.07,       // força do granulado (0 a 1)
+  dessatura: 0.4,         // quanto a cor some no perigo máximo
+  contraste: 0.18,        // contraste extra no perigo máximo
+};
+
+let labGraoDeFilme = null;       // canvas com o ruído (criado uma vez)
+let labFiltroAtual = "";
+
+// Cria a textura de ruído em tons de cinza, uma vez só. Devolve null se não houver canvas (testes).
+function labGraoCriar(sorte = Math.random) {
+  if (labGraoDeFilme) return labGraoDeFilme;
+  if (typeof document === "undefined" || !document.createElement) return null;
+
+  const lado = LAB_ACABAMENTO.ladoDoRuido;
+  const c = document.createElement("canvas");
+
+  c.width = lado;
+  c.height = lado;
+
+  const g = c.getContext && c.getContext("2d");
+
+  if (!g || !g.createImageData) return null;
+
+  const img = g.createImageData(lado, lado);
+
+  for (let i = 0; i < lado * lado; i++) {
+    const v = Math.floor(sorte() * 256);
+
+    img.data[i * 4] = v;
+    img.data[i * 4 + 1] = v;
+    img.data[i * 4 + 2] = v;
+    img.data[i * 4 + 3] = 255;
+  }
+
+  g.putImageData(img, 0, 0);
+  labGraoDeFilme = c;
+
+  return c;
+}
+
+// Granulado: repete o ruído por cima da imagem, mudando de posição a cada quadro.
+function labGranuladoDesenhar(g, w, h, alfa = LAB_ACABAMENTO.alfaDoGrao, sorte = Math.random) {
+  const r = labGraoCriar();
+
+  if (!r) return;
+
+  const lado = LAB_ACABAMENTO.ladoDoRuido;
+  const escala = Math.max(1, Math.round(Math.max(w, h) / 640));
+  const passo = lado * escala;
+  const ox = -Math.floor(sorte() * passo);
+  const oy = -Math.floor(sorte() * passo);
+
+  g.globalAlpha = alfa;
+
+  for (let y = oy; y < h; y += passo) for (let x = ox; x < w; x += passo) g.drawImage(r, x, y, passo, passo);
+
+  g.globalAlpha = 1;
+}
+
+// Filtro CSS da imagem 3D conforme o perigo (0 a 1): esfria, dessatura e aumenta o contraste. "" = sem filtro.
+function labFiltroDaImagem(perigo) {
+  const p = Math.max(0, Math.min(1, perigo));
+
+  if (p < 0.05) return "";
+
+  return `saturate(${(1 - LAB_ACABAMENTO.dessatura * p).toFixed(2)}) contrast(${(1 + LAB_ACABAMENTO.contraste * p).toFixed(2)})`;
+}
+
+// Aplica o filtro só quando muda (mudar o estilo todo quadro custa caro em aparelhos fracos).
+function labFiltroAplicar(camada, perigo) {
+  const f = labFiltroDaImagem(Math.round(perigo * 10) / 10);
+
+  if (f === labFiltroAtual || !camada || !camada.style) return;
+
+  labFiltroAtual = f;
+  camada.style.filter = f;
+}
+
+// Sombra suave embaixo da tela: dá peso ao chão perto dos pés.
+function labSombraDoChao(g, w, h) {
+  const grad = g.createLinearGradient(0, h * 0.72, 0, h);
+
+  grad.addColorStop(0, "rgba(0,0,0,0)");
+  grad.addColorStop(1, "rgba(0,0,0,0.38)");
+  g.fillStyle = grad;
+  g.fillRect(0, h * 0.72, w, h * 0.28);
+}
+//@@ARQUIVO js/labirinto/efeitos/geral.js
+/* js/labirinto/efeitos/geral.js
+   EFEITOS DO LABIRINTO (4.59.0): o maestro. labEfeitosQuadro(j) é chamado a cada quadro por jogo/desenho.js, depois do
+   motor 3D: atualiza a poeira, desenha a camada de luz, aplica a câmera e o filtro de cor. labEfeitosAcabamentoHud
+   desenha o granulado e a sombra do chão no HUD. Com qualidade baixa os efeitos encolhem sozinhos.
+*/
+
+const labEfeitos = { poeira: [], angAnt: null, instante: 0, giro: 0, reduzir: null };
+
+// O aparelho pediu para reduzir movimento? (lido uma vez)
+function labEfeitosReduzir() {
+  if (labEfeitos.reduzir === null) {
+    try {
+      labEfeitos.reduzir = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (erro) {
+      labEfeitos.reduzir = false;
+    }
+  }
+
+  return labEfeitos.reduzir;
+}
+
+// Zera a memória dos efeitos e tira a câmera da posição (ao sair do jogo ou reiniciar).
+function labEfeitosLimpar() {
+  labEfeitos.angAnt = null;
+  labEfeitos.giro = 0;
+  labEfeitos.poeira.length = 0;
+  labCameraAplicar([document.getElementById("labCanvas"), document.getElementById("labFxCanvas")], null);
+}
+
+// Roda os efeitos de um quadro. luz = intensidade da lanterna já calculada pelo desenho.
+function labEfeitosQuadro(j, luz) {
+  const agora = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
+  const dt = Math.max(0.001, Math.min(0.05, agora - (labEfeitos.instante || agora - 0.016)));
+
+  labEfeitos.instante = agora;
+
+  // giro da câmera (rad/s), suavizado
+  let dAng = 0;
+
+  if (labEfeitos.angAnt !== null) {
+    dAng = Math.atan2(Math.sin(j.ang - labEfeitos.angAnt), Math.cos(j.ang - labEfeitos.angAnt));
+    if (Math.abs(dAng) > 1) dAng = 0;   // teletransporte (nova partida): não vira efeito
+  }
+
+  labEfeitos.angAnt = j.ang;
+  labEfeitos.giro += (dAng / dt - labEfeitos.giro) * Math.min(1, dt * 8);
+
+  const jogando = j.estado === "jogando" || j.estado === "susto";
+  const velocidade = jogando ? Math.max(0, Math.min(1, (j.velocidade || 0) / LAB.jogador.correr)) : 0;
+  const poeira = labEfeitos.poeira;
+
+  labPoeiraPreparar(poeira, jogando ? Math.round(LAB_POEIRA.quantidade * Math.min(1, (j.qualidade || 1) + 0.15)) : 0);
+  labPoeiraPasso(poeira, dt, dAng, velocidade);
+
+  // camada de luz
+  const camadaFx = document.getElementById("labFxCanvas");
+  const hud = document.getElementById("labHudCanvas");
+  const g = labFxContexto(camadaFx, hud);
+
+  if (g) labFxDesenhar(g, camadaFx.width, camadaFx.height, jogando && !j.escondido ? luz : luz * 0.5, jogando ? j.perigo : 0, poeira, j.tempo, j.dpr || 1);
+
+  // câmera e cor
+  const imagem = document.getElementById("labCanvas");
+  const pose = jogando
+    ? labCameraPose({ tempo: j.tempo, velocidade, balanco: j.balanco || 0, correndo: velocidade > 0.8, giro: labEfeitos.giro, perigo: j.perigo || 0, susto: j.estado === "susto", reduzir: labEfeitosReduzir() })
+    : null;
+
+  labCameraAplicar([imagem, camadaFx], pose);
+  labFiltroAplicar(imagem, jogando ? j.perigo : 0);
+}
+
+// Acabamento por cima do HUD: sombra do chão e granulado.
+function labEfeitosAcabamentoHud(g, cw, ch) {
+  labSombraDoChao(g, cw, ch);
+  labGranuladoDesenhar(g, cw, ch);
+}
 //@@ARQUIVO js/labirinto/jogo/estado.js
 /* js/labirinto/jogo/estado.js
    LABIRINTO SOMBRIO: o objeto labJogo com o estado da partida (jogador, criatura, chaves, pilhas, lanterna, medo, câmera) e o
@@ -4601,6 +4975,7 @@ function labDesenharQuadro() {
 
   labRenderizar({ mapa: j.mapa, x: j.x, y: j.y, ang: j.ang, balanco, olho: 0.5 + j.z * LAB.pulo.efeitoNaCamera, lanterna: luz, tex: j.tex, figuras, moveis: j.mapa.moveis, modelosDeMoveis: j.modelosDeMoveis, tempo: j.tempo });
 
+  labEfeitosQuadro(j, luz);
   labDesenharHud();
 }
 
@@ -4668,10 +5043,8 @@ function labDesenharHud() {
     return;
   }
 
-  // granulado de filme (muito leve)
-  g.fillStyle = "rgba(255,255,255,0.025)";
-
-  for (let i = 0; i < 40; i++) g.fillRect(Math.random() * cw, Math.random() * ch, 1.5, 1.5);
+  // sombra do chão e granulado de filme (efeitos/acabamento.js)
+  labEfeitosAcabamentoHud(g, cw, ch);
 
   const fonte = "ui-monospace, Menlo, Consolas, monospace";
   const pad = 12;
@@ -5069,6 +5442,7 @@ function fecharLabirinto() {
   const tela = document.getElementById("labirintoScreen");
 
   labJogo.estado = "parado";
+  labEfeitosLimpar();
 
   if (labJogo.quadroPedido) cancelAnimationFrame(labJogo.quadroPedido);
 

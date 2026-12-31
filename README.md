@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.58.12-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.59.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -284,6 +284,8 @@ Sons do tiro (desde a 4.23.1): estampido próprio de cada arma (com a bombeada d
 **Corre-Corre, o sexto jogo (desde a 4.49.0, no lugar do Pulo Infinito):** corrida infinita a pé numa rua de 3 pistas, vista por trás. Deslize o dedo para os lados para trocar de pista, para cima (ou toque) para pular e para baixo para cair rápido; no PC use setas ou A, D, W e espaço, e P pausa. Desvie de lixeiras (dá para pular), pedestres (que andam na sua direção), postes, carros e caminhões, e junte moedas. A velocidade cresce com a distância e sempre sobra uma pista passável. O recorde em pontos (metros + moedas) é salvo. Código em `js/rua/` (`dados.js`, `motor.js` com as regras testáveis, `desenho.js` com o desenho em alta resolução e `jogo.js`) e `css/estilos/rua.css`.
 
 **Mais fases na defesa (desde a 4.47.0):** agora são **8 fases**. As três novas são o **Pântano** (lama, juncos e esporos brilhando; 22 ondas), a **Cidade** em ruínas (concreto rachado, postes e poeira; 24 ondas) e o **Espaço** (rochas roxas, cristais e estrelas; 26 ondas). Cada uma tem caminho próprio, mais longo, robôs mais fortes (1,9 / 2,05 / 2,2 de vida) e mais sucata inicial (260 / 280 / 300). Seguem liberadas uma a uma ao vencer a anterior, e o recorde é guardado por fase. Dados em `DEFESA_FASES` (`js/defesa/dados.js`) e ambientes em `DEFESA_TEMAS` (`js/defesa/jogo.js`).
+
+**Efeitos de realismo no Labirinto (desde a 4.59.0):** `js/labirinto/efeitos/` — poeira flutuando que só brilha dentro do cone da lanterna (com paralaxe ao virar e escoando ao andar), brilho quente da lanterna e clarão vermelho do medo numa camada própria (`#labFxCanvas`), câmera com respiração, balanço dos passos (mais forte correndo), inclinação ao virar, tremor do medo e pancada no susto (respeita "reduzir movimento" do aparelho), granulado de filme de verdade, sombra no chão e cor que esfria e dessatura quando a criatura chega perto. A quantidade de poeira cai sozinha quando a qualidade automática baixa. Testes em `tests/29-efeitos-labirinto.test.js`.
 
 **Tela de carregamento e pacotes (desde a 4.58.0):** o jogo tem mais de 200 arquivos e baixá-los todos de uma vez fazia alguns falharem (principalmente no celular). Uma tela com barra de progresso baixa o jogo, tenta de novo o que falhar e só então abre; se algo não chegar, mostra qual arquivo e um botão TENTAR DE NOVO. Desde a 4.58.1 o jogo é baixado em 8 pacotes (`pacotes/`, gerados por `npm run empacotar` — rode depois de mexer em qualquer `.js`), o que deixou o carregamento cerca de 4x mais rápido nos testes com rede lenta.
 
