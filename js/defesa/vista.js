@@ -149,6 +149,7 @@ function defesaDesenhar() {
   }
 
   defesaDesenharEfeitosSolo(ctx);
+  defesaFxSolo(ctx);
 
   // Torres e robôs de trás para a frente (quem está mais abaixo na tela fica por cima)
   const objetos = [];
@@ -199,6 +200,7 @@ function defesaDesenhar() {
 
   ctx.globalAlpha = 1;
   defesaDesenharClima(ctx);
+  defesaFxAlto(ctx);
 
   // Fantasma da torre que está sendo comprada (mouse)
   if (j.compra && j.hover) {

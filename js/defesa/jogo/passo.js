@@ -45,6 +45,7 @@ function defesaPasso(dt) {
       r.chegou = true;
       j.energia = Math.max(0, j.energia - DEFESA_ROBOS[r.tipo].dano);
       defesaSom("vazamento");
+      defesaFxVazamento(DEFESA_ROBOS[r.tipo].dano);
       continue;
     }
 

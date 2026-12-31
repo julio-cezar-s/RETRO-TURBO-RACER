@@ -33,6 +33,7 @@ function fecharDefesa() {
   if (defesaJogo.quadroPedido && typeof cancelAnimationFrame === "function") cancelAnimationFrame(defesaJogo.quadroPedido);
 
   defesaJogo.quadroPedido = 0;
+  defesaFxLimpar();
 
   if (tela) tela.classList.add("hidden");
 }

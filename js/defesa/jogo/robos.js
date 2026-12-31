@@ -109,6 +109,7 @@ function defesaDanificar(robo, dano) {
     defesaDestroços(robo);
     j.particulas.push({ x: robo.x, y: robo.y, vx: 0, vy: 0, vida: 0.45, total: 0.45, cor: "#ffd9a0", anel: 0.9 });
     defesaSom(robo.tipo === "chefe" ? "explosaoGrande" : "explosao");
+    defesaFxRoboExplodiu(robo, Boolean(modelo.grande) || robo.tipo === "chefe");
 
     // divisor: solta filhotes onde morreu
     for (let i = 0; i < (modelo.divide || 0); i += 1) defesaCriarRobo("filhote", { d: robo.d + (i - 0.5) * 0.35 });

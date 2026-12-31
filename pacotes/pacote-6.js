@@ -1153,6 +1153,406 @@ function defesaReforcosDoCerco(dt) {
     defesaCriarRobo(j.reforcos % 3 === 0 && j.onda >= 4 ? "soldado" : "batedor");
   }
 }
+//@@ARQUIVO js/defesa/efeitos/calculo.js
+/* js/defesa/efeitos/calculo.js
+   EFEITOS DA DEFESA (4.62.0): contas puras (sem desenhar), por isso fáceis de testar. O desenho está em particulas.js, luz.js e
+   acabamento.js; geral.js liga tudo ao laço da defesa.
+*/
+
+// ----- Ajustes -----
+
+const DEFESA_FX = {
+  tetoFumaca: 70, // fumaça viva ao mesmo tempo
+  tetoBrasas: 90,
+  tetoMarcas: 36, // marcas de queimado no chão
+  tetoClaroes: 30,
+  vidaDaMarca: 22, // segundos até a marca de queimado sumir
+  quedaDoTremor: 1.7, // trauma perdido por segundo
+  amplitudeDoTremor: 7, // px no trauma máximo
+  inclinacaoDoTremor: 0.7, // graus no trauma máximo
+  perigoAbaixoDe: 0.4, // fração de energia a partir da qual a tela fica em alerta
+  reduzido: 0.25, // com "reduzir movimento" sobra 25% das partículas
+};
+
+// ----- Funções -----
+
+// Quantas partículas valem a pena: respeita o teto, o que já está vivo e o "reduzir movimento".
+function defesaFxQuantidade(pedido, vivas, teto, reduzido) {
+  const alvo = Math.round(pedido * (reduzido ? DEFESA_FX.reduzido : 1));
+
+  return Math.max(0, Math.min(alvo, teto - vivas));
+}
+
+// Quanto trauma (0 a 1) um acontecimento causa na câmera.
+function defesaFxTraumaDe(tipo, dano) {
+  if (tipo === "vazamento") return Math.min(1, 0.45 + 0.1 * (Number(dano) || 0));
+  if (tipo === "chefe") return 0.6;
+  if (tipo === "grande") return 0.28;
+
+  return 0.04;
+}
+
+// Tremor da câmera: força cresce com o quadrado do trauma; o "ruído" são senos de frequências diferentes (sem sorteio).
+function defesaFxTremor(trauma, t) {
+  const f = Math.max(0, Math.min(1, trauma)) ** 2;
+
+  return {
+    x: f * DEFESA_FX.amplitudeDoTremor * 0.5 * (Math.sin(t * 41) + Math.sin(t * 67 + 1.3)),
+    y: f * DEFESA_FX.amplitudeDoTremor * 0.5 * (Math.sin(t * 47 + 0.7) + Math.sin(t * 59 + 2.1)),
+    rot: f * DEFESA_FX.inclinacaoDoTremor * Math.sin(t * 31 + 0.4),
+  };
+}
+
+// Perigo da base (0 = tranquilo, 1 = quase caindo), a partir da energia que sobra.
+function defesaFxPerigo(energia, maxima) {
+  if (!(maxima > 0)) return 0;
+
+  const frac = Math.max(0, Math.min(1, energia / maxima));
+
+  return Math.max(0, Math.min(1, (DEFESA_FX.perigoAbaixoDe - frac) / DEFESA_FX.perigoAbaixoDe));
+}
+
+// Filtro de cor do canvas: com a base em perigo a cor some um pouco e o contraste sobe. Quantizado de 0,05 em 0,05
+// para o navegador só refazer o filtro quando a mudança for visível. Texto vazio = sem filtro.
+function defesaFxFiltro(perigo) {
+  const p = Math.round(Math.max(0, Math.min(1, perigo)) * 20) / 20;
+
+  if (p <= 0) return "";
+
+  return `saturate(${(1 - 0.35 * p).toFixed(2)}) contrast(${(1 + 0.14 * p).toFixed(2)})`;
+}
+
+// Dados de uma explosão de robô: brasas em leque, fumaça e a marca no chão. Valores em "células" do mapa.
+function defesaFxExplosao(grande, sorte) {
+  const nBrasas = grande ? 16 : 7;
+  const nFumaca = grande ? 6 : 2;
+  const brasas = [];
+  const fumacas = [];
+
+  for (let i = 0; i < nBrasas; i++) {
+    const a = sorte() * Math.PI * 2;
+    const v = (0.5 + sorte()) * (grande ? 2.4 : 1.5);
+
+    brasas.push({ vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6, vz: 1.2 + sorte() * 1.6, vida: 0.5 + sorte() * 0.5 });
+  }
+
+  for (let i = 0; i < nFumaca; i++) {
+    fumacas.push({ vx: (sorte() - 0.5) * 0.35, vy: (sorte() - 0.5) * 0.2, vz: 0.35 + sorte() * 0.3, vida: 0.9 + sorte() * 0.8, tam: (grande ? 0.5 : 0.3) + sorte() * 0.2 });
+  }
+
+  return { brasas, fumacas, marca: { raio: (grande ? 0.9 : 0.45) + sorte() * 0.2, vida: DEFESA_FX.vidaDaMarca } };
+}
+
+// Avança uma lista de partículas: z sobe/cai (g em células/s²), x/y andam, a vida desce; devolve só as vivas.
+function defesaFxAvancar(lista, dt, g) {
+  for (const p of lista) {
+    p.vz -= (g || 0) * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.z = Math.max(0, p.z + p.vz * dt);
+    p.vida -= dt;
+  }
+
+  return lista.filter((p) => p.vida > 0 && Number.isFinite(p.x) && Number.isFinite(p.y));
+}
+//@@ARQUIVO js/defesa/efeitos/particulas.js
+/* js/defesa/efeitos/particulas.js
+   EFEITOS DA DEFESA (4.62.0): marcas de queimado no chão, brasas, fumaça (de explosões e de robôs muito feridos) e clarões
+   de luz. Tudo é guardado em células do mapa (x, y) mais uma altura z, e desenhado pela vista inclinada do jogo.
+*/
+
+const defesaFx = {
+  marcas: [],
+  brasas: [],
+  fumaca: [],
+  claroes: [],
+  vistos: new WeakSet(),
+  trauma: 0,
+  instante: 0,
+  tempo: 0,
+  reduzir: null,
+};
+
+// O aparelho pediu para reduzir movimento? (lido uma vez)
+function defesaFxReduzir() {
+  if (defesaFx.reduzir === null) {
+    try {
+      defesaFx.reduzir = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (erro) {
+      defesaFx.reduzir = false;
+    }
+  }
+
+  return defesaFx.reduzir;
+}
+
+// Um robô explodiu: brasas, fumaça, marca de queimado, clarão e tranco na câmera.
+function defesaFxRoboExplodiu(robo, grande) {
+  const dados = defesaFxExplosao(grande, Math.random);
+  const red = defesaFxReduzir();
+  const nB = defesaFxQuantidade(dados.brasas.length, defesaFx.brasas.length, DEFESA_FX.tetoBrasas, red);
+  const nF = defesaFxQuantidade(dados.fumacas.length, defesaFx.fumaca.length, DEFESA_FX.tetoFumaca, red);
+
+  dados.brasas.slice(0, nB).forEach((b) => defesaFx.brasas.push({ x: robo.x, y: robo.y, z: 0.25, vx: b.vx, vy: b.vy, vz: b.vz, vida: b.vida, total: b.vida }));
+  dados.fumacas.slice(0, nF).forEach((f) => defesaFx.fumaca.push({ x: robo.x, y: robo.y, z: 0.3, vx: f.vx, vy: f.vy, vz: f.vz, vida: f.vida, total: f.vida, tam: f.tam }));
+
+  defesaFx.marcas.push({ x: robo.x, y: robo.y, raio: dados.marca.raio, vida: dados.marca.vida, total: dados.marca.vida });
+  if (defesaFx.marcas.length > DEFESA_FX.tetoMarcas) defesaFx.marcas.shift();
+
+  defesaFxClarao(robo.x, robo.y, 0.4, grande ? 1.6 : 0.9, "#ffb25a", grande ? 0.28 : 0.16);
+  defesaFx.trauma = Math.min(1, defesaFx.trauma + defesaFxTraumaDe(robo.tipo === "chefe" ? "chefe" : grande ? "grande" : "comum", 0));
+}
+
+// Um robô chegou à base: tranco forte na câmera (o alerta vermelho vem da energia que sobra).
+function defesaFxVazamento(dano) {
+  defesaFx.trauma = Math.min(1, defesaFx.trauma + defesaFxTraumaDe("vazamento", dano));
+}
+
+// Clarão de luz aditiva (tiros, explosões) por um instante.
+function defesaFxClarao(x, y, z, raio, cor, vida) {
+  if (defesaFx.claroes.length >= DEFESA_FX.tetoClaroes) defesaFx.claroes.shift();
+
+  defesaFx.claroes.push({ x, y, z, raio, cor, vida, total: vida });
+}
+
+// Percorre robôs e tiros: fumaça de robô ferido e um clarão para cada tiro novo (sem precisar mexer no código do combate).
+function defesaFxObservar(j, dt) {
+  const red = defesaFxReduzir();
+
+  for (const t of j.tiros) {
+    if (defesaFx.vistos.has(t)) continue;
+
+    defesaFx.vistos.add(t);
+    defesaFxClarao(t.x, t.y, 0.5, 0.55, t.cor || "#ffffff", 0.09);
+  }
+
+  for (const r of j.robos) {
+    if (r.morto || !(r.vidaMax > 0) || r.vida > r.vidaMax * 0.4) continue;
+
+    r.fxFumaca = (r.fxFumaca || 0) - dt;
+
+    if (r.fxFumaca > 0) continue;
+
+    r.fxFumaca = red ? 0.7 : 0.18;
+
+    if (defesaFxQuantidade(1, defesaFx.fumaca.length, DEFESA_FX.tetoFumaca, false) > 0) {
+      defesaFx.fumaca.push({ x: r.x, y: r.y, z: 0.45, vx: (Math.random() - 0.5) * 0.15, vy: 0, vz: 0.5, vida: 0.8, total: 0.8, tam: 0.22 });
+    }
+  }
+}
+
+// Atualiza todas as listas.
+function defesaFxAtualizar(dt) {
+  defesaFx.marcas = defesaFxAvancar(defesaFx.marcas.map((m) => Object.assign(m, { vx: 0, vy: 0, vz: 0, z: 0 })), dt, 0);
+  defesaFx.brasas = defesaFxAvancar(defesaFx.brasas, dt, 5);
+  defesaFx.fumaca = defesaFxAvancar(defesaFx.fumaca, dt, -0.15);
+  defesaFx.claroes = defesaFxAvancar(defesaFx.claroes.map((c) => Object.assign(c, { vx: 0, vy: 0, vz: 0 })), dt, 0);
+  defesaFx.trauma = Math.max(0, defesaFx.trauma - DEFESA_FX.quedaDoTremor * dt);
+}
+//@@ARQUIVO js/defesa/efeitos/luz.js
+/* js/defesa/efeitos/luz.js
+   EFEITOS DA DEFESA (4.62.0): desenho das marcas no chão, da fumaça, das brasas, dos clarões e da vinheta com alerta vermelho.
+*/
+
+// Marcas de queimado: elipse escura no chão com um miolo mais escuro, sumindo devagar.
+function defesaFxDesenharMarcas(ctx) {
+  const cel = defesaJogo.tam.cel;
+
+  for (const m of defesaFx.marcas) {
+    const f = Math.max(0, m.vida / m.total);
+    const x = defesaTelaX(m.x);
+    const y = defesaTelaY(m.y);
+    const r = m.raio * cel;
+
+    ctx.fillStyle = `rgba(8,6,6,${(0.34 * Math.min(1, f * 2)).toFixed(3)})`;
+    defesaElipseNoChao(ctx, x, y, r);
+    ctx.fill();
+    ctx.fillStyle = `rgba(0,0,0,${(0.22 * Math.min(1, f * 2)).toFixed(3)})`;
+    defesaElipseNoChao(ctx, x, y, r * 0.5);
+    ctx.fill();
+
+    // brasa que esfria no centro (só no começo)
+    if (f > 0.85) {
+      ctx.fillStyle = `rgba(255,120,40,${((f - 0.85) * 2.4).toFixed(3)})`;
+      defesaElipseNoChao(ctx, x, y, r * 0.35);
+      ctx.fill();
+    }
+  }
+}
+
+// Fumaça: bolinhas cinza que sobem, crescem e somem.
+function defesaFxDesenharFumaca(ctx) {
+  const cel = defesaJogo.tam.cel;
+
+  for (const p of defesaFx.fumaca) {
+    const f = Math.max(0, p.vida / p.total);
+    const raio = cel * p.tam * (1.6 - f * 0.8);
+    const x = defesaTelaX(p.x);
+    const y = defesaTelaY(p.y) - p.z * cel;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, raio);
+
+    g.addColorStop(0, `rgba(70,72,82,${(0.5 * f).toFixed(3)})`);
+    g.addColorStop(1, "rgba(70,72,82,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, raio, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// Brasas e clarões: luz aditiva (reaproveita defesaBrilho, que já soma cor).
+function defesaFxDesenharLuz(ctx) {
+  const cel = defesaJogo.tam.cel;
+
+  for (const b of defesaFx.brasas) {
+    const f = Math.max(0, b.vida / b.total);
+
+    defesaBrilho(ctx, defesaTelaX(b.x), defesaTelaY(b.y) - b.z * cel, cel * 0.1 * (0.6 + f), "#ffb347", 0.9 * f);
+  }
+
+  for (const c of defesaFx.claroes) {
+    const f = Math.max(0, c.vida / c.total);
+
+    defesaBrilho(ctx, defesaTelaX(c.x), defesaTelaY(c.y) - c.z * cel, cel * c.raio * (0.7 + 0.3 * f), c.cor, 0.75 * f);
+  }
+}
+
+// Vinheta (cantos mais escuros) que fica vermelha e pulsa quando a base está em perigo.
+function defesaFxDesenharVinheta(ctx, w, h, perigo, tempo) {
+  const pulso = perigo > 0 ? 0.65 + 0.35 * Math.sin(tempo * 5) : 0;
+  const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
+
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, `rgba(${Math.round(8 + 150 * perigo * pulso)},4,6,${(0.34 + 0.25 * perigo * pulso).toFixed(3)})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+}
+//@@ARQUIVO js/defesa/efeitos/acabamento.js
+/* js/defesa/efeitos/acabamento.js
+   EFEITOS DA DEFESA (4.62.0): acabamento de imagem. Granulado de filme, tremor da câmera (transformação CSS no canvas) e
+   filtro de cor quando a base está em perigo.
+*/
+
+const DEFESA_ACABAMENTO = { lado: 128, alfaDoGrao: 0.05 };
+
+let defesaFxGrao = null;
+let defesaFxFiltroAtual = "";
+
+// Cria a textura de ruído (uma vez). Devolve null se não houver canvas de verdade (testes).
+function defesaFxGraoCriar(sorte = Math.random) {
+  if (defesaFxGrao) return defesaFxGrao;
+  if (typeof document === "undefined" || !document.createElement) return null;
+
+  const lado = DEFESA_ACABAMENTO.lado;
+  const c = document.createElement("canvas");
+
+  c.width = lado;
+  c.height = lado;
+
+  const g = c.getContext && c.getContext("2d");
+  const img = g && g.createImageData ? g.createImageData(lado, lado) : null;
+
+  if (!img || !img.data) return null;
+
+  for (let i = 0; i < lado * lado; i++) {
+    const v = Math.floor(sorte() * 256);
+
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
+    img.data[i * 4 + 3] = 255;
+  }
+
+  g.putImageData(img, 0, 0);
+  defesaFxGrao = c;
+
+  return c;
+}
+
+// Granulado por cima da cena, em posição diferente a cada quadro.
+function defesaFxDesenharGrao(ctx, w, h) {
+  const tile = defesaFxGraoCriar();
+
+  if (!tile || typeof ctx.createPattern !== "function") return;
+
+  const padrao = ctx.createPattern(tile, "repeat");
+
+  if (!padrao) return;
+
+  ctx.save();
+  ctx.globalAlpha = DEFESA_ACABAMENTO.alfaDoGrao;
+  ctx.translate(-Math.floor(Math.random() * 128), -Math.floor(Math.random() * 128));
+  ctx.fillStyle = padrao;
+  ctx.fillRect(0, 0, w + 128, h + 128);
+  ctx.restore();
+}
+
+// Aplica o tremor (e uma leve ampliação que esconde as bordas) ao canvas. pose null = tudo no lugar.
+function defesaFxAplicarCamera(canvas, pose) {
+  if (!canvas || !canvas.style) return;
+
+  canvas.style.transform = pose && (pose.x || pose.y || pose.rot) ? `translate(${pose.x.toFixed(2)}px,${pose.y.toFixed(2)}px) rotate(${pose.rot.toFixed(3)}deg) scale(1.02)` : "";
+}
+
+// Aplica o filtro de cor só quando ele muda.
+function defesaFxAplicarFiltro(canvas, filtro) {
+  if (!canvas || !canvas.style || filtro === defesaFxFiltroAtual) return;
+
+  defesaFxFiltroAtual = filtro;
+  canvas.style.filter = filtro;
+}
+//@@ARQUIVO js/defesa/efeitos/geral.js
+/* js/defesa/efeitos/geral.js
+   EFEITOS DA DEFESA (4.62.0): liga os efeitos ao desenho da defesa. Ganchos:
+   defesaFxSolo (js/defesa/vista.js, antes de torres e robôs), defesaFxAlto (fim de defesaDesenhar),
+   defesaFxRoboExplodiu (js/defesa/jogo/robos.js), defesaFxVazamento (js/defesa/jogo/passo.js) e defesaFxLimpar (partida nova e fechar).
+*/
+
+// Marcas de queimado no chão (por baixo de torres e robôs).
+function defesaFxSolo(ctx) {
+  defesaFxDesenharMarcas(ctx);
+}
+
+// Tudo que fica por cima: atualiza, desenha fumaça, luz, vinheta e grão; aplica câmera e cor.
+function defesaFxAlto(ctx) {
+  const j = defesaJogo;
+  const agora = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
+  const dt = Math.max(0, Math.min(0.05, agora - (defesaFx.instante || agora)));
+  const canvas = document.getElementById("defesaCanvas");
+  const { w, h } = j.tam;
+
+  defesaFx.instante = agora;
+  defesaFx.tempo += dt;
+
+  if (j.estado === "jogando") {
+    defesaFxObservar(j, dt);
+    defesaFxAtualizar(dt);
+  }
+
+  const perigo = defesaFxPerigo(j.energia, DEFESA.energiaInicial);
+
+  defesaFxDesenharFumaca(ctx);
+  defesaFxDesenharLuz(ctx);
+  defesaFxDesenharVinheta(ctx, w, h, perigo, defesaFx.tempo);
+  defesaFxDesenharGrao(ctx, w, h);
+
+  defesaFxAplicarCamera(canvas, defesaFxReduzir() ? null : defesaFxTremor(defesaFx.trauma, defesaFx.tempo));
+  defesaFxAplicarFiltro(canvas, defesaFxFiltro(perigo));
+}
+
+// Zera tudo e põe câmera e filtro no lugar (partida nova ou ao sair).
+function defesaFxLimpar() {
+  defesaFx.marcas.length = 0;
+  defesaFx.brasas.length = 0;
+  defesaFx.fumaca.length = 0;
+  defesaFx.claroes.length = 0;
+  defesaFx.vistos = new WeakSet();
+  defesaFx.trauma = 0;
+  defesaFx.instante = 0;
+
+  const canvas = document.getElementById("defesaCanvas");
+
+  defesaFxAplicarCamera(canvas, null);
+  defesaFxAplicarFiltro(canvas, "");
+}
 //@@ARQUIVO js/defesa/jogo/estado.js
 /* js/defesa/jogo/estado.js
    DEFESA DE TORRES: estado da partida (dinheiro, vida da base, torres, robôs, tiros, ondas, velocidade) guardado em defesaJogo,
@@ -1388,6 +1788,7 @@ function defesaNovaPartida(fase = defesaJogo.faseEscolhida) {
   j.robos = [];
   j.tiros = [];
   j.particulas = [];
+  defesaFxLimpar();
   j.minas = [];
   j.raios = [];
   j.tirosInimigos = [];
@@ -1652,6 +2053,7 @@ function defesaDanificar(robo, dano) {
     defesaDestroços(robo);
     j.particulas.push({ x: robo.x, y: robo.y, vx: 0, vy: 0, vida: 0.45, total: 0.45, cor: "#ffd9a0", anel: 0.9 });
     defesaSom(robo.tipo === "chefe" ? "explosaoGrande" : "explosao");
+    defesaFxRoboExplodiu(robo, Boolean(modelo.grande) || robo.tipo === "chefe");
 
     // divisor: solta filhotes onde morreu
     for (let i = 0; i < (modelo.divide || 0); i += 1) defesaCriarRobo("filhote", { d: robo.d + (i - 0.5) * 0.35 });
@@ -1778,6 +2180,7 @@ function defesaPasso(dt) {
       r.chegou = true;
       j.energia = Math.max(0, j.energia - DEFESA_ROBOS[r.tipo].dano);
       defesaSom("vazamento");
+      defesaFxVazamento(DEFESA_ROBOS[r.tipo].dano);
       continue;
     }
 
@@ -3203,6 +3606,7 @@ function fecharDefesa() {
   if (defesaJogo.quadroPedido && typeof cancelAnimationFrame === "function") cancelAnimationFrame(defesaJogo.quadroPedido);
 
   defesaJogo.quadroPedido = 0;
+  defesaFxLimpar();
 
   if (tela) tela.classList.add("hidden");
 }
@@ -3448,6 +3852,7 @@ function defesaDesenhar() {
   }
 
   defesaDesenharEfeitosSolo(ctx);
+  defesaFxSolo(ctx);
 
   // Torres e robôs de trás para a frente (quem está mais abaixo na tela fica por cima)
   const objetos = [];
@@ -3498,6 +3903,7 @@ function defesaDesenhar() {
 
   ctx.globalAlpha = 1;
   defesaDesenharClima(ctx);
+  defesaFxAlto(ctx);
 
   // Fantasma da torre que está sendo comprada (mouse)
   if (j.compra && j.hover) {

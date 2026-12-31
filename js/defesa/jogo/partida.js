@@ -28,6 +28,7 @@ function defesaNovaPartida(fase = defesaJogo.faseEscolhida) {
   j.robos = [];
   j.tiros = [];
   j.particulas = [];
+  defesaFxLimpar();
   j.minas = [];
   j.raios = [];
   j.tirosInimigos = [];
