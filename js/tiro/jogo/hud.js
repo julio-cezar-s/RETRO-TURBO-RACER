@@ -127,7 +127,9 @@ function tiroDesenharQuadro() {
   hud.setTransform(dpr, 0, 0, dpr, 0, 0);
   hud.clearRect(0, 0, cw, ch);
   tiroDesenharEfeitos(hud, cw, ch, tiroJogo);
+  tiroEfeitosAtras(hud, cw, ch, tiroJogo);
   tiroDesenharArma(hud, cw, ch, tiroJogo);
+  tiroEfeitosFrente(hud, cw, ch);
   tiroDesenharMira(hud, cw, ch, tiroJogo);
   tiroDesenharHud(hud, cw, ch, tiroJogo);
 }

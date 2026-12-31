@@ -6,6 +6,8 @@
 
 // Zera o jogador, os inimigos, os itens e a onda e começa uma partida nova.
 function tiroNovaPartida() {
+  tiroEfeitosLimpar();
+
   const inicio = tiroPosicaoInicial();
 
   Object.assign(tiroJogo, {

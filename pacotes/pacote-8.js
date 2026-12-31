@@ -4243,6 +4243,8 @@ function labGraoCriar(sorte = Math.random) {
 
   const img = g.createImageData(lado, lado);
 
+  if (!img || !img.data) return null;   // canvas de mentira (testes)
+
   for (let i = 0; i < lado * lado; i++) {
     const v = Math.floor(sorte() * 256);
 

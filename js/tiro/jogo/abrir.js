@@ -23,6 +23,7 @@ function fecharTiro() {
   const tela = document.getElementById("tiroScreen");
 
   tiroJogo.estado = "parado";
+  tiroEfeitosLimpar();
 
   if (tiroJogo.quadroPedido) cancelAnimationFrame(tiroJogo.quadroPedido);
 

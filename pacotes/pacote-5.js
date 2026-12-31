@@ -2516,6 +2516,490 @@ function tiroLigarEntrada() {
   tiroLigarBotao("tiroRecargaBtn", () => { tiroEntrada.recarregar = true; });
   tiroLigarBotao("tiroPausaBtn", () => tiroPausar());
 }
+//@@ARQUIVO js/tiro/efeitos/particulas.js
+/* js/tiro/efeitos/particulas.js
+   EFEITOS DO TIRO (4.60.0): partículas na tela. Poeira no ar (brilha mais com o clarão do tiro), fumaça que sai do cano e
+   sobe, fagulhas do disparo e cartuchos que saltam da arma, caem e quicam no chao. Estas funções só calculam;
+   luz.js e geral.js desenham. As coordenadas são em pixels do HUD (cw x ch).
+*/
+
+const TIRO_FX = {
+  poeira: 36,           // grãos de poeira no ar (cai pela metade com a qualidade baixa)
+  fumacaMax: 18,        // fumaça ao mesmo tempo
+  fagulhaMax: 40,
+  cartuchoMax: 12,
+  gravidade: 900,       // px/s2 dos cartuchos
+  gravidadeFagulha: 520,
+};
+
+// Arma sem cartucho: o plasma só solta fagulhas azuis
+function tiroFxTemCartucho(idDaArma) {
+  return idDaArma !== "plasma";
+}
+
+// ----- Poeira -----
+
+function tiroPoeiraNova(sorte, naBorda = false) {
+  const p = { x: sorte(), y: sorte(), z: 0.25 + sorte() * 0.75, vx: (sorte() - 0.5) * 0.014, vy: (sorte() - 0.5) * 0.008, fase: sorte() * 6.283 };
+
+  if (naBorda) {
+    p.x = 0.5 + (sorte() - 0.5) * 0.3;
+    p.y = 0.5 + (sorte() - 0.5) * 0.3;
+  }
+
+  return p;
+}
+
+// Garante a quantidade certa de grãos.
+function tiroPoeiraPreparar(lista, quantidade, sorte = Math.random) {
+  while (lista.length < quantidade) lista.push(tiroPoeiraNova(sorte));
+  if (lista.length > quantidade) lista.length = quantidade;
+}
+
+// Um passo: deriva lenta, paralaxe da virada (dAng em rad) e escoamento para as bordas ao andar (velocidade 0 a 1).
+function tiroPoeiraPasso(lista, dt, dAng, velocidade, sorte = Math.random) {
+  for (let i = 0; i < lista.length; i++) {
+    const p = lista[i];
+    const perto = 0.4 + p.z;
+
+    p.fase += dt * (0.5 + p.z);
+    p.x += (p.vx + Math.cos(p.fase) * 0.004) * dt - dAng * 0.5 * perto;
+    p.y += (p.vy + Math.sin(p.fase * 0.8) * 0.003) * dt;
+
+    const fluxo = velocidade * 0.07 * perto * dt;
+
+    p.x += (p.x - 0.5) * fluxo * 2.2;
+    p.y += (p.y - 0.5) * fluxo * 2.2;
+
+    if (p.x < -0.05 || p.x > 1.05 || p.y < -0.05 || p.y > 1.05) lista[i] = tiroPoeiraNova(sorte, velocidade > 0.15);
+  }
+}
+
+// ----- Disparo: fumaça, fagulhas e cartucho -----
+
+// Cria o que um tiro solta: fumaça subindo do cano, fagulhas e (se a arma tiver) um cartucho. u = escala da tela.
+function tiroFxDisparo(fx, cw, ch, u, idDaArma, sorte = Math.random) {
+  const bx = cw * 0.5;
+  const by = ch * 0.62;
+  const escopeta = idDaArma === "escopeta";
+  const plasma = idDaArma === "plasma";
+
+  const puffs = escopeta ? 3 : 2;
+
+  for (let i = 0; i < puffs && fx.fumaca.length < TIRO_FX.fumacaMax; i++) {
+    fx.fumaca.push({ x: bx + (sorte() - 0.5) * 14 * u, y: by + (sorte() - 0.5) * 6 * u, vx: (sorte() - 0.5) * 18 * u, vy: -(18 + sorte() * 30) * u, r: (5 + sorte() * 4) * u, idade: 0, vida: 0.9 + sorte() * 0.7, plasma });
+  }
+
+  const n = escopeta ? 9 : 6;
+
+  for (let i = 0; i < n && fx.fagulhas.length < TIRO_FX.fagulhaMax; i++) {
+    const a = -Math.PI / 2 + (sorte() - 0.5) * 1.9;
+    const v = (160 + sorte() * 260) * u;
+
+    fx.fagulhas.push({ x: bx, y: by, vx: Math.cos(a) * v, vy: Math.sin(a) * v, idade: 0, vida: 0.18 + sorte() * 0.2, plasma });
+  }
+
+  if (tiroFxTemCartucho(idDaArma) && fx.cartuchos.length < TIRO_FX.cartuchoMax) {
+    fx.cartuchos.push({ x: cw * 0.56, y: ch * 0.74, vx: (90 + sorte() * 90) * u, vy: -(170 + sorte() * 120) * u, rot: sorte() * 6.283, giro: (sorte() - 0.5) * 22, idade: 0, quicou: false, tamanho: escopeta ? 1.35 : 1, chao: ch * (0.9 + sorte() * 0.06) });
+  }
+}
+
+// Anda um passo da fumaça, das fagulhas e dos cartuchos; remove o que acabou.
+function tiroFxPasso(fx, dt) {
+  for (let i = fx.fumaca.length - 1; i >= 0; i--) {
+    const s = fx.fumaca[i];
+
+    s.idade += dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.vx *= 1 - Math.min(1, dt * 0.8);
+    s.vy *= 1 - Math.min(1, dt * 0.6);
+    s.r += dt * 26;
+    if (s.idade >= s.vida) fx.fumaca.splice(i, 1);
+  }
+
+  for (let i = fx.fagulhas.length - 1; i >= 0; i--) {
+    const f = fx.fagulhas[i];
+
+    f.idade += dt;
+    f.vy += TIRO_FX.gravidadeFagulha * dt;
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+    if (f.idade >= f.vida) fx.fagulhas.splice(i, 1);
+  }
+
+  for (let i = fx.cartuchos.length - 1; i >= 0; i--) {
+    const c = fx.cartuchos[i];
+
+    c.idade += dt;
+    c.vy += TIRO_FX.gravidade * dt;
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+    c.rot += c.giro * dt;
+
+    if (c.y > c.chao && c.vy > 0) {
+      if (!c.quicou) {
+        c.quicou = true;
+        c.vy *= -0.32;
+        c.vx *= 0.5;
+        c.giro *= 0.4;
+        c.y = c.chao;
+      } else {
+        c.vy = 0;
+        c.vx = 0;
+        c.giro = 0;
+        c.y = c.chao;
+      }
+    }
+
+    if (c.idade > 1.6) fx.cartuchos.splice(i, 1);
+  }
+}
+//@@ARQUIVO js/tiro/efeitos/camera.js
+/* js/tiro/efeitos/camera.js
+   EFEITOS DO TIRO (4.60.0): movimento da câmera. Coice do tiro (a imagem sobe e inclina um pouco), passos, inclinação ao
+   virar, tremor ao levar dano e tontura quando a vida está baixa. Só calcula; aplica como transform CSS no canvas 3D
+   (o HUD e a arma ficam parados). Respeita "reduzir movimento".
+*/
+
+const TIRO_CAMERA = {
+  coicePx: 4.5,        // quanto a imagem cai (px) com coice 1
+  coiceRoll: 0.35,     // graus aleatórios por coice
+  passoRoll: 0.28,     // graus nos passos
+  viraRoll: 0.7,       // graus ao virar rápido (4 rad/s)
+  danoPx: 7,           // tremor do dano
+  tonturaRoll: 0.7,    // graus da tontura de vida baixa
+  escala: 1.04,
+};
+
+// Calcula { x, y (px), roll (graus), escala }. e = { tempo, recuo, passo, andando, giro (rad/s), dano (0..), vida, reduzir }.
+function tiroCameraPose(e, sorte = Math.random) {
+  const c = TIRO_CAMERA;
+  const f = e.reduzir ? 0.2 : 1;
+  const coice = Math.max(0, Math.min(1.4, e.recuo));
+  let x = 0;
+  let y = coice * c.coicePx;
+  let roll = (sorte() - 0.5) * 2 * c.coiceRoll * coice;
+
+  roll += Math.sin(e.passo * 9) * c.passoRoll * e.andando;
+  y += Math.abs(Math.cos(e.passo * 9)) * 1.4 * e.andando;
+  roll -= Math.max(-1.4, Math.min(1.4, e.giro / 4)) * c.viraRoll;
+
+  const dano = Math.min(1, Math.max(0, e.dano));
+
+  x += (sorte() - 0.5) * 2 * c.danoPx * dano;
+  y += (sorte() - 0.5) * 2 * c.danoPx * dano;
+
+  if (e.vida > 0 && e.vida < 30) {
+    const fraca = 1 - e.vida / 30;
+
+    roll += Math.sin(e.tempo * 1.3) * c.tonturaRoll * fraca;
+    y += Math.sin(e.tempo * 0.9) * 2 * fraca;
+  }
+
+  return { x: x * f, y: y * f, roll: roll * f, escala: c.escala };
+}
+
+// Aplica a pose (ou tira, com null) nas camadas.
+function tiroCameraAplicar(camadas, pose) {
+  const t = pose ? `translate(${pose.x.toFixed(2)}px, ${pose.y.toFixed(2)}px) rotate(${pose.roll.toFixed(3)}deg) scale(${pose.escala})` : "";
+
+  for (const camada of camadas) if (camada && camada.style) camada.style.transform = t;
+}
+//@@ARQUIVO js/tiro/efeitos/luz.js
+/* js/tiro/efeitos/luz.js
+   EFEITOS DO TIRO (4.60.0): luz desenhada por cima do mundo 3D e atrás da arma: poeira iluminada pelo clarão do tiro,
+   fumaça que reflete a luz, fagulhas, cartuchos, o brilho do cano com um raio horizontal (como lente de câmera)
+   e o clarão da explosão. Tudo em coordenadas do HUD.
+*/
+
+// Brilho do cano logo depois do tiro: núcleo quente, halo largo e um raio horizontal fino. clarao vai de 0.07 a 0.
+function tiroLuzDoCano(ctx, cw, ch, clarao, plasma) {
+  const t = Math.max(0, Math.min(1, clarao / 0.07));
+
+  if (t <= 0) return;
+
+  const x = cw / 2;
+  const y = ch * 0.62;
+  const cor = plasma ? "90, 200, 255" : "255, 200, 110";
+  const halo = ctx.createRadialGradient(x, y, 2, x, y, ch * 0.42);
+
+  halo.addColorStop(0, `rgba(${cor}, ${(0.55 * t).toFixed(3)})`);
+  halo.addColorStop(0.25, `rgba(${cor}, ${(0.2 * t).toFixed(3)})`);
+  halo.addColorStop(1, `rgba(${cor}, 0)`);
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, cw, ch);
+
+  // raio horizontal (anamórfico)
+  const raio = ctx.createLinearGradient(x - cw * 0.35, 0, x + cw * 0.35, 0);
+
+  raio.addColorStop(0, `rgba(${cor}, 0)`);
+  raio.addColorStop(0.5, `rgba(255, 255, 255, ${(0.55 * t).toFixed(3)})`);
+  raio.addColorStop(1, `rgba(${cor}, 0)`);
+  ctx.fillStyle = raio;
+  ctx.fillRect(x - cw * 0.35, y - 1.5, cw * 0.7, 3);
+}
+
+// Grãos de poeira: ficam mais claros no clarão do tiro e na explosão. luz = brilho extra (0 a 1).
+function tiroLuzPoeira(ctx, cw, ch, poeira, luz, u) {
+  const base = 0.1 + luz * 0.7;
+
+  ctx.fillStyle = "rgb(190, 220, 255)";
+
+  for (const p of poeira) {
+    const dx = (p.x - 0.5) * 2;
+    const dy = (p.y - 0.5) * 2;
+    const centro = 1 - Math.min(1, Math.sqrt(dx * dx + dy * dy) * 0.55);
+    const alfa = base * (0.4 + centro * 0.6) * (0.5 + p.z * 0.6) * (0.75 + 0.25 * Math.sin(p.fase * 3));
+
+    if (alfa < 0.03) continue;
+
+    ctx.globalAlpha = Math.min(0.9, alfa);
+    ctx.beginPath();
+    ctx.arc(p.x * cw, p.y * ch, Math.max(0.6, (0.7 + p.z * 1.4) * u), 0, 6.283);
+    ctx.fill();
+  }
+
+  ctx.globalAlpha = 1;
+}
+
+// Fumaça: bolhas macias que sobem do cano, mais claras logo depois do tiro.
+function tiroLuzFumaca(ctx, lista, luz) {
+  for (const s of lista) {
+    const vida = 1 - s.idade / s.vida;
+    const alfa = Math.max(0, vida * vida) * (s.plasma ? 0.22 : 0.17) * (1 + luz * 1.5);
+
+    if (alfa < 0.01) continue;
+
+    const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r);
+    const cor = s.plasma ? "120, 200, 255" : "190, 195, 210";
+
+    g.addColorStop(0, `rgba(${cor}, ${Math.min(0.5, alfa).toFixed(3)})`);
+    g.addColorStop(1, `rgba(${cor}, 0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2);
+  }
+}
+
+// Fagulhas: riscos curtos e brilhantes na direção do movimento.
+function tiroLuzFagulhas(ctx, lista, u) {
+  ctx.lineCap = "round";
+
+  for (const f of lista) {
+    const vida = 1 - f.idade / f.vida;
+
+    if (vida <= 0) continue;
+
+    ctx.globalAlpha = Math.min(1, vida * 1.4);
+    ctx.strokeStyle = f.plasma ? "rgb(140, 220, 255)" : vida > 0.5 ? "rgb(255, 235, 170)" : "rgb(255, 150, 50)";
+    ctx.lineWidth = Math.max(1, 1.6 * u * vida + 0.4);
+    ctx.beginPath();
+    ctx.moveTo(f.x, f.y);
+    ctx.lineTo(f.x - f.vx * 0.022, f.y - f.vy * 0.022);
+    ctx.stroke();
+  }
+
+  ctx.globalAlpha = 1;
+}
+
+// Cartuchos de latão girando, com um brilho que acompanha a rotação; somem no fim.
+function tiroLuzCartuchos(ctx, lista, u) {
+  for (const c of lista) {
+    const fim = c.idade > 1.1 ? Math.max(0, 1 - (c.idade - 1.1) / 0.5) : 1;
+
+    ctx.save();
+    ctx.globalAlpha = fim;
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.rot);
+
+    const w = 3.4 * u * c.tamanho;
+    const h = 8 * u * c.tamanho;
+
+    ctx.fillStyle = "#c9972e";
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.fillStyle = `rgba(255, 240, 190, ${(0.4 + 0.4 * Math.sin(c.rot * 2)).toFixed(3)})`;
+    ctx.fillRect(-w / 2, -h / 2, w * 0.35, h);
+    ctx.fillStyle = "#7c5a14";
+    ctx.fillRect(-w / 2, h / 2 - h * 0.18, w, h * 0.18);
+    ctx.restore();
+  }
+}
+//@@ARQUIVO js/tiro/efeitos/acabamento.js
+/* js/tiro/efeitos/acabamento.js
+   EFEITOS DO TIRO (4.60.0): acabamento de imagem. Granulado de filme (textura de ruído que muda de lugar a cada quadro) e
+   um filtro de cor no canvas 3D: com a vida baixa a cor some e o contraste sobe; ao levar dano a imagem "estoura" um instante.
+*/
+
+const TIRO_ACABAMENTO = { lado: 128, alfaDoGrao: 0.06, dessatura: 0.55, contraste: 0.2 };
+
+let tiroGrao = null;
+let tiroFiltroAtual = "";
+
+// Cria a textura de ruído (uma vez). Devolve null se não houver canvas (testes).
+function tiroGraoCriar(sorte = Math.random) {
+  if (tiroGrao) return tiroGrao;
+  if (typeof document === "undefined" || !document.createElement) return null;
+
+  const lado = TIRO_ACABAMENTO.lado;
+  const c = document.createElement("canvas");
+
+  c.width = lado;
+  c.height = lado;
+
+  const g = c.getContext && c.getContext("2d");
+
+  if (!g || !g.createImageData) return null;
+
+  const img = g.createImageData(lado, lado);
+
+  if (!img || !img.data) return null;   // canvas de mentira (testes)
+
+  for (let i = 0; i < lado * lado; i++) {
+    const v = Math.floor(sorte() * 256);
+
+    img.data[i * 4] = v;
+    img.data[i * 4 + 1] = v;
+    img.data[i * 4 + 2] = v;
+    img.data[i * 4 + 3] = 255;
+  }
+
+  g.putImageData(img, 0, 0);
+  tiroGrao = c;
+
+  return c;
+}
+
+// Granulado por cima de tudo (menos o texto do HUD, que é desenhado depois).
+function tiroGranuladoDesenhar(ctx, w, h, sorte = Math.random) {
+  const r = tiroGraoCriar();
+
+  if (!r) return;
+
+  const escala = Math.max(1, Math.round(Math.max(w, h) / 640));
+  const passo = TIRO_ACABAMENTO.lado * escala;
+  const ox = -Math.floor(sorte() * passo);
+  const oy = -Math.floor(sorte() * passo);
+
+  ctx.globalAlpha = TIRO_ACABAMENTO.alfaDoGrao;
+
+  for (let y = oy; y < h; y += passo) for (let x = ox; x < w; x += passo) ctx.drawImage(r, x, y, passo, passo);
+
+  ctx.globalAlpha = 1;
+}
+
+// Filtro CSS do 3D conforme a vida (0 a 100) e o dano recente (0 a 1). "" = nenhum.
+function tiroFiltroDaImagem(vida, dano) {
+  const fraca = vida > 0 && vida < 40 ? 1 - vida / 40 : 0;
+  const d = Math.max(0, Math.min(1, dano));
+
+  if (fraca < 0.05 && d < 0.05) return "";
+
+  const sat = 1 - TIRO_ACABAMENTO.dessatura * fraca + d * 0.3;
+  const con = 1 + TIRO_ACABAMENTO.contraste * fraca + d * 0.25;
+
+  return `saturate(${sat.toFixed(2)}) contrast(${con.toFixed(2)})`;
+}
+
+// Aplica o filtro só quando muda.
+function tiroFiltroAplicar(camada, vida, dano) {
+  const f = tiroFiltroDaImagem(Math.round(vida / 5) * 5, Math.round(dano * 5) / 5);
+
+  if (f === tiroFiltroAtual || !camada || !camada.style) return;
+
+  tiroFiltroAtual = f;
+  camada.style.filter = f;
+}
+//@@ARQUIVO js/tiro/efeitos/geral.js
+/* js/tiro/efeitos/geral.js
+   EFEITOS DO TIRO (4.60.0): o maestro. tiroEfeitosAtras (chamado em jogo/hud.js depois do 3D e antes da arma) atualiza tudo,
+   detecta o disparo, desenha luz, poeira e fumaça e aplica a câmera e o filtro de cor. tiroEfeitosFrente desenha o que
+   fica na frente da arma: fagulhas, cartuchos e granulado.
+*/
+
+const tiroFx = { poeira: [], fumaca: [], fagulhas: [], cartuchos: [], angAnt: null, instante: 0, giro: 0, clarao: 0, reduzir: null };
+
+// O aparelho pediu para reduzir movimento? (lido uma vez)
+function tiroFxReduzir() {
+  if (tiroFx.reduzir === null) {
+    try {
+      tiroFx.reduzir = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (erro) {
+      tiroFx.reduzir = false;
+    }
+  }
+
+  return tiroFx.reduzir;
+}
+
+// Zera a memória e tira a câmera/filtro do lugar (ao sair ou reiniciar a partida).
+function tiroEfeitosLimpar() {
+  tiroFx.angAnt = null;
+  tiroFx.giro = 0;
+  tiroFx.clarao = 0;
+  tiroFx.fumaca.length = 0;
+  tiroFx.fagulhas.length = 0;
+  tiroFx.cartuchos.length = 0;
+  tiroFx.poeira.length = 0;
+  tiroCameraAplicar([document.getElementById("tiroCanvas")], null);
+
+  const c = document.getElementById("tiroCanvas");
+
+  if (c && c.style) c.style.filter = "";
+  tiroFiltroAplicar(null, 100, 0);
+}
+
+// Parte de trás: atualiza e desenha luz, poeira e fumaça; aplica câmera e cor.
+function tiroEfeitosAtras(ctx, cw, ch, jogo) {
+  const agora = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
+  const dt = Math.max(0.001, Math.min(0.05, agora - (tiroFx.instante || agora - 0.016)));
+  const u = Math.max(0.85, Math.min(1.25, Math.min(cw, ch) / 440));
+
+  tiroFx.instante = agora;
+
+  // giro (rad/s), suavizado
+  let dAng = 0;
+
+  if (tiroFx.angAnt !== null) {
+    dAng = Math.atan2(Math.sin(jogo.ang - tiroFx.angAnt), Math.cos(jogo.ang - tiroFx.angAnt));
+    if (Math.abs(dAng) > 1) dAng = 0;
+  }
+
+  tiroFx.angAnt = jogo.ang;
+  tiroFx.giro += (dAng / dt - tiroFx.giro) * Math.min(1, dt * 8);
+
+  // disparo = o clarão subiu de um quadro para o outro
+  const arma = tiroArmaAtual(jogo);
+
+  if (jogo.clarao > tiroFx.clarao + 0.01) tiroFxDisparo(tiroFx, cw, ch, u, arma.id);
+
+  tiroFx.clarao = jogo.clarao;
+
+  tiroPoeiraPreparar(tiroFx.poeira, Math.round(TIRO_FX.poeira * Math.min(1, (jogo.qualidade || 1) + 0.15)));
+  tiroPoeiraPasso(tiroFx.poeira, dt, dAng, Math.min(1, jogo.andando || 0));
+  tiroFxPasso(tiroFx, dt);
+
+  const luz = Math.min(1, jogo.clarao / 0.07 * 0.6 + (jogo.brilho || 0));
+
+  tiroLuzPoeira(ctx, cw, ch, tiroFx.poeira, luz, u);
+  tiroLuzFumaca(ctx, tiroFx.fumaca, luz);
+  tiroLuzDoCano(ctx, cw, ch, jogo.clarao, arma.id === "plasma");
+
+  // câmera e cor no canvas 3D
+  const imagem = document.getElementById("tiroCanvas");
+  const pose = tiroCameraPose({ tempo: agora, recuo: jogo.recuo || 0, passo: jogo.passo, andando: Math.min(1, jogo.andando || 0), giro: tiroFx.giro, dano: jogo.piscaDeDano || 0, vida: jogo.vida, reduzir: tiroFxReduzir() });
+
+  tiroCameraAplicar([imagem], pose);
+  tiroFiltroAplicar(imagem, jogo.vida, jogo.piscaDeDano || 0);
+}
+
+// Parte da frente: fagulhas, cartuchos e granulado.
+function tiroEfeitosFrente(ctx, cw, ch) {
+  const u = Math.max(0.85, Math.min(1.25, Math.min(cw, ch) / 440));
+
+  tiroLuzCartuchos(ctx, tiroFx.cartuchos, u);
+  tiroLuzFagulhas(ctx, tiroFx.fagulhas, u);
+  tiroGranuladoDesenhar(ctx, cw, ch);
+}
 //@@ARQUIVO js/tiro/jogo/estado.js
 /* js/tiro/jogo/estado.js
    JOGO DE TIRO: o objeto tiroJogo com o estado da partida (jogador, inimigos, itens, ondas, armas, câmera).
@@ -2703,6 +3187,8 @@ function tiroSomDeFim() {
 
 // Zera o jogador, os inimigos, os itens e a onda e começa uma partida nova.
 function tiroNovaPartida() {
+  tiroEfeitosLimpar();
+
   const inicio = tiroPosicaoInicial();
 
   Object.assign(tiroJogo, {
@@ -3649,7 +4135,9 @@ function tiroDesenharQuadro() {
   hud.setTransform(dpr, 0, 0, dpr, 0, 0);
   hud.clearRect(0, 0, cw, ch);
   tiroDesenharEfeitos(hud, cw, ch, tiroJogo);
+  tiroEfeitosAtras(hud, cw, ch, tiroJogo);
   tiroDesenharArma(hud, cw, ch, tiroJogo);
+  tiroEfeitosFrente(hud, cw, ch);
   tiroDesenharMira(hud, cw, ch, tiroJogo);
   tiroDesenharHud(hud, cw, ch, tiroJogo);
 }
@@ -3949,6 +4437,7 @@ function fecharTiro() {
   const tela = document.getElementById("tiroScreen");
 
   tiroJogo.estado = "parado";
+  tiroEfeitosLimpar();
 
   if (tiroJogo.quadroPedido) cancelAnimationFrame(tiroJogo.quadroPedido);
 
