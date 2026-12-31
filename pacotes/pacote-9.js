@@ -63,6 +63,417 @@ function ruaAleatorio(semente) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+//@@ARQUIVO js/rua/efeitos/calculo.js
+/* js/rua/efeitos/calculo.js
+   EFEITOS DO CORRE-CORRE (4.63.0): contas puras (sem desenhar), por isso fáceis de testar. O desenho está em particulas.js e
+   acabamento.js; geral.js liga tudo ao quadro de js/rua/desenho/quadro.js.
+*/
+
+// ----- Ajustes -----
+
+const RUA_FX = {
+  tetoPoeira: 70, // nuvens de poeira vivas ao mesmo tempo
+  tetoFaiscas: 60, // brilhos de moeda e de itens
+  zoomMaximo: 0.04, // zoom extra na velocidade máxima (efeito de "esticar" a visão)
+  inclinacaoMaxima: 0.022, // radianos (~1,2°) ao trocar de pista
+  mergulhoDoPouso: 0.024, // fração da altura da tela que a câmera afunda ao pousar
+  alfaDoGrao: 0.05,
+  reduzido: 0.25, // com "reduzir movimento" sobra 25% das partículas e a câmera fica parada
+};
+
+// ----- Funções -----
+
+// Quantas partículas valem a pena: respeita o teto, o que já está vivo e o "reduzir movimento".
+function ruaFxQuantidade(pedido, vivas, teto, reduzido) {
+  const alvo = Math.round(pedido * (reduzido ? RUA_FX.reduzido : 1));
+
+  return Math.max(0, Math.min(alvo, teto - vivas));
+}
+
+// Aproxima um valor do alvo de forma suave (independe da taxa de quadros).
+function ruaFxSuavizar(atual, alvo, dt, taxa) {
+  return atual + (alvo - atual) * Math.min(1, Math.max(0, dt * taxa));
+}
+
+// Cor (r,g,b) da poeira: molhada na chuva, branca na neve, areia no resto.
+function ruaFxCorDaPoeira(chuva, neve) {
+  if (neve > 0.5) return "235,242,250";
+  if (chuva > 0.5) return "140,155,175";
+
+  return "196,176,140";
+}
+
+// Posição da câmera: zoom que cresce com a velocidade, inclinação para o lado da troca de pista e afundamento no pouso.
+// lateral = pista alvo - posição atual (em pistas); pouso = 0..1 (1 = acabou de pousar).
+function ruaFxCamera(vel, velInicial, velMaxima, lateral, pouso) {
+  const faixa = Math.max(1e-6, velMaxima - velInicial);
+  const rapidez = Math.max(0, Math.min(1, ((Number.isFinite(vel) ? vel : velInicial) - velInicial) / faixa));
+  const lado = Math.max(-1, Math.min(1, Number(lateral) || 0));
+  const dip = Math.max(0, Math.min(1, Number(pouso) || 0));
+
+  return { zoom: 1 + RUA_FX.zoomMaximo * rapidez, rot: lado * RUA_FX.inclinacaoMaxima, dy: dip * RUA_FX.mergulhoDoPouso };
+}
+
+// Nuvem de poeira: sai em leque para trás/lados e sobe um pouco. Valores em "alturas de corredor" (1 = a altura da tela / 40).
+function ruaFxPoeira(n, forca, sorte) {
+  const lista = [];
+
+  for (let i = 0; i < n; i++) {
+    const lado = (sorte() - 0.5) * 2;
+
+    lista.push({ vx: lado * (0.6 + sorte()) * forca, vy: (0.25 + sorte() * 0.6) * forca, vida: 0.35 + sorte() * 0.4, tam: 0.8 + sorte() * 1.1 });
+  }
+
+  return lista;
+}
+
+// Faíscas douradas de moeda: estouram em círculo e sobem.
+function ruaFxFaiscas(n, sorte) {
+  const lista = [];
+
+  for (let i = 0; i < n; i++) {
+    const a = (i / Math.max(1, n)) * Math.PI * 2 + sorte() * 0.5;
+    const v = 0.9 + sorte() * 1.1;
+
+    lista.push({ vx: Math.cos(a) * v, vy: Math.sin(a) * v + 0.6, vida: 0.3 + sorte() * 0.25, tam: 0.7 + sorte() * 0.6 });
+  }
+
+  return lista;
+}
+
+// Força do reflexo do sol (0 a 1): só de dia, com céu limpo.
+function ruaFxForcaDoSol(sol, noite, chuva, neve) {
+  const f = (Number(sol) || 0) * (1 - Math.max(0, Math.min(1, noite))) * (1 - Math.max(Number(chuva) || 0, Number(neve) || 0) * 0.85);
+
+  return Math.max(0, Math.min(1, f));
+}
+
+// Cor da graduação por cima da cena: quente de dia, azulada à noite, esverdeada na chuva. Devolve { cor, alfa }.
+function ruaFxGradacao(noite, chuva, neve) {
+  const n = Math.max(0, Math.min(1, noite));
+  const c = Math.max(0, Math.min(1, chuva));
+  const v = Math.max(0, Math.min(1, neve));
+  const quente = (1 - n) * (1 - c) * (1 - v);
+  const frio = Math.max(n, c * 0.7, v * 0.6);
+
+  return { quente: Number((0.07 * quente).toFixed(3)), frio: Number((0.09 * frio).toFixed(3)) };
+}
+
+// Avança uma lista de partículas em "unidades de tela" (vx, vy, vida); devolve só as vivas.
+function ruaFxAvancar(lista, dt, gravidade, arrasto) {
+  for (const p of lista) {
+    p.vy -= gravidade * dt;
+    p.vx *= Math.max(0, 1 - arrasto * dt);
+    p.x += p.vx * dt;
+    p.y = Math.max(0, p.y + p.vy * dt);
+    p.vida -= dt;
+  }
+
+  return lista.filter((p) => p.vida > 0 && Number.isFinite(p.x) && Number.isFinite(p.y));
+}
+//@@ARQUIVO js/rua/efeitos/particulas.js
+/* js/rua/efeitos/particulas.js
+   EFEITOS DO CORRE-CORRE (4.63.0): poeira dos pés (passos, troca de pista, deslize, pouso, batida) e faíscas de moedas e itens.
+   As partículas são guardadas em "unidades" relativas ao corredor e desenhadas em pixels no quadro, na posição dele.
+*/
+
+const ruaFx = {
+  poeira: [],
+  faiscas: [],
+  pouso: 0, // 1 logo depois de pousar, cai até 0 (afunda a câmera)
+  rot: 0, // inclinação suavizada da câmera
+  instante: 0,
+  tempo: 0,
+  dt: 0,
+  passoAnt: 0,
+  noChaoAnt: true,
+  reduzir: null,
+};
+
+// O aparelho pediu para reduzir movimento? (lido uma vez)
+function ruaFxReduzir() {
+  if (ruaFx.reduzir === null) {
+    try {
+      ruaFx.reduzir = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (erro) {
+      ruaFx.reduzir = false;
+    }
+  }
+
+  return ruaFx.reduzir;
+}
+
+// Solta n nuvens de poeira junto ao corredor. dx desloca para o lado (em unidades), forca escala a velocidade.
+function ruaFxSoltarPoeira(n, forca, dx = 0, cor = null) {
+  const e = ruaJogo.e;
+  const quant = ruaFxQuantidade(n, ruaFx.poeira.length, RUA_FX.tetoPoeira, ruaFxReduzir());
+  const rgb = cor || (e && typeof ruaCeu !== "undefined" && ruaCeu ? ruaFxCorDaPoeira(ruaCeu.chuva, ruaCeu.neve) : "196,176,140");
+
+  ruaFxPoeira(quant, forca, Math.random).forEach((p) => ruaFx.poeira.push({ x: dx, y: 0.05, vx: p.vx, vy: p.vy, vida: p.vida, total: p.vida, tam: p.tam, rgb }));
+}
+
+// Faíscas douradas (moeda) ou azuladas (item/escudo).
+function ruaFxSoltarFaiscas(n, rgb, altura) {
+  const quant = ruaFxQuantidade(n, ruaFx.faiscas.length, RUA_FX.tetoFaiscas, ruaFxReduzir());
+
+  ruaFxFaiscas(quant, Math.random).forEach((p) => ruaFx.faiscas.push({ x: 0, y: altura, vx: p.vx, vy: p.vy, vida: p.vida, total: p.vida, tam: p.tam, rgb }));
+}
+
+// Chamado por ruaSom (js/rua/jogo.js) a cada acontecimento do motor.
+function ruaFxEvento(evento) {
+  switch (evento) {
+    case "pulo": ruaFxSoltarPoeira(6, 1.1); break;
+    case "troca": ruaFxSoltarPoeira(4, 1.3, (ruaJogo.e && ruaJogo.e.jogador.pista - ruaJogo.e.jogador.x > 0 ? -1 : 1) * 0.4); break;
+    case "desliza": ruaFxSoltarPoeira(9, 1.6); break;
+    case "moeda": ruaFxSoltarFaiscas(7, "255,214,80", 1.0); break;
+    case "item": ruaFxSoltarFaiscas(12, "120,220,255", 1.0); break;
+    case "escudo": ruaFxSoltarFaiscas(14, "94,200,255", 1.0); break;
+    case "batida": ruaFxSoltarPoeira(18, 2.4); break;
+    default: break;
+  }
+}
+
+// Observa o jogador a cada quadro: pouso (poeira + afundar da câmera) e passos (poeirinha leve).
+function ruaFxObservar(e, dt) {
+  const j = e.jogador;
+
+  if (j.noChao && !ruaFx.noChaoAnt) {
+    ruaFxSoltarPoeira(7, 1.4);
+    ruaFx.pouso = 1;
+  }
+
+  ruaFx.noChaoAnt = j.noChao;
+
+  const passo = Math.floor(j.passo * 0.5);
+
+  if (j.noChao && passo !== ruaFx.passoAnt && e.vel > 20) ruaFxSoltarPoeira(1, 0.55);
+
+  ruaFx.passoAnt = passo;
+  ruaFx.pouso = Math.max(0, ruaFx.pouso - dt * 5);
+}
+
+// Atualiza as listas.
+function ruaFxAtualizar(dt) {
+  ruaFx.poeira = ruaFxAvancar(ruaFx.poeira, dt, -0.2, 1.5);
+  ruaFx.faiscas = ruaFxAvancar(ruaFx.faiscas, dt, 2.2, 1.2);
+}
+
+// Desenha poeira e faíscas na posição do corredor (dentro do quadro da cena).
+function ruaFxDesenharParticulas(ctx, e) {
+  const j = ruaJogo;
+  const base = ruaPonto((e.jogador.x - 1) * RUA.larguraPista, 0);
+  const u = j.S * 0.5; // unidade em pixels
+
+  for (const p of ruaFx.poeira) {
+    const f = Math.max(0, p.vida / p.total);
+    const r = u * p.tam * (0.35 + (1 - f) * 0.65);
+    const x = base.x + p.x * u;
+    const y = base.y - p.y * u;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+
+    g.addColorStop(0, `rgba(${p.rgb},${(0.42 * f).toFixed(3)})`);
+    g.addColorStop(1, `rgba(${p.rgb},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  const antes = ctx.globalCompositeOperation;
+
+  ctx.globalCompositeOperation = "lighter";
+
+  for (const p of ruaFx.faiscas) {
+    const f = Math.max(0, p.vida / p.total);
+    const r = u * 0.28 * p.tam * (0.5 + f);
+    const x = base.x + p.x * u;
+    const y = base.y - p.y * u * 1.1;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+
+    g.addColorStop(0, `rgba(${p.rgb},${(0.95 * f).toFixed(3)})`);
+    g.addColorStop(1, `rgba(${p.rgb},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  ctx.globalCompositeOperation = antes;
+}
+//@@ARQUIVO js/rua/efeitos/acabamento.js
+/* js/rua/efeitos/acabamento.js
+   EFEITOS DO CORRE-CORRE (4.63.0): acabamento de imagem. Reflexo do sol (brilho e "fantasmas" de lente), graduação de cor
+   (quente de dia, fria à noite e na chuva) e granulado de filme. Tudo é desenhado por cima da cena e por baixo do HUD.
+*/
+
+let ruaFxGrao = null;
+
+// Cria a textura de ruído (uma vez). Devolve null se o canvas não for de verdade (testes).
+function ruaFxGraoCriar(sorte = Math.random) {
+  if (ruaFxGrao) return ruaFxGrao;
+  if (typeof document === "undefined" || !document.createElement) return null;
+
+  const lado = 128;
+  const c = document.createElement("canvas");
+
+  c.width = lado;
+  c.height = lado;
+
+  const g = c.getContext && c.getContext("2d");
+  const img = g && g.createImageData ? g.createImageData(lado, lado) : null;
+
+  if (!img || !img.data) return null;
+
+  for (let i = 0; i < lado * lado; i++) {
+    const v = Math.floor(sorte() * 256);
+
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
+    img.data[i * 4 + 3] = 255;
+  }
+
+  g.putImageData(img, 0, 0);
+  ruaFxGrao = c;
+
+  return c;
+}
+
+// Reflexo do sol: brilho quente no céu e três "fantasmas" da lente alinhados com o centro da tela.
+function ruaFxDesenharSol(ctx, forca) {
+  if (forca < 0.03) return;
+
+  const j = ruaJogo;
+  const W = j.largura;
+  const H = j.altura;
+  const sx = W * 0.7;
+  const sy = j.horizonte - H * ruaCeu.solAlt;
+  const antes = ctx.globalCompositeOperation;
+
+  ctx.globalCompositeOperation = "lighter";
+
+  const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, H * 0.55);
+
+  g.addColorStop(0, `rgba(255,236,190,${(0.28 * forca).toFixed(3)})`);
+  g.addColorStop(1, "rgba(255,220,160,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // fantasmas na linha do sol ao centro da tela
+  const alvo = { x: W / 2, y: H / 2 };
+  const fantasmas = [{ t: 0.35, r: 0.05, a: 0.16, c: "255,200,120" }, { t: 0.6, r: 0.08, a: 0.1, c: "140,200,255" }, { t: 0.95, r: 0.12, a: 0.07, c: "255,160,200" }];
+
+  for (const f of fantasmas) {
+    const x = sx + (alvo.x - sx) * f.t * 1.6;
+    const y = sy + (alvo.y - sy) * f.t * 1.6;
+    const r = H * f.r;
+    const gg = ctx.createRadialGradient(x, y, r * 0.2, x, y, r);
+
+    gg.addColorStop(0, `rgba(${f.c},0)`);
+    gg.addColorStop(0.8, `rgba(${f.c},${(f.a * forca).toFixed(3)})`);
+    gg.addColorStop(1, `rgba(${f.c},0)`);
+    ctx.fillStyle = gg;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  ctx.globalCompositeOperation = antes;
+}
+
+// Graduação de cor: uma cor quente (de dia) e uma fria (noite/chuva/neve) por cima de tudo, bem leve.
+function ruaFxDesenharGradacao(ctx, w, h, grad) {
+  if (grad.quente > 0) {
+    ctx.fillStyle = `rgba(255,170,70,${grad.quente})`;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  if (grad.frio > 0) {
+    ctx.fillStyle = `rgba(40,80,170,${grad.frio})`;
+    ctx.fillRect(0, 0, w, h);
+  }
+}
+
+// Granulado de filme em posição diferente a cada quadro.
+function ruaFxDesenharGrao(ctx, w, h) {
+  const tile = ruaFxGraoCriar();
+
+  if (!tile || typeof ctx.createPattern !== "function") return;
+
+  const padrao = ctx.createPattern(tile, "repeat");
+
+  if (!padrao) return;
+
+  ctx.save();
+  ctx.globalAlpha = RUA_FX.alfaDoGrao;
+  ctx.translate(-Math.floor(Math.random() * 128), -Math.floor(Math.random() * 128));
+  ctx.fillStyle = padrao;
+  ctx.fillRect(0, 0, w + 128, h + 128);
+  ctx.restore();
+}
+//@@ARQUIVO js/rua/efeitos/geral.js
+/* js/rua/efeitos/geral.js
+   EFEITOS DO CORRE-CORRE (4.63.0): liga os efeitos ao quadro. Ganchos:
+   ruaFxCameraAplicar e ruaFxCena (js/rua/desenho/quadro.js, dentro da cena), ruaFxFinal (antes do HUD),
+   ruaFxEvento (ruaSom, js/rua/jogo.js) e ruaFxLimpar (começar, abrir e fechar).
+*/
+
+// Passo de tempo real entre dois quadros (limitado, e zerado se o jogo não está rodando).
+function ruaFxDt() {
+  const agora = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
+  const dt = Math.max(0, Math.min(0.05, agora - (ruaFx.instante || agora)));
+
+  ruaFx.instante = agora;
+  ruaFx.tempo += dt;
+  ruaFx.dt = dt;
+
+  return dt;
+}
+
+// Câmera: zoom pela velocidade, inclinação na troca de pista e afundar no pouso (dentro do ctx.save do quadro).
+function ruaFxCameraAplicar(ctx, e, dt) {
+  if (ruaFxReduzir()) return;
+
+  const j = e.jogador;
+  const alvo = e.estado === "jogando" ? j.pista - j.x : 0;
+
+  ruaFx.rot = ruaFxSuavizar(ruaFx.rot, alvo, dt, 8);
+
+  const c = ruaFxCamera(e.vel, RUA.velocidadeInicial, RUA.velocidadeMaxima, ruaFx.rot, ruaFx.pouso);
+  const W = ruaJogo.largura;
+  const H = ruaJogo.altura;
+
+  ctx.translate(W / 2, H / 2);
+  ctx.rotate(c.rot);
+  ctx.scale(c.zoom, c.zoom);
+  ctx.translate(-W / 2, -H / 2 + c.dy * H);
+}
+
+// Dentro da cena: observa, atualiza e desenha a poeira e as faíscas.
+function ruaFxCena(ctx, e) {
+  const dt = ruaFx.dt || 0; // calculado uma vez por quadro em ruaFxDt (quadro.js)
+
+  if (ruaJogo.estado === "jogando" && e.estado === "jogando") {
+    ruaFxObservar(e, dt);
+    ruaFxAtualizar(dt);
+  } else if (ruaJogo.estado === "jogando") {
+    ruaFxAtualizar(dt);
+  }
+
+  ruaFxDesenharParticulas(ctx, e);
+}
+
+// Por cima da cena, antes do HUD: reflexo do sol, graduação de cor e grão.
+function ruaFxFinal(ctx, e) {
+  const { largura: w, altura: h } = ruaJogo;
+
+  ruaFxDesenharSol(ctx, ruaFxForcaDoSol(ruaCeu.sol, ruaCeu.noite, ruaCeu.chuva, ruaCeu.neve));
+  ruaFxDesenharGradacao(ctx, w, h, ruaFxGradacao(ruaCeu.noite, ruaCeu.chuva, ruaCeu.neve));
+  ruaFxDesenharGrao(ctx, w, h);
+}
+
+// Zera tudo (partida nova, abrir, fechar).
+function ruaFxLimpar() {
+  ruaFx.poeira.length = 0;
+  ruaFx.faiscas.length = 0;
+  ruaFx.pouso = 0;
+  ruaFx.rot = 0;
+  ruaFx.instante = 0;
+  ruaFx.noChaoAnt = true;
+  ruaFx.passoAnt = 0;
+}
 //@@ARQUIVO js/rua/motor.js
 /* js/rua/motor.js
    CORRE-CORRE: regras do jogo, sem desenho e sem tela (por isso dá para testar).
@@ -2901,6 +3312,9 @@ function ruaDesenhar() {
   }
 
   ctx.translate(tremor, bal + tremorY);
+  const dtFx = ruaFxDt();
+
+  ruaFxCameraAplicar(ctx, e, dtFx);
   ruaDesenharCeu(ctx, e);
   ruaDesenharChao(ctx, e);
 
@@ -2955,6 +3369,7 @@ function ruaDesenhar() {
   }
 
   ctx.globalAlpha = 1;
+  ruaFxCena(ctx, e);
 
   // escurece a cena à noite e depois acende as luzes por cima
   if (ruaNoite > 0.02) {
@@ -2999,6 +3414,7 @@ function ruaDesenhar() {
     ctx.fillStyle = esc;
     ctx.fillRect(0, 0, W2, H2);
   }
+  ruaFxFinal(ctx, e);
   ruaDesenharHud(ctx, e);
 }
 //@@ARQUIVO js/rua/jogo.js
@@ -3038,6 +3454,8 @@ function ruaSalvarMelhor(n) {
 // ----- Sons (sintetizados; respeitam a opção de som do jogo) -----
 
 function ruaSom(evento) {
+  ruaFxEvento(evento);
+
   try {
     switch (evento) {
       case "pulo": sonTom({ freq: 330, freqFim: 600, dur: 0.12, volume: 0.07, tipo: "triangle" }); break;
@@ -3301,6 +3719,7 @@ function ruaComecar() {
 
   ruaAjustarTamanho();
   j.e = ruaNovoEstado(Math.floor(Math.random() * 1e9));
+  ruaFxLimpar();
   j.novoRecorde = false;
   j.toque = null;
   j.estado = "jogando";
@@ -3358,6 +3777,7 @@ function abrirRua() {
   ruaJogo.melhor = ruaLerMelhor();
   ruaAjustarTamanho();
   ruaJogo.e = ruaNovoEstado(2026);
+  ruaFxLimpar();
   ruaJogo.estado = "inicio";
   ruaDesenhar();
   ruaMostrarPainel("inicio");
@@ -3372,6 +3792,7 @@ function fecharRua() {
 
   ruaJogo.quadroPedido = 0;
   ruaJogo.toque = null;
+  ruaFxLimpar();
 
   if (tela) tela.classList.add("hidden");
 }

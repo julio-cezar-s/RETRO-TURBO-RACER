@@ -39,6 +39,9 @@ function ruaDesenhar() {
   }
 
   ctx.translate(tremor, bal + tremorY);
+  const dtFx = ruaFxDt();
+
+  ruaFxCameraAplicar(ctx, e, dtFx);
   ruaDesenharCeu(ctx, e);
   ruaDesenharChao(ctx, e);
 
@@ -93,6 +96,7 @@ function ruaDesenhar() {
   }
 
   ctx.globalAlpha = 1;
+  ruaFxCena(ctx, e);
 
   // escurece a cena à noite e depois acende as luzes por cima
   if (ruaNoite > 0.02) {
@@ -137,5 +141,6 @@ function ruaDesenhar() {
     ctx.fillStyle = esc;
     ctx.fillRect(0, 0, W2, H2);
   }
+  ruaFxFinal(ctx, e);
   ruaDesenharHud(ctx, e);
 }

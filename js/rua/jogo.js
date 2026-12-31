@@ -34,6 +34,8 @@ function ruaSalvarMelhor(n) {
 // ----- Sons (sintetizados; respeitam a opção de som do jogo) -----
 
 function ruaSom(evento) {
+  ruaFxEvento(evento);
+
   try {
     switch (evento) {
       case "pulo": sonTom({ freq: 330, freqFim: 600, dur: 0.12, volume: 0.07, tipo: "triangle" }); break;
@@ -297,6 +299,7 @@ function ruaComecar() {
 
   ruaAjustarTamanho();
   j.e = ruaNovoEstado(Math.floor(Math.random() * 1e9));
+  ruaFxLimpar();
   j.novoRecorde = false;
   j.toque = null;
   j.estado = "jogando";
@@ -354,6 +357,7 @@ function abrirRua() {
   ruaJogo.melhor = ruaLerMelhor();
   ruaAjustarTamanho();
   ruaJogo.e = ruaNovoEstado(2026);
+  ruaFxLimpar();
   ruaJogo.estado = "inicio";
   ruaDesenhar();
   ruaMostrarPainel("inicio");
@@ -368,6 +372,7 @@ function fecharRua() {
 
   ruaJogo.quadroPedido = 0;
   ruaJogo.toque = null;
+  ruaFxLimpar();
 
   if (tela) tela.classList.add("hidden");
 }
