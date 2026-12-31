@@ -32,12 +32,12 @@ const LOTES = [
     itens: ["index.html", "ultima-versao.js", "README.md", "package.json", "capacitor.config.json", ".gitignore", "css/", "audio/*", "scripts/", "pacotes/"],
   },
   {
-    nome: "Motor do jogo: partida, pista, cenário, carros, oficina, obstáculos e dificuldade",
-    itens: ["js/*", "js/game/", "js/inicio/", "js/pista/", "js/cenarios/", "js/carros/", "js/upgrades/", "js/obstaculos/", "js/dificuldade/", "js/sistemas/"],
+    nome: "Motor do jogo: partida, pista, cenário, carros, obstáculos e dificuldade",
+    itens: ["js/*", "js/game/", "js/inicio/", "js/pista/", "js/cenarios/", "js/carros/", "js/obstaculos/", "js/dificuldade/"],
   },
   {
-    nome: "Sistemas do jogador e interface: power-ups, combos, missões, recompensas, áudio, idiomas, telas, layout e controles",
-    itens: ["js/powerups/", "js/combo/", "js/quase-colisao/", "js/missoes/", "js/recompensas/", "js/audio/", "js/idiomas/", "js/ecras/", "js/tela-inicial/", "js/layout/", "js/controles/"],
+    nome: "Sistemas do jogador e interface: oficina, sistemas, power-ups, combos, missões, recompensas, áudio, idiomas, telas, layout e controles",
+    itens: ["js/upgrades/", "js/sistemas/", "js/powerups/", "js/combo/", "js/quase-colisao/", "js/missoes/", "js/recompensas/", "js/audio/", "js/idiomas/", "js/ecras/", "js/tela-inicial/", "js/layout/", "js/controles/"],
   },
   {
     nome: "Jogo de tiro em primeira pessoa",

@@ -63,6 +63,7 @@ function resetGame() {
   // Limpa veículos e partículas
   obstacles.length = 0;
   particles.length = 0;
+  corridaFxLimpar();
 
   // Jogador no centro da pista
   player.width = 70;

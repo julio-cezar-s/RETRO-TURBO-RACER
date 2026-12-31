@@ -177,6 +177,7 @@ function simular(dt, timestamp) {
   atualizarMissoes(dt);
 
   // ----- Partículas e sirene -----
+  corridaFxPasso(dt);
   atualizarParticulas(dt);
   atualizarSirene(dt);
 
@@ -265,6 +266,7 @@ function atualizarBatida(dt) {
   gameState.flash = Math.max(0, gameState.flash - 0.06 * dt);
   gameState.tremor = Math.max(0, gameState.tremor - 0.18 * dt);
 
+  corridaFxPasso(dt);
   atualizarParticulas(dt);
   atualizarFeedbackDeQuaseColisao(dt);
   atualizarFeedbackDePowerUps(dt);
@@ -385,6 +387,10 @@ function renderizar() {
   // Curvas e morros visíveis neste quadro
   atualizarPerfil();
 
+  // Câmera da corrida (zoom, inclinação, trepidação): só o mundo; o HUD fica parado
+  ctx.save();
+  corridaFxCameraAplicar();
+
   // Em pé o mundo todo sobe VISTA.subida unidades (o carro fica mais alto): o topo ganha uma faixa de céu
   if (VISTA.subida > 0) {
     desenharTopoDoCeuEmPe();
@@ -409,8 +415,10 @@ function renderizar() {
   drawHorizonAtmosphere();
   drawSunBloom();
   if (VISTA.subida > 0) ctx.restore();
+  ctx.restore();
   drawSpeedLines();
   drawVignette();
+  corridaFxFinal();
   desenharEfeitoDeTelaDePowerUps();
 
   desenharHudNoCanvas();

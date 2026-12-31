@@ -3094,6 +3094,291 @@ function pararLoop() {
 function partidaAtiva() {
   return animationFrameId !== null && !gameState.isGameOver;
 }
+//@@ARQUIVO js/game/efeitos/calculo.js
+/* js/game/efeitos/calculo.js
+   EFEITOS DA CORRIDA (4.64.0): contas puras (sem desenhar), por isso fáceis de testar. O desenho está em particulas.js e
+   acabamento.js; geral.js liga tudo ao loop de js/game/loop.js.
+*/
+
+// ----- Ajustes -----
+
+const CORRIDA_FX = {
+  zoomBase: 0.03, // sempre ampliado um pouco: esconde as bordas quando a câmera inclina ou treme
+  zoomDaVelocidade: 0.03, // zoom extra na velocidade máxima
+  zoomDoTurbo: 0.03, // zoom extra com o turbo ligado
+  inclinacao: 0.011, // radianos (~0,6°) ao esterçar
+  vibracao: 0.9, // px de trepidação da estrada na velocidade máxima
+  poeiraPorSegundo: 26, // nuvens por segundo na velocidade máxima
+  alfaDoGrao: 0.045,
+  reduzido: 0.25, // com "reduzir movimento" sobra 25% da poeira e a câmera fica parada
+};
+
+// ----- Funções -----
+
+// Quantas partículas valem a pena com "reduzir movimento".
+function corridaFxQuantidade(pedido, reduzido) {
+  return Math.max(0, Math.round(pedido * (reduzido ? CORRIDA_FX.reduzido : 1)));
+}
+
+// Aproxima um valor do alvo de forma suave (dt em quadros de 1/60 s; independe da taxa de quadros).
+function corridaFxSuavizar(atual, alvo, dt, taxa) {
+  return atual + (alvo - atual) * Math.min(1, Math.max(0, dt * taxa));
+}
+
+// Posição da câmera: zoom (velocidade + turbo), inclinação para o lado do volante e trepidação da estrada.
+// rapidez e turbo vão de 0 a 1; steer de -1 a 1; t é o tempo em segundos.
+function corridaFxCamera(rapidez, turbo, steer, t) {
+  const r = Math.max(0, Math.min(1, Number(rapidez) || 0));
+  const tb = Math.max(0, Math.min(1, Number(turbo) || 0));
+  const s = Math.max(-1, Math.min(1, Number(steer) || 0));
+  const v = CORRIDA_FX.vibracao * r * r;
+
+  return {
+    zoom: 1 + CORRIDA_FX.zoomBase + CORRIDA_FX.zoomDaVelocidade * r + CORRIDA_FX.zoomDoTurbo * tb,
+    rot: s * CORRIDA_FX.inclinacao * (0.4 + 0.6 * r),
+    dx: v * 0.5 * Math.sin(t * 53 + 0.3),
+    dy: v * Math.sin(t * 71 + 1.1),
+  };
+}
+
+// Quantas nuvens de poeira nascem neste intervalo (dt em segundos); cresce com o quadrado da velocidade.
+function corridaFxPoeiraNoIntervalo(rapidez, dt, sobra) {
+  const r = Math.max(0, Math.min(1, Number(rapidez) || 0));
+  const total = (sobra || 0) + CORRIDA_FX.poeiraPorSegundo * r * r * Math.max(0, dt);
+  const n = Math.floor(total);
+
+  return { n, sobra: total - n };
+}
+
+// Uma nuvem de poeira saindo de um pneu traseiro. lado: -1 esquerdo, +1 direito; steer joga a poeira para fora da curva.
+function corridaFxNuvem(lado, steer, rapidez, sorte) {
+  return {
+    dx: lado * (0.4 + sorte() * 0.8),
+    vx: lado * (0.25 + sorte() * 0.5) + (Number(steer) || 0) * -0.35,
+    vy: 0.5 + sorte() * 0.6 + rapidez * 0.6,
+    vida: 16 + sorte() * 12,
+    tamanho: 1.8 + sorte() * 1.8,
+  };
+}
+
+// Posições dos "fantasmas" de lente entre o sol e o centro da tela. Cada um: { x, y, raio (0-1 da altura), alfa, cor }.
+function corridaFxFantasmas(sol, centro, altura) {
+  const base = [{ t: 0.4, r: 0.05, a: 0.14, c: "255,200,120" }, { t: 0.75, r: 0.08, a: 0.09, c: "140,200,255" }, { t: 1.2, r: 0.12, a: 0.06, c: "255,160,200" }];
+
+  return base.map((f) => ({ x: sol.x + (centro.x - sol.x) * f.t, y: sol.y + (centro.y - sol.y) * f.t, raio: f.r * altura, alfa: f.a, cor: f.c }));
+}
+
+// Quão visível está o sol (0 a 1): some quando sai da tela pelos lados ou por cima.
+function corridaFxVisibilidadeDoSol(sol, largura, altura) {
+  const fx = Math.max(0, Math.min(1, Math.min(sol.x, largura - sol.x) / (largura * 0.15)));
+  const fy = Math.max(0, Math.min(1, (sol.y + altura * 0.1) / (altura * 0.15)));
+
+  return fx * fy;
+}
+
+// Graduação de cor por cima da cena: quente no normal, fria no turbo. Só números (o desenho monta a cor).
+function corridaFxGradacao(turbo) {
+  const t = Math.max(0, Math.min(1, Number(turbo) || 0));
+
+  return { quente: Number((0.06 * (1 - t)).toFixed(3)), frio: Number((0.07 * t).toFixed(3)) };
+}
+//@@ARQUIVO js/game/efeitos/particulas.js
+/* js/game/efeitos/particulas.js
+   EFEITOS DA CORRIDA (4.64.0): estado da câmera e poeira dos pneus. A poeira reaproveita o sistema de partículas do jogo
+   (criarParticula, tipo "fumaca"), então é desenhada e apagada pelo código que já existe em js/entities.js.
+*/
+
+const corridaFx = {
+  zoomTurbo: 0, // 0 a 1, suavizado
+  rapidez: 0, // 0 a 1, suavizado
+  steer: 0,
+  tempo: 0,
+  sobra: 0, // fração de nuvem que sobrou do quadro anterior
+  reduzir: null,
+};
+
+// O aparelho pediu para reduzir movimento? (lido uma vez)
+function corridaFxReduzir() {
+  if (corridaFx.reduzir === null) {
+    try {
+      corridaFx.reduzir = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (erro) {
+      corridaFx.reduzir = false;
+    }
+  }
+
+  return corridaFx.reduzir;
+}
+
+// Poeira dos dois pneus traseiros: some em baixa velocidade e cresce com a velocidade.
+function corridaFxEmitirPoeira(dt) {
+  const aj = corridaFxPoeiraNoIntervalo(corridaFx.rapidez, dt / 60, corridaFx.sobra);
+
+  corridaFx.sobra = aj.sobra;
+
+  const n = corridaFxQuantidade(aj.n, corridaFxReduzir());
+
+  if (n <= 0) return;
+
+  const caixa = obterCaixaDoJogador();
+  const pneuY = caixa.y + caixa.h * 0.95;
+
+  for (let i = 0; i < n; i++) {
+    const lado = i % 2 ? 1 : -1;
+    const d = corridaFxNuvem(lado, corridaFx.steer, corridaFx.rapidez, Math.random);
+
+    criarParticula({
+      x: caixa.cx + lado * caixa.w * 0.3 + d.dx,
+      y: pneuY,
+      vx: d.vx,
+      vy: d.vy,
+      vida: d.vida,
+      vidaMax: d.vida,
+      tamanho: d.tamanho,
+      cresce: 0.16,
+      cor: "#b9ab92",
+      tipo: "fumaca",
+    });
+  }
+}
+
+// Um passo de simulação (dt em quadros de 1/60 s): atualiza câmera suavizada e emite poeira.
+function corridaFxPasso(dt) {
+  const alvoRapidez = Math.max(0, Math.min(1, (gameState.gameSpeed - 5) / 14));
+
+  corridaFx.rapidez = corridaFxSuavizar(corridaFx.rapidez, alvoRapidez, dt, 0.08);
+  corridaFx.zoomTurbo = corridaFxSuavizar(corridaFx.zoomTurbo, gameState.isTurboActive ? 1 : 0, dt, 0.12);
+  corridaFx.steer = corridaFxSuavizar(corridaFx.steer, player.steer || 0, dt, 0.2);
+  corridaFx.tempo += dt / 60;
+
+  if (!gameState.isGameOver) corridaFxEmitirPoeira(dt);
+}
+//@@ARQUIVO js/game/efeitos/acabamento.js
+/* js/game/efeitos/acabamento.js
+   EFEITOS DA CORRIDA (4.64.0): acabamento de imagem por cima da cena e por baixo do HUD: "fantasmas" de lente do sol,
+   graduação de cor (quente, e fria no turbo) e granulado de filme.
+*/
+
+let corridaFxGrao = null;
+
+// Cria a textura de ruído (uma vez). Devolve null se o canvas não for de verdade (testes).
+function corridaFxGraoCriar(sorte = Math.random) {
+  if (corridaFxGrao) return corridaFxGrao;
+  if (typeof document === "undefined" || !document.createElement) return null;
+
+  const lado = 128;
+  const c = document.createElement("canvas");
+
+  c.width = lado;
+  c.height = lado;
+
+  const g = c.getContext && c.getContext("2d");
+  const img = g && g.createImageData ? g.createImageData(lado, lado) : null;
+
+  if (!img || !img.data) return null;
+
+  for (let i = 0; i < lado * lado; i++) {
+    const v = Math.floor(sorte() * 256);
+
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
+    img.data[i * 4 + 3] = 255;
+  }
+
+  g.putImageData(img, 0, 0);
+  corridaFxGrao = c;
+
+  return c;
+}
+
+// "Fantasmas" da lente na linha entre o sol e o centro da tela.
+function corridaFxDesenharLente() {
+  const sol = posicaoDoSol();
+  const vis = corridaFxVisibilidadeDoSol(sol, VISTA.largura, GAME_HEIGHT);
+
+  if (vis < 0.03) return;
+
+  const antes = ctx.globalCompositeOperation;
+
+  ctx.globalCompositeOperation = "lighter";
+
+  for (const f of corridaFxFantasmas(sol, { x: VISTA.largura / 2, y: GAME_HEIGHT / 2 }, GAME_HEIGHT)) {
+    const g = ctx.createRadialGradient(f.x, f.y, f.raio * 0.2, f.x, f.y, f.raio);
+
+    g.addColorStop(0, `rgba(${f.cor},0)`);
+    g.addColorStop(0.8, `rgba(${f.cor},${(f.alfa * vis).toFixed(3)})`);
+    g.addColorStop(1, `rgba(${f.cor},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(f.x - f.raio, f.y - f.raio, f.raio * 2, f.raio * 2);
+  }
+
+  ctx.globalCompositeOperation = antes;
+}
+
+// Graduação de cor (quente; fria no turbo) e granulado, em posição diferente a cada quadro.
+function corridaFxDesenharAcabamento() {
+  const w = VISTA.largura;
+  const h = GAME_HEIGHT;
+  const grad = corridaFxGradacao(corridaFx.zoomTurbo);
+
+  if (grad.quente > 0) {
+    ctx.fillStyle = `rgba(255,170,70,${grad.quente})`;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  if (grad.frio > 0) {
+    ctx.fillStyle = `rgba(0,160,255,${grad.frio})`;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  const tile = corridaFxGraoCriar();
+
+  if (!tile || typeof ctx.createPattern !== "function") return;
+
+  const padrao = ctx.createPattern(tile, "repeat");
+
+  if (!padrao) return;
+
+  ctx.save();
+  ctx.globalAlpha = CORRIDA_FX.alfaDoGrao;
+  ctx.translate(-Math.floor(Math.random() * 128), -Math.floor(Math.random() * 128));
+  ctx.fillStyle = padrao;
+  ctx.fillRect(0, 0, w + 128, h + 128);
+  ctx.restore();
+}
+//@@ARQUIVO js/game/efeitos/geral.js
+/* js/game/efeitos/geral.js
+   EFEITOS DA CORRIDA (4.64.0): liga os efeitos ao loop. Ganchos em js/game/loop.js:
+   corridaFxPasso (em simular e atualizarBatida), corridaFxCameraAplicar (início do mundo em renderizar),
+   corridaFxFinal (depois da atmosfera, antes do HUD) e corridaFxLimpar (js/game/reset.js).
+*/
+
+// Câmera: zoom pela velocidade e pelo turbo, inclinação ao esterçar e trepidação da estrada (dentro de ctx.save do mundo).
+function corridaFxCameraAplicar() {
+  if (corridaFxReduzir()) return;
+
+  const c = corridaFxCamera(corridaFx.rapidez, corridaFx.zoomTurbo, corridaFx.steer, corridaFx.tempo);
+  const W = VISTA.largura;
+  const H = GAME_HEIGHT;
+
+  ctx.translate(W / 2 + c.dx, H / 2 + c.dy);
+  ctx.rotate(c.rot);
+  ctx.scale(c.zoom, c.zoom);
+  ctx.translate(-W / 2, -H / 2);
+}
+
+// Por cima da cena: lente do sol, cor e grão.
+function corridaFxFinal() {
+  corridaFxDesenharLente();
+  corridaFxDesenharAcabamento();
+}
+
+// Zera o estado (partida nova).
+function corridaFxLimpar() {
+  corridaFx.zoomTurbo = 0;
+  corridaFx.rapidez = 0;
+  corridaFx.steer = 0;
+  corridaFx.sobra = 0;
+}
 //@@ARQUIVO js/game/reset.js
 /* =====================================================
    RETRO TURBO RACER
@@ -3160,6 +3445,7 @@ function resetGame() {
   // Limpa veículos e partículas
   obstacles.length = 0;
   particles.length = 0;
+  corridaFxLimpar();
 
   // Jogador no centro da pista
   player.width = 70;
@@ -3382,6 +3668,7 @@ function simular(dt, timestamp) {
   atualizarMissoes(dt);
 
   // ----- Partículas e sirene -----
+  corridaFxPasso(dt);
   atualizarParticulas(dt);
   atualizarSirene(dt);
 
@@ -3470,6 +3757,7 @@ function atualizarBatida(dt) {
   gameState.flash = Math.max(0, gameState.flash - 0.06 * dt);
   gameState.tremor = Math.max(0, gameState.tremor - 0.18 * dt);
 
+  corridaFxPasso(dt);
   atualizarParticulas(dt);
   atualizarFeedbackDeQuaseColisao(dt);
   atualizarFeedbackDePowerUps(dt);
@@ -3590,6 +3878,10 @@ function renderizar() {
   // Curvas e morros visíveis neste quadro
   atualizarPerfil();
 
+  // Câmera da corrida (zoom, inclinação, trepidação): só o mundo; o HUD fica parado
+  ctx.save();
+  corridaFxCameraAplicar();
+
   // Em pé o mundo todo sobe VISTA.subida unidades (o carro fica mais alto): o topo ganha uma faixa de céu
   if (VISTA.subida > 0) {
     desenharTopoDoCeuEmPe();
@@ -3614,8 +3906,10 @@ function renderizar() {
   drawHorizonAtmosphere();
   drawSunBloom();
   if (VISTA.subida > 0) ctx.restore();
+  ctx.restore();
   drawSpeedLines();
   drawVignette();
+  corridaFxFinal();
   desenharEfeitoDeTelaDePowerUps();
 
   desenharHudNoCanvas();
