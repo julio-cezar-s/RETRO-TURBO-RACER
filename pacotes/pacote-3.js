@@ -4100,12 +4100,91 @@ function efeitosNivel() {
 function efeitosReduzido() {
   const e = efeitosLer();
 
-  return e.nivel !== "completo" || e.movimento;
+  return e.nivel !== "completo" || e.movimento || efeitosAuto.ativo;
 }
 
 // true se nenhum efeito de realismo deve ser desenhado.
 function efeitosDesligados() {
   return efeitosLer().nivel === "desligado";
+}
+
+// ----- Proteção automática (4.66.0) -----
+// Se o aparelho não dá conta (quadros lentos por alguns segundos) com os efeitos completos, passa sozinho para "reduzido"
+// só nesta sessão: a opção salva não muda. Mede o tempo entre quadros com o próprio requestAnimationFrame da página.
+
+const EFEITOS_AUTO = {
+  amostras: 120, // quadros medidos (~2 s a 60 fps)
+  limiteMs: 42, // mediana acima disso (menos de ~24 fps) conta como lento
+  pausaMs: 250, // intervalos maiores que isso são aba em segundo plano, não lentidão
+};
+
+let efeitosAuto = { ativo: false, amostras: [], ultimo: 0, rodando: false };
+
+// Decide, a partir de intervalos entre quadros (ms), se o aparelho está lento. Precisa da janela cheia.
+function efeitosDecidirAuto(amostras) {
+  if (!Array.isArray(amostras) || amostras.length < EFEITOS_AUTO.amostras) return false;
+
+  const ordenadas = amostras.slice().sort((a, b) => a - b);
+  const mediana = ordenadas[Math.floor(ordenadas.length / 2)];
+
+  return mediana > EFEITOS_AUTO.limiteMs;
+}
+
+// Recebe o instante de cada quadro; guarda o intervalo e liga a proteção quando a janela mostra lentidão.
+function efeitosAmostrar(agora) {
+  if (efeitosAuto.ativo) return;
+
+  const dt = agora - efeitosAuto.ultimo;
+
+  efeitosAuto.ultimo = agora;
+
+  if (dt <= 0 || dt > EFEITOS_AUTO.pausaMs) {
+    efeitosAuto.amostras.length = 0; // aba voltou do segundo plano: recomeça a medir
+
+    return;
+  }
+
+  efeitosAuto.amostras.push(dt);
+
+  if (efeitosAuto.amostras.length > EFEITOS_AUTO.amostras) efeitosAuto.amostras.shift();
+
+  // só conta como lento enquanto algum jogo está na tela (no menu o custo é outro)
+  if (efeitosDecidirAuto(efeitosAuto.amostras) && efeitosJogoNaTela()) efeitosAuto.ativo = true;
+}
+
+// Algum jogo está aberto? A Corrida conta só com partida em andamento (o canvas dela existe mesmo no menu);
+// os outros jogos contam quando a tela perde a classe "hidden".
+function efeitosJogoNaTela() {
+  if (typeof document === "undefined") return false;
+
+  if (typeof partidaAtiva === "function" && partidaAtiva()) return true;
+
+  const ids = ["tiroScreen", "defesaScreen", "investidorScreen", "labirintoScreen", "ruaScreen"];
+
+  return ids.some((id) => {
+    const el = document.getElementById(id);
+
+    return !!el && !(el.classList && el.classList.contains("hidden"));
+  });
+}
+
+// Liga o medidor (uma vez). Não faz nada sem requestAnimationFrame (testes).
+function efeitosIniciarMedidor() {
+  if (efeitosAuto.rodando || typeof requestAnimationFrame !== "function") return;
+
+  efeitosAuto.rodando = true;
+
+  const quadro = (agora) => {
+    efeitosAmostrar(agora);
+    requestAnimationFrame(quadro);
+  };
+
+  requestAnimationFrame(quadro);
+}
+
+// A proteção automática já entrou nesta sessão?
+function efeitosAutomaticoAtivo() {
+  return efeitosAuto.ativo;
 }
 
 // Chamado pelas opções depois de salvar: vale já no próximo quadro.
@@ -4126,6 +4205,7 @@ const CHAVES_DE_EFEITOS = {
 };
 
 function iniciarOpcoes() {
+  efeitosIniciarMedidor();
   // Além dos botões fixos, os painéis do tiro, do labirinto e da defesa têm um botão rápido de som (data-botao-som, 4.46.4)
   const botoesSom = ["optionsSoundBtn", "soundBtn"]
     .map((id) => document.getElementById(id))

@@ -11,6 +11,7 @@ const CHAVES_DE_EFEITOS = {
 };
 
 function iniciarOpcoes() {
+  efeitosIniciarMedidor();
   // Além dos botões fixos, os painéis do tiro, do labirinto e da defesa têm um botão rápido de som (data-botao-som, 4.46.4)
   const botoesSom = ["optionsSoundBtn", "soundBtn"]
     .map((id) => document.getElementById(id))
