@@ -15,17 +15,9 @@ const defesaFx = {
   reduzir: null,
 };
 
-// O aparelho pediu para reduzir movimento? (lido uma vez)
+// Efeitos suaves? (opção "Efeitos visuais" ou pedido do aparelho; ver js/tela-inicial/efeitos-visuais.js)
 function defesaFxReduzir() {
-  if (defesaFx.reduzir === null) {
-    try {
-      defesaFx.reduzir = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    } catch (erro) {
-      defesaFx.reduzir = false;
-    }
-  }
-
-  return defesaFx.reduzir;
+  return efeitosReduzido();
 }
 
 // Um robô explodiu: brasas, fumaça, marca de queimado, clarão e tranco na câmera.

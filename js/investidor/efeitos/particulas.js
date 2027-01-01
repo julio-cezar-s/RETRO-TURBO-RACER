@@ -4,13 +4,9 @@
 // Elementos vivos agora (para respeitar o teto e poder limpar ao fechar).
 const invFxVivas = [];
 
-// "Reduzir movimento" do aparelho.
+// Efeitos suaves? (opção "Efeitos visuais" ou pedido do aparelho; ver js/tela-inicial/efeitos-visuais.js)
 function invFxReduzido() {
-  try {
-    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  } catch (e) {
-    return false;
-  }
+  return efeitosReduzido();
 }
 
 // Cria uma partícula na posição (x, y) da janela. dados vem de invFxMoedas/invFxConfete.

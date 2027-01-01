@@ -43,6 +43,7 @@ function abrirInvestidor() {
 
   tela.classList.remove("hidden");
   investidorJogo.api.abrir();
+  invFxAplicarNivel();
 }
 
 function fecharInvestidor() {

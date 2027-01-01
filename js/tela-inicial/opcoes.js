@@ -3,6 +3,13 @@
 // e a tela de pausa. A navegação (abrir/fechar) fica em ecras/eventos.js.
 
 // Chamado por inicio/pronto.js quando todos os scripts já carregaram.
+// Textos de cada nível da opção "Efeitos visuais"
+const CHAVES_DE_EFEITOS = {
+  completo: "opcoes.efeitosCompleto",
+  reduzido: "opcoes.efeitosReduzido",
+  desligado: "opcoes.efeitosDesligado",
+};
+
 function iniciarOpcoes() {
   // Além dos botões fixos, os painéis do tiro, do labirinto e da defesa têm um botão rápido de som (data-botao-som, 4.46.4)
   const botoesSom = ["optionsSoundBtn", "soundBtn"]
@@ -12,6 +19,8 @@ function iniciarOpcoes() {
   const botoesParticulas = ["optionsParticlesBtn", "particlesBtn"]
     .map((id) => document.getElementById(id));
 
+  const botoesEfeitos = ["optionsEffectsBtn", "effectsBtn"].map((id) => document.getElementById(id));
+
   function obterOpcoes() {
     try {
       const salvas = JSON.parse(localStorage.getItem("retroTurboOptions") || "{}");
@@ -19,9 +28,10 @@ function iniciarOpcoes() {
       return {
         sound: salvas.sound !== false,
         particles: salvas.particles !== false,
+        effects: efeitosNivelDasOpcoes(salvas),
       };
     } catch (erro) {
-      return { sound: true, particles: true };
+      return { sound: true, particles: true, effects: "completo" };
     }
   }
 
@@ -33,6 +43,7 @@ function iniciarOpcoes() {
     }
 
     if (typeof invalidarCacheOpcoes === "function") invalidarCacheOpcoes();
+    invalidarCacheDeEfeitos();
   }
 
   function atualizarBotoes() {
@@ -49,6 +60,12 @@ function iniciarOpcoes() {
 
     botoesParticulas.forEach((botao) => {
       if (botao) botao.textContent = textoDasParticulas;
+    });
+
+    const textoDosEfeitos = traduzir(CHAVES_DE_EFEITOS[opcoes.effects]);
+
+    botoesEfeitos.forEach((botao) => {
+      if (botao) botao.textContent = textoDosEfeitos;
     });
   }
 
@@ -72,7 +89,16 @@ function iniciarOpcoes() {
     atualizarBotoes();
   }
 
+  function alternarEfeitos() {
+    const opcoes = obterOpcoes();
+    opcoes.effects = efeitosProximoNivel(opcoes.effects);
+    salvarOpcoes(opcoes);
+
+    atualizarBotoes();
+  }
+
   botoesSom.forEach((b) => b?.addEventListener("click", alternarSom));
+  botoesEfeitos.forEach((b) => b?.addEventListener("click", alternarEfeitos));
   botoesParticulas.forEach((b) => b?.addEventListener("click", alternarParticulas));
 
   atualizarBotoes();

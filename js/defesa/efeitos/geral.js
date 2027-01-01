@@ -6,11 +6,19 @@
 
 // Marcas de queimado no chão (por baixo de torres e robôs).
 function defesaFxSolo(ctx) {
+  if (efeitosDesligados()) return;
+
   defesaFxDesenharMarcas(ctx);
 }
 
 // Tudo que fica por cima: atualiza, desenha fumaça, luz, vinheta e grão; aplica câmera e cor.
 function defesaFxAlto(ctx) {
+  if (efeitosDesligados()) {
+    defesaFxLimpar();
+
+    return;
+  }
+
   const j = defesaJogo;
   const agora = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
   const dt = Math.max(0, Math.min(0.05, agora - (defesaFx.instante || agora)));

@@ -16,17 +16,9 @@ const ruaFx = {
   reduzir: null,
 };
 
-// O aparelho pediu para reduzir movimento? (lido uma vez)
+// Efeitos suaves? (opção "Efeitos visuais" ou pedido do aparelho; ver js/tela-inicial/efeitos-visuais.js)
 function ruaFxReduzir() {
-  if (ruaFx.reduzir === null) {
-    try {
-      ruaFx.reduzir = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    } catch (erro) {
-      ruaFx.reduzir = false;
-    }
-  }
-
-  return ruaFx.reduzir;
+  return efeitosReduzido();
 }
 
 // Solta n nuvens de poeira junto ao corredor. dx desloca para o lado (em unidades), forca escala a velocidade.
@@ -47,6 +39,8 @@ function ruaFxSoltarFaiscas(n, rgb, altura) {
 
 // Chamado por ruaSom (js/rua/jogo.js) a cada acontecimento do motor.
 function ruaFxEvento(evento) {
+  if (efeitosDesligados()) return;
+
   switch (evento) {
     case "pulo": ruaFxSoltarPoeira(6, 1.1); break;
     case "troca": ruaFxSoltarPoeira(4, 1.3, (ruaJogo.e && ruaJogo.e.jogador.pista - ruaJogo.e.jogador.x > 0 ? -1 : 1) * 0.4); break;

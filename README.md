@@ -3,7 +3,7 @@
 **Jogo de corrida arcade para o navegador: desvie do trânsito, junte combos, use o turbo e desbloqueie carros novos.**
 Feito com HTML, CSS e JavaScript puro (Canvas 2D), sem motor de jogo e sem dependências para jogar.
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-4.64.0-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-4.65.0-green)
 ![Testes](https://img.shields.io/badge/testes-630%20passando-brightgreen)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN%20%7C%20ES-orange)
 ![Plataforma](https://img.shields.io/badge/plataforma-Web%20%7C%20Android-lightgrey)
@@ -284,6 +284,8 @@ Sons do tiro (desde a 4.23.1): estampido próprio de cada arma (com a bombeada d
 **Corre-Corre, o sexto jogo (desde a 4.49.0, no lugar do Pulo Infinito):** corrida infinita a pé numa rua de 3 pistas, vista por trás. Deslize o dedo para os lados para trocar de pista, para cima (ou toque) para pular e para baixo para cair rápido; no PC use setas ou A, D, W e espaço, e P pausa. Desvie de lixeiras (dá para pular), pedestres (que andam na sua direção), postes, carros e caminhões, e junte moedas. A velocidade cresce com a distância e sempre sobra uma pista passável. O recorde em pontos (metros + moedas) é salvo. Código em `js/rua/` (`dados.js`, `motor.js` com as regras testáveis, `desenho.js` com o desenho em alta resolução e `jogo.js`) e `css/estilos/rua.css`.
 
 **Mais fases na defesa (desde a 4.47.0):** agora são **8 fases**. As três novas são o **Pântano** (lama, juncos e esporos brilhando; 22 ondas), a **Cidade** em ruínas (concreto rachado, postes e poeira; 24 ondas) e o **Espaço** (rochas roxas, cristais e estrelas; 26 ondas). Cada uma tem caminho próprio, mais longo, robôs mais fortes (1,9 / 2,05 / 2,2 de vida) e mais sucata inicial (260 / 280 / 300). Seguem liberadas uma a uma ao vencer a anterior, e o recorde é guardado por fase. Dados em `DEFESA_FASES` (`js/defesa/dados.js`) e ambientes em `DEFESA_TEMAS` (`js/defesa/jogo.js`).
+
+**Opção "Efeitos visuais" (desde a 4.65.0):** botão nas Opções e na Pausa que vale para os seis jogos — EFEITOS: COMPLETOS (tudo), REDUZIDOS (câmera parada e 25% das partículas, igual ao "reduzir movimento" do aparelho) e DESLIGADOS (sem nenhum efeito de realismo). Fica salva junto das outras opções (campo `effects` de `retroTurboOptions`); o código está em `js/tela-inicial/efeitos-visuais.js` e cada jogo consulta `efeitosReduzido()` / `efeitosDesligados()`. Testes em `tests/35-opcao-efeitos-visuais.test.js`.
 
 **Efeitos de realismo na Corrida (desde a 4.64.0):** `js/game/efeitos/` — câmera do mundo (o HUD fica parado) com zoom pela velocidade e pelo turbo, inclinação leve ao esterçar e trepidação da estrada em alta velocidade; poeira nos pneus traseiros que cresce com a velocidade (usa o sistema de partículas que já existia); "fantasmas" de lente do sol; graduação de cor (quente, e fria no turbo) e granulado de filme. Respeita "reduzir movimento" (câmera parada e 25% da poeira). Testes em `tests/34-efeitos-corrida.test.js`.
 

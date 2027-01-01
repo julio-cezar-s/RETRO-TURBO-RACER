@@ -18,6 +18,8 @@ function ruaFxDt() {
 
 // Câmera: zoom pela velocidade, inclinação na troca de pista e afundar no pouso (dentro do ctx.save do quadro).
 function ruaFxCameraAplicar(ctx, e, dt) {
+  if (efeitosDesligados()) return;
+
   if (ruaFxReduzir()) return;
 
   const j = e.jogador;
@@ -37,6 +39,12 @@ function ruaFxCameraAplicar(ctx, e, dt) {
 
 // Dentro da cena: observa, atualiza e desenha a poeira e as faíscas.
 function ruaFxCena(ctx, e) {
+  if (efeitosDesligados()) {
+    ruaFxLimpar();
+
+    return;
+  }
+
   const dt = ruaFx.dt || 0; // calculado uma vez por quadro em ruaFxDt (quadro.js)
 
   if (ruaJogo.estado === "jogando" && e.estado === "jogando") {
@@ -51,6 +59,8 @@ function ruaFxCena(ctx, e) {
 
 // Por cima da cena, antes do HUD: reflexo do sol, graduação de cor e grão.
 function ruaFxFinal(ctx, e) {
+  if (efeitosDesligados()) return;
+
   const { largura: w, altura: h } = ruaJogo;
 
   ruaFxDesenharSol(ctx, ruaFxForcaDoSol(ruaCeu.sol, ruaCeu.noite, ruaCeu.chuva, ruaCeu.neve));

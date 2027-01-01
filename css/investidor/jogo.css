@@ -78,3 +78,9 @@ h2{font-size:14px;margin:14px 0 8px;color:var(--mut);text-transform:uppercase;le
 @keyframes fxentra{from{transform:translateY(-6px);opacity:0}to{transform:none;opacity:1}}
 #mkt .mk span[id^=mp]{border-radius:6px;padding:0 4px}
 @media (prefers-reduced-motion:reduce){#work::after,.fx-moeda,.fx-confete,.fx-sobe,.fx-desce,.fx-compra,.fx-pulso,#ev{animation:none!important}}
+
+/* Opção "Efeitos visuais: desligado" (4.65.0): tira grão, vinheta, brilho, partículas e sombras extras. */
+.inv.fx-off::before,.inv.fx-off::after,.inv.fx-off #work::after{display:none}
+.inv.fx-off .card,.inv.fx-off .mk,.inv.fx-off .item{box-shadow:none;background-image:none}
+.inv.fx-off .money{text-shadow:none}
+.inv.fx-off *{animation:none!important}

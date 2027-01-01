@@ -6,6 +6,8 @@
 
 // Câmera: zoom pela velocidade e pelo turbo, inclinação ao esterçar e trepidação da estrada (dentro de ctx.save do mundo).
 function corridaFxCameraAplicar() {
+  if (efeitosDesligados()) return;
+
   if (corridaFxReduzir()) return;
 
   const c = corridaFxCamera(corridaFx.rapidez, corridaFx.zoomTurbo, corridaFx.steer, corridaFx.tempo);
@@ -20,6 +22,8 @@ function corridaFxCameraAplicar() {
 
 // Por cima da cena: lente do sol, cor e grão.
 function corridaFxFinal() {
+  if (efeitosDesligados()) return;
+
   corridaFxDesenharLente();
   corridaFxDesenharAcabamento();
 }

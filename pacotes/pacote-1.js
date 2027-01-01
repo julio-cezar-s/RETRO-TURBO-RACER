@@ -8,7 +8,7 @@
    não misturar arquivos novos com antigos guardados no cache.
 */
 
-const VERSAO_DO_JOGO = "4.64.0";
+const VERSAO_DO_JOGO = "4.65.0";
 //@@ARQUIVO js/inicio/diagnostico.js
 /* js/inicio/diagnostico.js
    PRIMEIRO script a carregar. Garante que nenhum erro fique silencioso:
@@ -985,6 +985,9 @@ registrarIdioma({
       somDesligado: "SOM: DESLIGADO",
       particulasLigadas: "PARTÍCULAS: LIGADAS",
       particulasDesligadas: "PARTÍCULAS: DESLIGADAS",
+      efeitosCompleto: "EFEITOS: COMPLETOS",
+      efeitosReduzido: "EFEITOS: REDUZIDOS",
+      efeitosDesligado: "EFEITOS: DESLIGADOS",
       telaCheiaLigada: "TELA CHEIA: LIGADA",
       telaCheiaDesligada: "TELA CHEIA: DESLIGADA",
       controleTela: "CONTROLE: TELA TODA",
@@ -1495,6 +1498,9 @@ registrarIdioma({
       somDesligado: "SOUND: OFF",
       particulasLigadas: "PARTICLES: ON",
       particulasDesligadas: "PARTICLES: OFF",
+      efeitosCompleto: "EFFECTS: FULL",
+      efeitosReduzido: "EFFECTS: REDUCED",
+      efeitosDesligado: "EFFECTS: OFF",
       telaCheiaLigada: "FULLSCREEN: ON",
       telaCheiaDesligada: "FULLSCREEN: OFF",
       controleTela: "CONTROLS: WHOLE SCREEN",
@@ -2002,6 +2008,9 @@ registrarIdioma({
       somDesligado: "SONIDO: NO",
       particulasLigadas: "PARTÍCULAS: SÍ",
       particulasDesligadas: "PARTÍCULAS: NO",
+      efeitosCompleto: "EFECTOS: COMPLETOS",
+      efeitosReduzido: "EFECTOS: REDUCIDOS",
+      efeitosDesligado: "EFECTOS: NO",
       telaCheiaLigada: "PANT. COMPLETA: SÍ",
       telaCheiaDesligada: "PANT. COMPLETA: NO",
       controleTela: "CONTROL: TODA LA PANTALLA",

@@ -16,6 +16,8 @@ function invFxPiscar(el, classe) {
 
 // Clique em Trabalhar: moedas saltam e o dinheiro dá um pulso.
 function invFxClique(e) {
+  if (efeitosDesligados()) return;
+
   const x = (e && e.clientX) || innerWidth / 2;
   const y = (e && e.clientY) || innerHeight / 2;
 
@@ -26,6 +28,8 @@ function invFxClique(e) {
 
 // Preço do papel i mudou: o rótulo pisca verde (subiu) ou vermelho (caiu).
 function invFxPreco(i, preco) {
+  if (efeitosDesligados()) return;
+
   const antes = invFxUltimoPreco[i];
 
   invFxUltimoPreco[i] = preco;
@@ -39,16 +43,22 @@ function invFxPreco(i, preco) {
 
 // Compra feita: anel de luz no botão do ativo.
 function invFxCompra(i) {
+  if (efeitosDesligados()) return;
+
   if (!invFxReduzido()) invFxPiscar(inv_$("as" + i), "fx-compra");
 }
 
 // Conquista ou aposentadoria: confete saindo do topo da tela.
 function invFxComemorar() {
+  if (efeitosDesligados()) return;
+
   invFxSoltarConfete(innerWidth / 2, Math.round(innerHeight * 0.3), Math.random);
 }
 
 // Gráfico: brilho por cima do desenho original (ver inv_drawChart).
 function invFxGrafico(c, h, w, ht, cor) {
+  if (efeitosDesligados()) return;
+
   invFxGraficoBrilho(c, invFxPontosGrafico(h, w, ht, 8), cor, ht);
 }
 
@@ -68,4 +78,11 @@ function invFxPreparar() {
   } catch (e) {
     /* sem grão: o resto dos efeitos continua */
   }
+}
+
+// Liga ou desliga a parte em CSS (grão, vinheta, brilho do botão, sombras) pela opção "Efeitos visuais".
+function invFxAplicarNivel() {
+  const raiz = typeof inv_raiz !== "undefined" && inv_raiz && inv_raiz.querySelector ? inv_raiz.querySelector(".inv") : null;
+
+  if (raiz && raiz.classList) raiz.classList.toggle("fx-off", efeitosDesligados());
 }

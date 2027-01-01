@@ -3197,17 +3197,9 @@ const corridaFx = {
   reduzir: null,
 };
 
-// O aparelho pediu para reduzir movimento? (lido uma vez)
+// Efeitos suaves? (opção "Efeitos visuais" ou pedido do aparelho; ver js/tela-inicial/efeitos-visuais.js)
 function corridaFxReduzir() {
-  if (corridaFx.reduzir === null) {
-    try {
-      corridaFx.reduzir = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    } catch (erro) {
-      corridaFx.reduzir = false;
-    }
-  }
-
-  return corridaFx.reduzir;
+  return efeitosReduzido();
 }
 
 // Poeira dos dois pneus traseiros: some em baixa velocidade e cresce com a velocidade.
@@ -3244,6 +3236,12 @@ function corridaFxEmitirPoeira(dt) {
 
 // Um passo de simulação (dt em quadros de 1/60 s): atualiza câmera suavizada e emite poeira.
 function corridaFxPasso(dt) {
+  if (efeitosDesligados()) {
+    corridaFxLimpar();
+
+    return;
+  }
+
   const alvoRapidez = Math.max(0, Math.min(1, (gameState.gameSpeed - 5) / 14));
 
   corridaFx.rapidez = corridaFxSuavizar(corridaFx.rapidez, alvoRapidez, dt, 0.08);
@@ -3354,6 +3352,8 @@ function corridaFxDesenharAcabamento() {
 
 // Câmera: zoom pela velocidade e pelo turbo, inclinação ao esterçar e trepidação da estrada (dentro de ctx.save do mundo).
 function corridaFxCameraAplicar() {
+  if (efeitosDesligados()) return;
+
   if (corridaFxReduzir()) return;
 
   const c = corridaFxCamera(corridaFx.rapidez, corridaFx.zoomTurbo, corridaFx.steer, corridaFx.tempo);
@@ -3368,6 +3368,8 @@ function corridaFxCameraAplicar() {
 
 // Por cima da cena: lente do sol, cor e grão.
 function corridaFxFinal() {
+  if (efeitosDesligados()) return;
+
   corridaFxDesenharLente();
   corridaFxDesenharAcabamento();
 }
@@ -4037,12 +4039,92 @@ function iniciarHub() {
 
 // O botão JOGAR (playBtn) é controlado por js/ecras/eventos.js, para não duplicar o loop de animação.
 // Este arquivo só cuida da escolha do jogo.
+//@@ARQUIVO js/tela-inicial/efeitos-visuais.js
+// js/tela-inicial/efeitos-visuais.js
+// Opção "Efeitos visuais" (4.65.0): um só ajuste para os efeitos de realismo dos seis jogos.
+//   completo  = tudo ligado (padrão)
+//   reduzido  = câmera parada e só 25% das partículas (igual ao "reduzir movimento" do aparelho)
+//   desligado = nenhum efeito de realismo (o jogo fica como antes de existirem)
+// O nível fica em localStorage, na chave "retroTurboOptions" (campo "effects"), junto das outras opções.
+// Cada jogo pergunta por efeitosReduzido() / efeitosDesligados() antes de desenhar os seus efeitos.
+
+const EFEITOS_NIVEIS = ["completo", "reduzido", "desligado"];
+
+// Cache da leitura (o jogo pergunta a cada quadro).
+let efeitosCache = { nivel: "completo", movimento: false, lidoEm: -9999 };
+
+// Próximo nível na ordem completo → reduzido → desligado → completo. Valor inválido volta ao começo.
+function efeitosProximoNivel(nivel) {
+  const i = EFEITOS_NIVEIS.indexOf(nivel);
+
+  return EFEITOS_NIVEIS[(i + 1) % EFEITOS_NIVEIS.length];
+}
+
+// Nível vindo das opções salvas; qualquer coisa fora da lista vira "completo".
+function efeitosNivelDasOpcoes(opcoes) {
+  return opcoes && EFEITOS_NIVEIS.includes(opcoes.effects) ? opcoes.effects : "completo";
+}
+
+// Lê o nível salvo e o pedido de "reduzir movimento" do aparelho (com cache de meio segundo).
+function efeitosLer() {
+  const agora = typeof performance !== "undefined" ? performance.now() : Date.now();
+
+  if (agora - efeitosCache.lidoEm > 400) {
+    let nivel = "completo";
+    let movimento = false;
+
+    try {
+      nivel = efeitosNivelDasOpcoes(JSON.parse(localStorage.getItem("retroTurboOptions")));
+    } catch (erro) {
+      nivel = "completo";
+    }
+
+    try {
+      movimento = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (erro) {
+      movimento = false;
+    }
+
+    efeitosCache = { nivel, movimento, lidoEm: agora };
+  }
+
+  return efeitosCache;
+}
+
+// Nível atual: "completo", "reduzido" ou "desligado".
+function efeitosNivel() {
+  return efeitosLer().nivel;
+}
+
+// true se os efeitos devem ser suaves (nível reduzido, ou o aparelho pediu para reduzir movimento).
+function efeitosReduzido() {
+  const e = efeitosLer();
+
+  return e.nivel !== "completo" || e.movimento;
+}
+
+// true se nenhum efeito de realismo deve ser desenhado.
+function efeitosDesligados() {
+  return efeitosLer().nivel === "desligado";
+}
+
+// Chamado pelas opções depois de salvar: vale já no próximo quadro.
+function invalidarCacheDeEfeitos() {
+  efeitosCache.lidoEm = -9999;
+}
 //@@ARQUIVO js/tela-inicial/opcoes.js
 // js/tela-inicial/opcoes.js
 // Opções de som e partículas, sincronizadas entre a tela de opções
 // e a tela de pausa. A navegação (abrir/fechar) fica em ecras/eventos.js.
 
 // Chamado por inicio/pronto.js quando todos os scripts já carregaram.
+// Textos de cada nível da opção "Efeitos visuais"
+const CHAVES_DE_EFEITOS = {
+  completo: "opcoes.efeitosCompleto",
+  reduzido: "opcoes.efeitosReduzido",
+  desligado: "opcoes.efeitosDesligado",
+};
+
 function iniciarOpcoes() {
   // Além dos botões fixos, os painéis do tiro, do labirinto e da defesa têm um botão rápido de som (data-botao-som, 4.46.4)
   const botoesSom = ["optionsSoundBtn", "soundBtn"]
@@ -4052,6 +4134,8 @@ function iniciarOpcoes() {
   const botoesParticulas = ["optionsParticlesBtn", "particlesBtn"]
     .map((id) => document.getElementById(id));
 
+  const botoesEfeitos = ["optionsEffectsBtn", "effectsBtn"].map((id) => document.getElementById(id));
+
   function obterOpcoes() {
     try {
       const salvas = JSON.parse(localStorage.getItem("retroTurboOptions") || "{}");
@@ -4059,9 +4143,10 @@ function iniciarOpcoes() {
       return {
         sound: salvas.sound !== false,
         particles: salvas.particles !== false,
+        effects: efeitosNivelDasOpcoes(salvas),
       };
     } catch (erro) {
-      return { sound: true, particles: true };
+      return { sound: true, particles: true, effects: "completo" };
     }
   }
 
@@ -4073,6 +4158,7 @@ function iniciarOpcoes() {
     }
 
     if (typeof invalidarCacheOpcoes === "function") invalidarCacheOpcoes();
+    invalidarCacheDeEfeitos();
   }
 
   function atualizarBotoes() {
@@ -4089,6 +4175,12 @@ function iniciarOpcoes() {
 
     botoesParticulas.forEach((botao) => {
       if (botao) botao.textContent = textoDasParticulas;
+    });
+
+    const textoDosEfeitos = traduzir(CHAVES_DE_EFEITOS[opcoes.effects]);
+
+    botoesEfeitos.forEach((botao) => {
+      if (botao) botao.textContent = textoDosEfeitos;
     });
   }
 
@@ -4112,7 +4204,16 @@ function iniciarOpcoes() {
     atualizarBotoes();
   }
 
+  function alternarEfeitos() {
+    const opcoes = obterOpcoes();
+    opcoes.effects = efeitosProximoNivel(opcoes.effects);
+    salvarOpcoes(opcoes);
+
+    atualizarBotoes();
+  }
+
   botoesSom.forEach((b) => b?.addEventListener("click", alternarSom));
+  botoesEfeitos.forEach((b) => b?.addEventListener("click", alternarEfeitos));
   botoesParticulas.forEach((b) => b?.addEventListener("click", alternarParticulas));
 
   atualizarBotoes();
@@ -4786,494 +4887,3 @@ function renderizarRecordes() {
 
 // Recordes já desenhados acompanham o idioma (data e ordinais mudam)
 aoMudarIdioma(renderizarRecordes);
-//@@ARQUIVO js/recompensas/parametros.js
-/* js/recompensas/parametros.js
-   Sistema de RECOMPENSAS VOLUNTÁRIAS (3.8.0): o jogador escolhe assistir a um anúncio e, SÓ depois
-   de o anúncio ser concluído, ganha a recompensa. Nesta versão o anúncio é SIMULADO (sem AdMob);
-   o contrato de js/recompensas/anuncios.js deixa a troca por anúncios reais para depois.
-   Aqui ficam só os números; nada daqui mexe na física, na pontuação nem nos power-ups.
-*/
-
-const RECOMPENSAS = {
-  turbo: {
-    // Energia somada, como o power-up nitro faz (mesma conta: o turbo nunca passa de 100)
-    energia: 30,
-
-    // A energia só é creditada quando cabe inteira (energia ≤ 100 − 30): como o turbo começa cheio
-    // e o teto é 100, creditar no início da corrida seria desperdiçar os +30.
-    creditarAbaixoDe: 100 - 30,
-  },
-
-  continuar: {
-    // Proteção temporária ao continuar: usa a janela de invulnerabilidade que o escudo já usa
-    // (powerups/efeitos.js: batidas são absorvidas). 300 quadros = 5 s a 60 quadros/s.
-    protecao: 300,
-  },
-
-  simulado: {
-    duracaoMs: 3000,   // duração do anúncio simulado
-  },
-};
-//@@ARQUIVO js/recompensas/estado.js
-/* js/recompensas/estado.js
-   O que já foi usado de cada recompensa. Tudo vale POR PARTIDA: resetGame() chama
-   reiniciarRecompensasDaPartida() ao começar cada corrida.
-
-   TURBO (+30): pedida ANTES da corrida (tela inicial). Ao concluir o anúncio fica "reservada" para
-   a próxima corrida; ao começar a corrida passa a "ativa" e é creditada UMA vez (ver concessao.js).
-   CONTINUAR: pedida DEPOIS do Game Over; no máximo uma vez por corrida.
-*/
-
-const recompensas = {
-  turbo: {
-    reservada: false,    // anúncio concluído, aguardando a próxima corrida
-    ativa: false,        // vale para a corrida em andamento
-    creditada: false,    // os +30 já foram somados nesta corrida
-  },
-
-  continuar: {
-    oferecida: false,    // o Game Over terminou de aparecer e ainda dá para continuar
-    usada: false,        // já continuou nesta corrida
-  },
-
-  emAndamento: null,     // tipo cujo anúncio está na tela (bloqueia pedidos duplicados)
-  partida: 0,            // número da corrida: um anúncio que termina "atrasado" não vale para outra
-  pontosNaBatida: 0,     // pontuação no instante da batida (ver concessao.js)
-};
-
-function reiniciarRecompensasDaPartida() {
-  recompensas.partida++;
-
-  // A recompensa de turbo comprada antes da corrida passa a valer agora
-  recompensas.turbo.ativa = recompensas.turbo.reservada;
-  recompensas.turbo.reservada = false;
-  recompensas.turbo.creditada = false;
-
-  recompensas.continuar.oferecida = false;
-  recompensas.continuar.usada = false;
-
-  recompensas.emAndamento = null;
-  recompensas.pontosNaBatida = 0;
-
-  if (typeof atualizarInterfaceDeRecompensas === "function") atualizarInterfaceDeRecompensas();
-}
-
-// Pode pedir esta recompensa agora? Devolve { ok, motivo } (motivo só quando não pode)
-function verificarRecompensa(tipo, { ignorarAndamento = false } = {}) {
-  if (tipo !== "turbo" && tipo !== "continuar") return { ok: false, motivo: "tipo_invalido" };
-  if (!ignorarAndamento && recompensas.emAndamento) return { ok: false, motivo: "em_andamento" };
-
-  if (tipo === "turbo") {
-    if (recompensas.turbo.reservada) return { ok: false, motivo: "ja_reservada" };
-    if (partidaAtiva()) return { ok: false, motivo: "fora_de_hora" };      // só ANTES da corrida
-    return { ok: true };
-  }
-
-  if (recompensas.continuar.usada) return { ok: false, motivo: "ja_usada" };
-  if (!recompensas.continuar.oferecida || !gameState.isGameOver) return { ok: false, motivo: "fora_de_hora" };
-
-  return { ok: true };
-}
-//@@ARQUIVO js/recompensas/concessao.js
-/* js/recompensas/concessao.js
-   O QUE cada recompensa faz. Só é chamado por solicitar.js, depois da confirmação do anúncio.
-   Reaproveita mecanismos que já existem (conta do nitro, invulnerabilidade do escudo): não cria
-   física, velocidade nem pontuação novas.
-*/
-
-function concederRecompensa(tipo) {
-  if (tipo === "turbo") {
-    recompensas.turbo.reservada = true;        // vale na próxima corrida (veja reiniciarRecompensasDaPartida)
-  } else if (tipo === "continuar") {
-    recompensas.continuar.usada = true;
-    continuarPartidaComProtecao();
-  }
-}
-
-// ---------------------------------------------------------------------------
-// TURBO +30: chamado a cada quadro, logo depois da conta do turbo (game/loop.js)
-// Credita UMA vez por corrida, quando os 30 cabem inteiros no teto de 100.
-// ---------------------------------------------------------------------------
-function aplicarReservaDeTurbo() {
-  const r = recompensas.turbo;
-
-  if (!r.ativa || r.creditada) return;
-  if (gameState.turboEnergy > RECOMPENSAS.turbo.creditarAbaixoDe) return;
-
-  r.creditada = true;
-  gameState.turboEnergy = Math.min(100, gameState.turboEnergy + RECOMPENSAS.turbo.energia);
-
-  // Mesmo aviso flutuante e som do nitro, com o valor desta recompensa
-  if (typeof emitirFeedbackDeColeta === "function" && typeof TIPOS_DE_POWERUP !== "undefined") {
-    emitirFeedbackDeColeta({ ...TIPOS_DE_POWERUP.nitro, energia: RECOMPENSAS.turbo.energia });
-  }
-
-  if (typeof tocarSomDePowerUp === "function") tocarSomDePowerUp("nitro");
-}
-
-// ---------------------------------------------------------------------------
-// CONTINUAR: tira o Game Over e dá proteção temporária
-// ---------------------------------------------------------------------------
-
-// A batida já gravou a pontuação nos recordes; ao continuar essa linha sai, para a mesma corrida não
-// aparecer duas vezes (a pontuação final será gravada no próximo Game Over).
-function registrarBatidaParaContinuacao(pontuacao) {
-  recompensas.pontosNaBatida = Math.floor(pontuacao);
-}
-
-function desfazerRecordeDaBatida() {
-  const pontos = recompensas.pontosNaBatida;
-  if (!(pontos > 0) || typeof lerRecordes !== "function") return;
-
-  try {
-    const lista = lerRecordes();
-    let alvo = -1;
-
-    lista.forEach((r, i) => {
-      if (r.pontos === pontos && (alvo < 0 || String(r.data) > String(lista[alvo].data))) alvo = i;
-    });
-
-    if (alvo < 0) return;
-
-    lista.splice(alvo, 1);
-    localStorage.setItem(CHAVE_RECORDES, JSON.stringify(lista));
-
-    if (lista.length) localStorage.setItem(CHAVE_RECORDE_MAXIMO, String(Math.max(...lista.map((r) => r.pontos))));
-    else localStorage.removeItem(CHAVE_RECORDE_MAXIMO);
-  } catch (erro) {
-    console.warn("Não foi possível ajustar o recorde ao continuar.", erro);
-  }
-}
-
-function continuarPartidaComProtecao() {
-  desfazerRecordeDaBatida();
-
-  recompensas.continuar.oferecida = false;
-
-  gameState.isGameOver = false;
-  gameState.isPaused = false;
-  gameState.isTurboActive = false;
-  gameState.crashFrames = 0;
-  gameState.flash = 0;
-  gameState.tremor = 0;
-  gameState.gameSpeed = gameState.baseSpeed;
-
-  // Proteção temporária: a mesma janela em que o escudo, ao quebrar, ignora batidas
-  powerUps.invulneravel = Math.max(powerUps.invulneravel, RECOMPENSAS.continuar.protecao);
-
-  input.left = false;
-  input.right = false;
-  if (typeof cancelarDirecaoPorToque === "function") cancelarDirecaoPorToque();
-
-  gameOverScreen?.classList.add("hidden");
-  if (typeof odometroUltimoTimestamp !== "undefined") odometroUltimoTimestamp = null;
-
-  iniciarLoop();
-}
-//@@ARQUIVO js/recompensas/anuncios.js
-/* js/recompensas/anuncios.js
-   PROVEDOR DE ANÚNCIOS: a única parte do sistema que sabe de onde o anúncio vem. Hoje existe só o
-   provedor SIMULADO; para anúncios reais (AdMob, 3.9+) basta escrever outro provedor com o mesmo
-   contrato e registrá-lo com registrarProvedorDeAnuncios() — o resto do jogo não muda.
-
-   CONTRATO de um provedor:
-     nome                       texto, só para diagnóstico
-     disponivel(tipo)           true se há um anúncio pronto para esse tipo ("turbo" | "continuar")
-     exibir(tipo)  → Promise    resolve { concluido: true } SOMENTE quando o jogador cumpriu o anúncio
-                                (no AdMob: "user earned reward"); qualquer outra coisa — fechou antes,
-                                falhou, sem preenchimento — resolve { concluido: false, motivo }.
-                                Se a promessa for rejeitada, conta como não concluído.
-   Quem exibe um anúncio nunca concede nada: a concessão é de js/recompensas/solicitar.js.
-*/
-
-let provedorDeAnuncios = null;
-
-function provedorValido(p) {
-  return !!p && typeof p.disponivel === "function" && typeof p.exibir === "function";
-}
-
-function registrarProvedorDeAnuncios(provedor) {
-  if (!provedorValido(provedor)) return false;
-
-  provedorDeAnuncios = provedor;
-  if (typeof atualizarInterfaceDeRecompensas === "function") atualizarInterfaceDeRecompensas();
-
-  return true;
-}
-
-// Sem provedor registrado, não há anúncio: ninguém ganha nada e o jogo segue normalmente
-const PROVEDOR_NENHUM = {
-  nome: "nenhum",
-  disponivel: () => false,
-  exibir: () => Promise.resolve({ concluido: false, motivo: "indisponivel" }),
-};
-
-function obterProvedorDeAnuncios() {
-  return provedorValido(provedorDeAnuncios) ? provedorDeAnuncios : PROVEDOR_NENHUM;
-}
-
-// ---------------------------------------------------------------------------
-// Provedor SIMULADO: abre uma tela "Anúncio simulado" com contagem regressiva e botão de fechar.
-//   modo: "concluir" (padrão) | "cancelar" | "indisponivel" | "erro"   (trocável a qualquer hora)
-//   O botão FECHAR ANÚNCIO antes do fim = não concluído (nenhuma recompensa).
-// ---------------------------------------------------------------------------
-function criarProvedorSimulado(opcoes = {}) {
-  const agendar = opcoes.agendar || ((fn, ms) => setTimeout(fn, ms));
-  const cancelarAgenda = opcoes.cancelarAgenda || ((id) => clearTimeout(id));
-
-  const provedor = {
-    nome: "simulado",
-    modo: opcoes.modo || "concluir",
-    duracaoMs: opcoes.duracaoMs != null ? opcoes.duracaoMs : RECOMPENSAS.simulado.duracaoMs,
-    exibindo: false,
-
-    disponivel() {
-      return this.modo !== "indisponivel";
-    },
-
-    exibir(tipo) {
-      if (this.modo === "indisponivel") return Promise.resolve({ concluido: false, motivo: "indisponivel" });
-      if (this.modo === "erro") return Promise.reject(new Error("simulated ad failure"));
-      if (this.exibindo) return Promise.resolve({ concluido: false, motivo: "em_andamento" });
-
-      this.exibindo = true;
-
-      return new Promise((resolver) => {
-        let restante = Math.max(0, this.duracaoMs);
-        let relogio = null;
-
-        const terminar = (concluido, motivo) => {
-          if (relogio !== null) cancelarAgenda(relogio);
-          relogio = null;
-          this.exibindo = false;
-          if (typeof fecharAnuncioSimulado === "function") fecharAnuncioSimulado();
-          resolver(concluido ? { concluido: true } : { concluido: false, motivo });
-        };
-
-        this.cancelarAtual = () => terminar(false, "cancelado");
-
-        if (typeof abrirAnuncioSimulado === "function") abrirAnuncioSimulado(tipo, restante, this.cancelarAtual);
-
-        if (this.modo === "cancelar") {
-          relogio = agendar(() => terminar(false, "cancelado"), Math.min(restante, 500));
-          return;
-        }
-
-        const passo = () => {
-          const fatia = Math.min(1000, restante);
-          relogio = agendar(() => {
-            restante -= fatia;
-            if (typeof atualizarContagemDoAnuncio === "function") atualizarContagemDoAnuncio(restante);
-            if (restante <= 0) terminar(true);
-            else passo();
-          }, fatia);
-        };
-
-        passo();
-      });
-    },
-  };
-
-  return provedor;
-}
-
-// Registrado ao carregar: nesta versão é o único provedor
-registrarProvedorDeAnuncios(criarProvedorSimulado());
-//@@ARQUIVO js/recompensas/solicitar.js
-/* js/recompensas/solicitar.js
-   O FLUXO de uma recompensa: verifica → pergunta ao provedor se há anúncio → exibe → e SÓ SE o
-   provedor confirmar a conclusão (concluido === true) confere de novo e concede.
-
-   Resultado: Promise de { concedida, motivo, tipo }. Motivos de não concessão:
-     tipo_invalido, em_andamento, ja_reservada, ja_usada, fora_de_hora   (regras do jogo)
-     indisponivel, cancelado, erro                                       (anúncio)
-     expirada                                                            (a corrida mudou durante o anúncio)
-   Nenhum desses motivos atrapalha o jogo: quem chama apenas segue jogando.
-*/
-
-function resultadoDeRecompensa(tipo, concedida, motivo) {
-  return concedida ? { tipo, concedida: true } : { tipo, concedida: false, motivo };
-}
-
-async function solicitarRecompensa(tipo) {
-  const pode = verificarRecompensa(tipo);
-  if (!pode.ok) return resultadoDeRecompensa(tipo, false, pode.motivo);
-
-  const provedor = obterProvedorDeAnuncios();
-  let disponivel = false;
-
-  try {
-    disponivel = provedor.disponivel(tipo) === true;
-  } catch (erro) {
-    disponivel = false;
-  }
-
-  if (!disponivel) return resultadoDeRecompensa(tipo, false, "indisponivel");
-
-  // Daqui até o fim do anúncio nenhum outro pedido passa (impede duplicar e conceder em dobro)
-  const partidaDoPedido = recompensas.partida;
-  recompensas.emAndamento = tipo;
-  if (typeof atualizarInterfaceDeRecompensas === "function") atualizarInterfaceDeRecompensas();
-
-  let confirmacao;
-
-  try {
-    confirmacao = await provedor.exibir(tipo);
-  } catch (erro) {
-    confirmacao = { concluido: false, motivo: "erro" };
-  }
-
-  recompensas.emAndamento = null;
-
-  // Só o booleano true conta: "true" em texto, 1, objeto vazio ou undefined NÃO concedem
-  if (!confirmacao || confirmacao.concluido !== true) {
-    if (typeof atualizarInterfaceDeRecompensas === "function") atualizarInterfaceDeRecompensas();
-    return resultadoDeRecompensa(tipo, false, (confirmacao && confirmacao.motivo) || "cancelado");
-  }
-
-  // O estado pode ter mudado enquanto o anúncio rodava: confere outra vez antes de conceder
-  const aindaPode = verificarRecompensa(tipo);
-  if (recompensas.partida !== partidaDoPedido || !aindaPode.ok) {
-    if (typeof atualizarInterfaceDeRecompensas === "function") atualizarInterfaceDeRecompensas();
-    return resultadoDeRecompensa(tipo, false, recompensas.partida !== partidaDoPedido ? "expirada" : aindaPode.motivo);
-  }
-
-  concederRecompensa(tipo);
-  if (typeof atualizarInterfaceDeRecompensas === "function") atualizarInterfaceDeRecompensas();
-
-  return resultadoDeRecompensa(tipo, true);
-}
-//@@ARQUIVO js/recompensas/interface.js
-/* js/recompensas/interface.js
-   Os botões de recompensa (tela inicial e Game Over), as mensagens e a tela do anúncio simulado.
-   Só mostra e liga; as regras ficam em estado.js / solicitar.js e o efeito em concessao.js.
-   Textos pelo sistema de idiomas (chaves recompensas.*), como o resto do jogo.
-*/
-
-const MENSAGENS_DE_RECOMPENSA = {
-  cancelado: "recompensas.aviso.cancelado",
-  erro: "recompensas.aviso.cancelado",
-  expirada: "recompensas.aviso.cancelado",
-  indisponivel: "recompensas.aviso.indisponivel",
-};
-
-function elementoDaRecompensa(id) {
-  return document.getElementById(id);
-}
-
-// A chave fica no elemento: se o idioma mudar, o texto acompanha
-function definirTextoComChave(elemento, chave) {
-  if (!elemento) return;
-
-  if (!chave) {
-    elemento.removeAttribute("data-i18n");
-    elemento.textContent = "";
-    elemento.classList.add("hidden");
-    return;
-  }
-
-  elemento.setAttribute("data-i18n", chave);
-  elemento.textContent = traduzir(chave);
-  elemento.classList.remove("hidden");
-}
-
-const avisosDeRecompensa = { turbo: null, continuar: null };
-
-function atualizarInterfaceDeRecompensas() {
-  const provedor = obterProvedorDeAnuncios();
-  const ocupado = !!recompensas.emAndamento;
-
-  const disponivel = (tipo) => {
-    try { return provedor.disponivel(tipo) === true; } catch (erro) { return false; }
-  };
-
-  // ----- TURBO (tela inicial) -----
-  const botaoTurbo = elementoDaRecompensa("rewardTurboBtn");
-  const podeTurbo = verificarRecompensa("turbo", { ignorarAndamento: true });
-
-  if (botaoTurbo) {
-    botaoTurbo.classList.toggle("hidden", !(podeTurbo.ok && disponivel("turbo")));
-    botaoTurbo.disabled = ocupado;
-  }
-
-  definirTextoComChave(
-    elementoDaRecompensa("rewardTurboMsg"),
-    recompensas.turbo.reservada ? "recompensas.turbo.garantido" : avisosDeRecompensa.turbo
-  );
-
-  // ----- CONTINUAR (Game Over) -----
-  const botaoContinuar = elementoDaRecompensa("rewardContinueBtn");
-  const podeContinuar = verificarRecompensa("continuar", { ignorarAndamento: true });
-
-  if (botaoContinuar) {
-    botaoContinuar.classList.toggle("hidden", !(podeContinuar.ok && disponivel("continuar")));
-    botaoContinuar.disabled = ocupado;
-  }
-
-  definirTextoComChave(
-    elementoDaRecompensa("rewardContinueMsg"),
-    podeContinuar.ok ? avisosDeRecompensa.continuar : null
-  );
-}
-
-async function aoPedirRecompensa(tipo) {
-  avisosDeRecompensa[tipo] = null;
-
-  const resultado = await solicitarRecompensa(tipo);
-
-  // Sem recompensa: avisa com calma e o jogo segue normalmente (o botão continua lá para tentar de novo)
-  avisosDeRecompensa[tipo] = resultado.concedida ? null : (MENSAGENS_DE_RECOMPENSA[resultado.motivo] || null);
-  atualizarInterfaceDeRecompensas();
-
-  return resultado;
-}
-
-// ---------------------------------------------------------------------------
-// Tela do anúncio simulado
-// ---------------------------------------------------------------------------
-function abrirAnuncioSimulado(tipo, duracaoMs, aoFechar) {
-  const tela = elementoDaRecompensa("adScreen");
-  const fechar = elementoDaRecompensa("adCloseBtn");
-
-  if (fechar) fechar.onclick = () => aoFechar();
-
-  atualizarContagemDoAnuncio(duracaoMs);
-  tela?.classList.remove("hidden");
-  fechar?.focus?.();
-}
-
-function atualizarContagemDoAnuncio(restanteMs) {
-  const texto = elementoDaRecompensa("adCountdown");
-  if (!texto) return;
-
-  texto.textContent = traduzir("recompensas.anuncio.contagem", { s: Math.max(0, Math.ceil(restanteMs / 1000)) });
-}
-
-function fecharAnuncioSimulado() {
-  elementoDaRecompensa("adScreen")?.classList.add("hidden");
-}
-
-// ---------------------------------------------------------------------------
-// Ligações (um único ouvinte, como em ecras/eventos.js)
-// ---------------------------------------------------------------------------
-document.addEventListener("click", (evento) => {
-  const botao = evento.target.closest && evento.target.closest("button");
-  if (!botao) return;
-
-  if (botao.id === "rewardTurboBtn") aoPedirRecompensa("turbo");
-  else if (botao.id === "rewardContinueBtn") aoPedirRecompensa("continuar");
-});
-
-// Chamados pelo jogo (game/loop.js e ecras/ui.js)
-function oferecerContinuacao() {
-  recompensas.continuar.oferecida = true;
-  avisosDeRecompensa.continuar = null;
-  atualizarInterfaceDeRecompensas();
-}
-
-function encerrarOfertaDeContinuacao() {
-  recompensas.continuar.oferecida = false;
-  atualizarInterfaceDeRecompensas();
-}
-
-atualizarInterfaceDeRecompensas();

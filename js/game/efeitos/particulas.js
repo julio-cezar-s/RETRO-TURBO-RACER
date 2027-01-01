@@ -12,17 +12,9 @@ const corridaFx = {
   reduzir: null,
 };
 
-// O aparelho pediu para reduzir movimento? (lido uma vez)
+// Efeitos suaves? (opção "Efeitos visuais" ou pedido do aparelho; ver js/tela-inicial/efeitos-visuais.js)
 function corridaFxReduzir() {
-  if (corridaFx.reduzir === null) {
-    try {
-      corridaFx.reduzir = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    } catch (erro) {
-      corridaFx.reduzir = false;
-    }
-  }
-
-  return corridaFx.reduzir;
+  return efeitosReduzido();
 }
 
 // Poeira dos dois pneus traseiros: some em baixa velocidade e cresce com a velocidade.
@@ -59,6 +51,12 @@ function corridaFxEmitirPoeira(dt) {
 
 // Um passo de simulação (dt em quadros de 1/60 s): atualiza câmera suavizada e emite poeira.
 function corridaFxPasso(dt) {
+  if (efeitosDesligados()) {
+    corridaFxLimpar();
+
+    return;
+  }
+
   const alvoRapidez = Math.max(0, Math.min(1, (gameState.gameSpeed - 5) / 14));
 
   corridaFx.rapidez = corridaFxSuavizar(corridaFx.rapidez, alvoRapidez, dt, 0.08);

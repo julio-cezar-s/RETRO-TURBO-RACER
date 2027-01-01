@@ -2918,17 +2918,9 @@ function tiroFiltroAplicar(camada, vida, dano) {
 
 const tiroFx = { poeira: [], fumaca: [], fagulhas: [], cartuchos: [], angAnt: null, instante: 0, giro: 0, clarao: 0, reduzir: null };
 
-// O aparelho pediu para reduzir movimento? (lido uma vez)
+// Efeitos suaves? (opção "Efeitos visuais" ou pedido do aparelho; ver js/tela-inicial/efeitos-visuais.js)
 function tiroFxReduzir() {
-  if (tiroFx.reduzir === null) {
-    try {
-      tiroFx.reduzir = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    } catch (erro) {
-      tiroFx.reduzir = false;
-    }
-  }
-
-  return tiroFx.reduzir;
+  return efeitosReduzido();
 }
 
 // Zera a memória e tira a câmera/filtro do lugar (ao sair ou reiniciar a partida).
@@ -2950,6 +2942,12 @@ function tiroEfeitosLimpar() {
 
 // Parte de trás: atualiza e desenha luz, poeira e fumaça; aplica câmera e cor.
 function tiroEfeitosAtras(ctx, cw, ch, jogo) {
+  if (efeitosDesligados()) {
+    tiroEfeitosLimpar();
+
+    return;
+  }
+
   const agora = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
   const dt = Math.max(0.001, Math.min(0.05, agora - (tiroFx.instante || agora - 0.016)));
   const u = Math.max(0.85, Math.min(1.25, Math.min(cw, ch) / 440));
@@ -2994,6 +2992,8 @@ function tiroEfeitosAtras(ctx, cw, ch, jogo) {
 
 // Parte da frente: fagulhas, cartuchos e granulado.
 function tiroEfeitosFrente(ctx, cw, ch) {
+  if (efeitosDesligados()) return;
+
   const u = Math.max(0.85, Math.min(1.25, Math.min(cw, ch) / 440));
 
   tiroLuzCartuchos(ctx, tiroFx.cartuchos, u);

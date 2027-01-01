@@ -6,17 +6,9 @@
 
 const labEfeitos = { poeira: [], angAnt: null, instante: 0, giro: 0, reduzir: null };
 
-// O aparelho pediu para reduzir movimento? (lido uma vez)
+// Efeitos suaves? (opção "Efeitos visuais" ou pedido do aparelho; ver js/tela-inicial/efeitos-visuais.js)
 function labEfeitosReduzir() {
-  if (labEfeitos.reduzir === null) {
-    try {
-      labEfeitos.reduzir = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    } catch (erro) {
-      labEfeitos.reduzir = false;
-    }
-  }
-
-  return labEfeitos.reduzir;
+  return efeitosReduzido();
 }
 
 // Zera a memória dos efeitos e tira a câmera da posição (ao sair do jogo ou reiniciar).
@@ -29,6 +21,12 @@ function labEfeitosLimpar() {
 
 // Roda os efeitos de um quadro. luz = intensidade da lanterna já calculada pelo desenho.
 function labEfeitosQuadro(j, luz) {
+  if (efeitosDesligados()) {
+    labEfeitosLimpar();
+
+    return;
+  }
+
   const agora = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
   const dt = Math.max(0.001, Math.min(0.05, agora - (labEfeitos.instante || agora - 0.016)));
 
@@ -71,6 +69,8 @@ function labEfeitosQuadro(j, luz) {
 
 // Acabamento por cima do HUD: sombra do chão e granulado.
 function labEfeitosAcabamentoHud(g, cw, ch) {
+  if (efeitosDesligados()) return;
+
   labSombraDoChao(g, cw, ch);
   labGranuladoDesenhar(g, cw, ch);
 }
